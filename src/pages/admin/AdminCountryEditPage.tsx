@@ -1,0 +1,266 @@
+import {
+  Anchor,
+  Button,
+  Card,
+  Group,
+  Modal,
+  NumberInput,
+  Select,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Table,
+  TagsInput,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { IconArrowLeft, IconPlus } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { api } from '@/api/client';
+import type { Country, PaymentMethod, PaymentMethodType } from '@/api/types';
+import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { PageHeader } from '@/components/PageHeader';
+import { notifyError, notifySuccess } from '@/utils/notify';
+
+interface CountryForm {
+  iso2: string;
+  iso3: string;
+  name: string;
+  phoneCode: string;
+  phoneLength: number;
+  currencyCode: string;
+  currencySymbol: string;
+  currencyDecimals: number;
+  timezone: string;
+  defaultLocale: string;
+  flag: string;
+  suggestedAmounts: string[];
+  minAmount: number;
+  maxAmount: number;
+  commissionRate: number | '';
+  isActive: boolean;
+}
+
+const empty: CountryForm = {
+  iso2: '',
+  iso3: '',
+  name: '',
+  phoneCode: '+',
+  phoneLength: 10,
+  currencyCode: 'XOF',
+  currencySymbol: 'FCFA',
+  currencyDecimals: 0,
+  timezone: 'Africa/Abidjan',
+  defaultLocale: 'fr',
+  flag: '',
+  suggestedAmounts: ['500', '1000', '2000', '5000'],
+  minAmount: 100,
+  maxAmount: 1_000_000,
+  commissionRate: '',
+  isActive: false,
+};
+
+const timezones = Intl.supportedValuesOf('timeZone');
+
+export function AdminCountryEditPage() {
+  const { id } = useParams();
+  const isNew = !id;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [methodModal, setMethodModal] = useState(false);
+
+  const query = useQuery({
+    queryKey: ['admin', 'countries', id],
+    queryFn: () => api.get<Country>(`/admin/countries/${id}`),
+    enabled: !isNew,
+  });
+
+  const form = useForm<CountryForm>({
+    initialValues: empty,
+    validate: {
+      iso2: (v) => (/^[A-Z]{2}$/.test(v) ? null : '2 lettres majuscules'),
+      iso3: (v) => (/^[A-Z]{3}$/.test(v) ? null : '3 lettres majuscules'),
+      name: (v) => (v.trim().length >= 2 ? null : 'Nom requis'),
+      phoneCode: (v) => (/^\+\d{1,4}$/.test(v) ? null : 'Format : +225'),
+      currencyCode: (v) => (/^[A-Z]{3}$/.test(v) ? null : '3 lettres, ex : XOF'),
+      suggestedAmounts: (v) => (v.every((a) => Number(a) > 0) ? null : 'Montants positifs uniquement'),
+      maxAmount: (v, values) => (v > values.minAmount ? null : 'Doit dépasser le minimum'),
+    },
+  });
+
+  useEffect(() => {
+    if (query.data) {
+      const c = query.data;
+      form.setValues({
+        ...c,
+        flag: c.flag ?? '',
+        suggestedAmounts: c.suggestedAmounts.map((a) => String(Number(a))),
+        minAmount: Number(c.minAmount),
+        maxAmount: Number(c.maxAmount),
+        commissionRate: c.commissionRate === null ? '' : Number(c.commissionRate),
+      });
+      form.resetDirty();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query.data]);
+
+  const save = useMutation({
+    mutationFn: (values: CountryForm) => {
+      const { iso2, ...rest } = values;
+      const body = {
+        ...rest,
+        flag: rest.flag || undefined,
+        suggestedAmounts: rest.suggestedAmounts.map(Number),
+        commissionRate: rest.commissionRate === '' ? undefined : rest.commissionRate,
+      };
+      return isNew
+        ? api.post<Country>('/admin/countries', { ...body, iso2 })
+        : api.patch<Country>(`/admin/countries/${id}`, body);
+    },
+    onSuccess: async (country) => {
+      notifySuccess('Pays enregistré.');
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'countries'] });
+      await queryClient.invalidateQueries({ queryKey: ['countries'] });
+      if (isNew) navigate(`/admin/countries/${country.id}`, { replace: true });
+    },
+    onError: notifyError,
+  });
+
+  const toggleMethod = useMutation({
+    mutationFn: (m: PaymentMethod) => api.patch(`/admin/countries/${id}/payment-methods/${m.id}`, { isActive: !m.isActive }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'countries'] }),
+    onError: notifyError,
+  });
+
+  if (!isNew && query.isLoading) return <LoadingState />;
+  if (!isNew && query.error) return <ErrorState error={query.error} />;
+
+  return (
+    <>
+      <Anchor component={Link} to="/admin/countries" size="sm" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
+        <IconArrowLeft size={14} /> Pays
+      </Anchor>
+      <PageHeader title={isNew ? 'Ajouter un pays' : `${query.data?.flag ?? ''} ${query.data?.name ?? ''}`} />
+
+      <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
+        <Card withBorder radius="lg" mb="lg">
+          <Stack>
+            <Switch label="Pays actif (ouvert aux inscriptions et aux paiements)" {...form.getInputProps('isActive', { type: 'checkbox' })} />
+            <SimpleGrid cols={{ base: 1, sm: 4 }}>
+              <TextInput label="Nom" {...form.getInputProps('name')} />
+              <TextInput label="Code ISO (2)" disabled={!isNew} {...form.getInputProps('iso2')} />
+              <TextInput label="Code ISO (3)" {...form.getInputProps('iso3')} />
+              <TextInput label="Drapeau (emoji)" {...form.getInputProps('flag')} />
+            </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 4 }}>
+              <TextInput label="Indicatif" {...form.getInputProps('phoneCode')} />
+              <NumberInput label="Chiffres du numéro" min={4} max={15} {...form.getInputProps('phoneLength')} />
+              <Select label="Fuseau horaire" searchable data={timezones} {...form.getInputProps('timezone')} />
+              <TextInput label="Langue" {...form.getInputProps('defaultLocale')} />
+            </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 4 }}>
+              <TextInput label="Devise (ISO)" {...form.getInputProps('currencyCode')} />
+              <TextInput label="Symbole" {...form.getInputProps('currencySymbol')} />
+              <NumberInput label="Décimales" min={0} max={3} {...form.getInputProps('currencyDecimals')} />
+              <NumberInput label="Commission Eclesify (%)" min={0} max={100} decimalScale={2} placeholder="À définir" {...form.getInputProps('commissionRate')} />
+            </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              <TagsInput label="Montants suggérés pour une semence" description="Entrée pour valider chaque montant" {...form.getInputProps('suggestedAmounts')} />
+              <NumberInput label="Montant minimum" min={1} thousandSeparator=" " {...form.getInputProps('minAmount')} />
+              <NumberInput label="Montant maximum" min={1} thousandSeparator=" " {...form.getInputProps('maxAmount')} />
+            </SimpleGrid>
+            <Group justify="flex-end">
+              <Button type="submit" loading={save.isPending}>
+                Enregistrer
+              </Button>
+            </Group>
+          </Stack>
+        </Card>
+      </form>
+
+      {!isNew && query.data && (
+        <Card withBorder radius="lg">
+          <Group justify="space-between" mb="sm">
+            <Title order={4}>Moyens de paiement</Title>
+            <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => setMethodModal(true)}>
+              Ajouter
+            </Button>
+          </Group>
+          <Table>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Nom</Table.Th>
+                <Table.Th>Code</Table.Th>
+                <Table.Th>Type</Table.Th>
+                <Table.Th>Code FineoPay</Table.Th>
+                <Table.Th>Actif</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {query.data.paymentMethods.map((m) => (
+                <Table.Tr key={m.id}>
+                  <Table.Td>{m.name}</Table.Td>
+                  <Table.Td>{m.code}</Table.Td>
+                  <Table.Td>{m.type === 'CARD' ? 'Carte' : 'Mobile Money'}</Table.Td>
+                  <Table.Td>{m.fineopayCode ?? '—'}</Table.Td>
+                  <Table.Td>
+                    <Switch checked={m.isActive} onChange={() => toggleMethod.mutate(m)} />
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+          <PaymentMethodModal countryId={query.data.id} opened={methodModal} onClose={() => setMethodModal(false)} />
+        </Card>
+      )}
+    </>
+  );
+}
+
+function PaymentMethodModal({ countryId, opened, onClose }: { countryId: string; opened: boolean; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const form = useForm({
+    initialValues: { name: '', code: '', type: 'MOBILE_MONEY' as PaymentMethodType, fineopayCode: '' },
+    validate: {
+      name: (v) => (v.trim().length >= 2 ? null : 'Nom requis'),
+      code: (v) => (/^[A-Z0-9_]{2,40}$/.test(v) ? null : 'Majuscules, chiffres et _ ; ex : ORANGE_MONEY'),
+    },
+  });
+  const create = useMutation({
+    mutationFn: (v: typeof form.values) =>
+      api.post(`/admin/countries/${countryId}/payment-methods`, { ...v, fineopayCode: v.fineopayCode || undefined }),
+    onSuccess: async () => {
+      notifySuccess('Moyen de paiement ajouté.');
+      form.reset();
+      onClose();
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'countries'] });
+    },
+    onError: notifyError,
+  });
+  return (
+    <Modal opened={opened} onClose={onClose} title="Ajouter un moyen de paiement">
+      <form onSubmit={form.onSubmit((v) => create.mutate(v))}>
+        <Stack>
+          <TextInput label="Nom" placeholder="Orange Money" {...form.getInputProps('name')} />
+          <TextInput label="Code" placeholder="ORANGE_MONEY" {...form.getInputProps('code')} />
+          <Select
+            label="Type"
+            data={[
+              { value: 'MOBILE_MONEY', label: 'Mobile Money' },
+              { value: 'CARD', label: 'Carte bancaire' },
+            ]}
+            allowDeselect={false}
+            {...form.getInputProps('type')}
+          />
+          <TextInput label="Code FineoPay (facultatif)" {...form.getInputProps('fineopayCode')} />
+          <Button type="submit" loading={create.isPending}>
+            Ajouter
+          </Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}

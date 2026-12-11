@@ -1,0 +1,197 @@
+// Types des réponses de l'API Eclesify (montants et décimaux en chaînes).
+
+export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
+export type FinancialMode = 'CENTRALIZED' | 'DECENTRALIZED' | 'SHARED';
+export type BranchRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER';
+export type TeachingStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'PUBLISHED' | 'ARCHIVED';
+export type MediaStatus = 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED';
+export type MediaKind = 'AUDIO' | 'VIDEO' | 'IMAGE' | 'DOCUMENT';
+export type SeriesType = 'SERIES' | 'PODCAST';
+export type PaymentMethodType = 'MOBILE_MONEY' | 'CARD';
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface Me {
+  id: string;
+  phone: string | null;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  isSuperAdmin: boolean;
+  country: { iso2: string; name: string; currencyCode: string } | null;
+}
+
+export interface PublicCountry {
+  iso2: string;
+  name: string;
+  phoneCode: string;
+  phoneLength: number;
+  flag: string | null;
+}
+
+export interface PaymentMethod {
+  id: string;
+  code: string;
+  name: string;
+  type: PaymentMethodType;
+  fineopayCode: string | null;
+  feeRate: string | null;
+  isActive: boolean;
+}
+
+export interface Country {
+  id: string;
+  iso2: string;
+  iso3: string;
+  name: string;
+  phoneCode: string;
+  phoneLength: number;
+  currencyCode: string;
+  currencySymbol: string;
+  currencyDecimals: number;
+  timezone: string;
+  defaultLocale: string;
+  flag: string | null;
+  suggestedAmounts: string[];
+  minAmount: string;
+  maxAmount: string;
+  commissionRate: string | null;
+  isActive: boolean;
+  paymentMethods: PaymentMethod[];
+}
+
+export interface MyOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  verificationStatus: VerificationStatus;
+  country: { iso2: string; name: string };
+  roles: { role: BranchRole; branchId: string; branchName: string }[];
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  verificationStatus: VerificationStatus;
+  verificationNote: string | null;
+  verifiedAt: string | null;
+  financialMode: FinancialMode;
+  requireContentApproval: boolean;
+  createdAt: string;
+  country: { iso2: string; name: string; currencyCode: string; timezone: string };
+  _count: { branches: number };
+  mainBranchId: string;
+  isOrgAdmin: boolean;
+}
+
+export interface Branch {
+  id: string;
+  organizationId: string;
+  parentId: string | null;
+  name: string;
+  city: string | null;
+  address: string | null;
+  isActive: boolean;
+  createdAt: string;
+  _count: { children: number; roles: number };
+  myRoles?: BranchRole[];
+}
+
+export interface Member {
+  id: string;
+  role: BranchRole;
+  createdAt: string;
+  user: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    phone: string | null;
+    email: string | null;
+  };
+}
+
+export interface Media {
+  id: string;
+  kind: MediaKind;
+  status: MediaStatus;
+  originalName: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number | null;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface Series {
+  id: string;
+  branchId: string;
+  type: SeriesType;
+  title: string;
+  description: string | null;
+  coverId: string | null;
+  createdAt: string;
+  _count?: { teachings: number };
+}
+
+export interface Teaching {
+  id: string;
+  branchId: string;
+  preacherId: string;
+  seriesId: string | null;
+  episodeNumber: number | null;
+  title: string;
+  description: string | null;
+  bibleReferences: string[];
+  mediaId: string | null;
+  coverId: string | null;
+  status: TeachingStatus;
+  scheduledAt: string | null;
+  publishedAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  preacher: { id: string; firstName: string | null; lastName: string | null };
+  series: { id: string; title: string; type: SeriesType } | null;
+  media: { id: string; status: MediaStatus; durationSec: number | null; error: string | null } | null;
+  cover: { id: string; status: MediaStatus } | null;
+  branch: { id: string; name: string; organizationId: string };
+  myRoles?: BranchRole[];
+  stats?: { listens: number; secondsListened: number };
+}
+
+export interface AdminOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  verificationStatus: VerificationStatus;
+  verificationNote: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  country: { iso2: string; name: string };
+  _count?: { branches: number };
+}
+
+export interface AdminOrganizationDetail extends AdminOrganization {
+  createdBy: PersonSummary | null;
+  branches: { id: string; name: string; city: string | null; parentId: string | null; isActive: boolean }[];
+  admins: PersonSummary[];
+  documents: unknown[];
+}
+
+export interface PersonSummary {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+}
