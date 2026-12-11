@@ -11,6 +11,8 @@ interface AuthValue {
   verifyOtp: (country: string, phone: string, code: string) => Promise<void>;
   register: (data: { email: string; password: string; firstName: string; lastName: string }) => Promise<void>;
   logout: () => Promise<void>;
+  /** Remplace la session (après un changement de mot de passe) et recharge le profil. */
+  replaceSession: (tokens: Tokens) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -58,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verifyOtp: async (country, phone, code) =>
         startSession(await api.public<Tokens>('POST', '/auth/otp/verify', { country, phone, code })),
       register: async (data) => startSession(await api.public<Tokens>('POST', '/auth/register', data)),
+      replaceSession: startSession,
       logout: async () => {
         const tokens = tokenStore.get();
         if (tokens) {

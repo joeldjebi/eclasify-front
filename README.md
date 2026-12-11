@@ -36,7 +36,18 @@ API_PROXY_TARGET=http://localhost:3100 npm run dev -- --port 5180
 | Back-office | Membre d'une organisation | `/o/:orgId` : tableau de bord, enseignements (création, envoi audio et couverture, publication, programmation, validation), séries et podcasts, à valider, branches et équipes, paramètres |
 | Console Super Admin | Super Admin | `/admin` : ministères (vérifier, refuser, suspendre), pays et moyens de paiement |
 
+« Mon profil » (menu de l'utilisateur, dans les deux espaces) : nom, e-mail, mot de passe, numéro confirmé par code. Le tableau de bord rappelle de compléter le profil tant que le nom manque.
+
 Le menu s'adapte aux rôles : « À valider » et « Paramètres » sont réservés à l'administrateur de l'organisation.
+
+## Design
+
+Style inspiré des interfaces Apple : barre latérale grise pleine hauteur (espace de travail en haut, sections, utilisateur en bas), grands titres, cartes d'indicateurs sur fond gris, cartes blanches arrondies, boutons bleus arrondis, pastilles de statut douces.
+
+- Thème Mantine : `src/theme.ts` (bleu #0071e3, police système SF Pro, rayons, champs « filled »).
+- Styles globaux : `src/styles.css` (variables `--app-*`).
+- Cadre commun : `src/layouts/AppFrame.tsx`. Composants : `PageHeader`, `StatCard`, `SectionCard`, `ListCard`, `StatusBadge`, `ItemIcon`.
+- Graphiques : `@mantine/charts` (Recharts).
 
 ## Organisation du code
 

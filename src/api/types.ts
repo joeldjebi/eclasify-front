@@ -23,6 +23,7 @@ export interface Me {
   firstName: string | null;
   lastName: string | null;
   isSuperAdmin: boolean;
+  hasPassword: boolean;
   country: { iso2: string; name: string; currencyCode: string } | null;
 }
 
@@ -194,4 +195,21 @@ export interface PersonSummary {
   lastName: string | null;
   email: string | null;
   phone: string | null;
+}
+
+export interface Dashboard {
+  days: number;
+  teachings: { draft: number; pendingApproval: number; published: number; archived: number };
+  listens: { total: number; secondsListened: number; perDay: { day: string; listens: number }[] };
+  topTeachings: { id: string; title: string; listens: number }[];
+  recentTeachings: {
+    id: string;
+    title: string;
+    status: TeachingStatus;
+    updatedAt: string;
+    preacher: { firstName: string | null; lastName: string | null };
+    branch: { name: string };
+  }[];
+  activeBranches: number;
+  teamMembers: number;
 }

@@ -19,6 +19,7 @@ import { SettingsPage } from '@/pages/backoffice/SettingsPage';
 import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
 import { TeachingsPage } from '@/pages/backoffice/TeachingsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 
 export const router = createBrowserRouter([
   {
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
           { path: 'pending', element: <PendingPage /> },
           { path: 'branches', element: <BranchesPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
         ],
       },
       {
@@ -65,6 +67,7 @@ export const router = createBrowserRouter([
               { path: 'countries', element: <AdminCountriesPage /> },
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
+              { path: 'profile', element: <ProfilePage /> },
             ],
           },
         ],

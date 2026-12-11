@@ -1,56 +1,409 @@
-import { Button, Card, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '@mantine/core';
-import { IconMicrophone, IconPlaylist, IconSitemap } from '@tabler/icons-react';
-import { Link } from 'react-router';
-import { useMyOrganizations } from '@/api/hooks';
-import { PageHeader } from '@/components/PageHeader';
-import { StatusBadge } from '@/components/StatusBadge';
-import { useOrg } from '@/layouts/OrgContext';
-import { roleLabels, verificationLabels } from '@/utils/labels';
+import { AreaChart } from "@mantine/charts";
+import {
+  Alert,
+  Anchor,
+  Avatar,
+  Button,
+  Card,
+  Divider,
+  Grid,
+  Group,
+  Progress,
+  SegmentedControl,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
+import {
+  IconClockHour4,
+  IconHeadphones,
+  IconMicrophone,
+  IconPlus,
+  IconUsersGroup,
+} from "@tabler/icons-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import dayjs from "dayjs";
+import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
+import { api } from "@/api/client";
+import type { Dashboard } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import { ErrorState, LoadingState } from "@/components/LoadingState";
+import { PageHeader } from "@/components/PageHeader";
+import { SectionCard } from "@/components/SectionCard";
+import { StatCard } from "@/components/StatCard";
+import { StatusBadge } from "@/components/StatusBadge";
+import { useOrg } from "@/layouts/OrgContext";
+import { formatDuration, fullName } from "@/utils/format";
+import {
+  financialModeLabels,
+  teachingStatusLabels,
+  verificationLabels,
+} from "@/utils/labels";
+
+const greeting = () => (new Date().getHours() < 18 ? "Bonjour" : "Bonsoir");
 
 export function DashboardPage() {
   const { org } = useOrg();
-  const mine = useMyOrganizations();
-  const myRoles = mine.data?.find((o) => o.id === org.id)?.roles ?? [];
+  const { user } = useAuth();
+  const [days, setDays] = useState("30");
   const base = `/o/${org.id}`;
 
-  const shortcuts = [
-    { to: `${base}/teachings/new`, label: 'Publier un enseignement', icon: IconMicrophone, color: 'violet' },
-    { to: `${base}/series`, label: 'Créer une série ou un podcast', icon: IconPlaylist, color: 'grape' },
-    { to: `${base}/branches`, label: 'Gérer les branches et l’équipe', icon: IconSitemap, color: 'indigo' },
-  ];
+  const query = useQuery({
+    queryKey: ["organizations", org.id, "dashboard", days],
+    queryFn: () =>
+      api.get<Dashboard>(`/organizations/${org.id}/dashboard`, { days }),
+    placeholderData: keepPreviousData,
+  });
+  const d = query.data;
+  const t = d?.teachings;
+  const totalTeachings = t
+    ? t.published + t.draft + t.pendingApproval + t.archived
+    : 0;
+  const pct = (n: number) =>
+    totalTeachings ? Math.round((n * 100) / totalTeachings) : 0;
+
+  const statusRows = t
+    ? [
+        { label: "Publiés", value: t.published, color: "green" },
+        { label: "Brouillons", value: t.draft, color: "blue" },
+        {
+          label: "En attente de validation",
+          value: t.pendingApproval,
+          color: "orange",
+        },
+        { label: "Archivés", value: t.archived, color: "gray" },
+      ]
+    : [];
 
   return (
     <>
-      <PageHeader title={org.name} description={`${org.country.name} · ${org._count.branches} branche(s)`} actions={<StatusBadge value={verificationLabels[org.verificationStatus]} />} />
-      <SimpleGrid cols={{ base: 1, md: 3 }} mb="lg">
-        {shortcuts.map((s) => (
-          <Card key={s.to} withBorder radius="lg" component={Link} to={s.to}>
-            <Group>
-              <ThemeIcon size={42} radius="md" variant="light" color={s.color}>
-                <s.icon size={22} />
-              </ThemeIcon>
-              <Text fw={600}>{s.label}</Text>
-            </Group>
-          </Card>
-        ))}
-      </SimpleGrid>
-      <Card withBorder radius="lg">
-        <Title order={4} mb="sm">
-          Mes rôles
-        </Title>
-        <Stack gap={6}>
-          {myRoles.map((r) => (
-            <Text key={`${r.branchId}-${r.role}`} size="sm">
-              <b>{roleLabels[r.role]}</b> · {r.branchName}
-            </Text>
-          ))}
-        </Stack>
-        {org.isOrgAdmin && (
-          <Button component={Link} to={`${base}/settings`} variant="subtle" mt="md" px={0}>
-            Paramètres du ministère
+      <PageHeader
+        title={`${greeting()}${user?.firstName ? `, ${user.firstName}` : ""}`}
+        description={dayjs()
+          .format("dddd D MMMM YYYY")
+          .replace(/^./, (c) => c.toUpperCase())}
+        actions={
+          <Button
+            component={Link}
+            to={`${base}/teachings/new`}
+            leftSection={<IconPlus size={18} />}
+          >
+            Nouvel enseignement
           </Button>
-        )}
-      </Card>
+        }
+      />
+
+      {user && !user.firstName && (
+        <Alert
+          color="blue"
+          variant="light"
+          radius="lg"
+          mb="lg"
+          title="Complétez votre profil"
+        >
+          Votre nom s’affichera sur vos enseignements et dans les équipes.{" "}
+          <Anchor component={Link} to={`${base}/profile`} fw={600}>
+            Compléter mon profil
+          </Anchor>
+        </Alert>
+      )}
+
+      {query.isLoading ? (
+        <LoadingState />
+      ) : query.error || !d || !t ? (
+        <ErrorState error={query.error} />
+      ) : (
+        <Stack gap="lg">
+          <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
+            <StatCard
+              label="Enseignements publiés"
+              value={t.published}
+              caption={`${t.draft} brouillon(s) · ${t.pendingApproval} en attente`}
+              icon={IconMicrophone}
+            />
+            <StatCard
+              label="Écoutes"
+              value={d.listens.total}
+              caption={`Sur les ${d.days} derniers jours`}
+              icon={IconHeadphones}
+            />
+            <StatCard
+              label="Temps d’écoute"
+              value={formatDuration(d.listens.secondsListened)}
+              caption="Cumulé sur la période"
+              icon={IconClockHour4}
+            />
+            <StatCard
+              label="Équipe"
+              value={d.teamMembers}
+              caption={`${d.activeBranches} branche(s) active(s)`}
+              icon={IconUsersGroup}
+            />
+          </SimpleGrid>
+
+          <Grid gap="md">
+            <Grid.Col span={{ base: 12, lg: 8 }}>
+              <Card h="100%">
+                <Group justify="space-between" align="flex-start" mb="md">
+                  <div>
+                    <Title order={4}>Activité</Title>
+                    <Text size="sm" c="dimmed">
+                      Écoutes de vos enseignements par jour.
+                    </Text>
+                  </div>
+                  <SegmentedControl
+                    size="xs"
+                    value={days}
+                    onChange={setDays}
+                    data={[
+                      { value: "7", label: "7 j" },
+                      { value: "30", label: "30 j" },
+                      { value: "90", label: "90 j" },
+                    ]}
+                  />
+                </Group>
+                <AreaChart
+                  h={260}
+                  data={d.listens.perDay.map((p) => ({
+                    day: dayjs(p.day).format("DD MMM"),
+                    Écoutes: p.listens,
+                  }))}
+                  dataKey="day"
+                  series={[{ name: "Écoutes", color: "blue.6" }]}
+                  curveType="monotone"
+                  withDots={false}
+                  gridAxis="x"
+                strokeDasharray="0"
+                gridColor="#ececf0"
+                  strokeWidth={2.5}
+                  fillOpacity={0.15}
+                  tickLine="none"
+                  yAxisProps={{ allowDecimals: false, width: 30 }}
+                  xAxisProps={{ minTickGap: 24 }}
+                />
+              </Card>
+            </Grid.Col>
+
+            <Grid.Col span={{ base: 12, lg: 4 }}>
+              <SectionCard
+                h="100%"
+                title="Enseignements"
+                description="Tous statuts confondus."
+              >
+                <Group gap={6} align="baseline" mb="md">
+                  <Text fz={30} fw={700} style={{ letterSpacing: "-0.02em" }}>
+                    {pct(t.published)} %
+                  </Text>
+                  <Text size="sm" c="dimmed">
+                    publiés
+                  </Text>
+                </Group>
+                <Divider mb="sm" color="var(--app-border)" />
+                <Stack gap="md">
+                  {statusRows.map((r) => (
+                    <div key={r.label}>
+                      <Group justify="space-between" mb={6}>
+                        <Text size="sm">{r.label}</Text>
+                        <Text size="sm">
+                          <b>{r.value}</b>{" "}
+                          <Text span c="dimmed" size="sm">
+                            {pct(r.value)} %
+                          </Text>
+                        </Text>
+                      </Group>
+                      <Progress
+                        value={pct(r.value)}
+                        color={r.color}
+                        size={6}
+                        radius="xl"
+                        bg="#ebebf0"
+                      />
+                    </div>
+                  ))}
+                </Stack>
+              </SectionCard>
+            </Grid.Col>
+          </Grid>
+
+          <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }}>
+            <SectionCard
+              title="Les plus écoutés"
+              description={`Sur les ${d.days} derniers jours`}
+              action={{ label: "Tout voir", to: `${base}/teachings` }}
+            >
+              {d.topTeachings.length === 0 ? (
+                <EmptyHint
+                  icon={IconHeadphones}
+                  text="Aucune écoute sur la période."
+                />
+              ) : (
+                <Stack gap={0}>
+                  {d.topTeachings.map((tt, i) => (
+                    <Group
+                      key={tt.id}
+                      justify="space-between"
+                      py={10}
+                      wrap="nowrap"
+                      style={{
+                        borderTop: i
+                          ? "1px solid var(--app-border)"
+                          : undefined,
+                      }}
+                    >
+                      <Anchor
+                        component={Link}
+                        to={`${base}/teachings/${tt.id}`}
+                        c="dark"
+                        fw={500}
+                        size="sm"
+                        truncate
+                      >
+                        {tt.title}
+                      </Anchor>
+                      <Text
+                        size="sm"
+                        c="dimmed"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
+                        {tt.listens} écoute(s)
+                      </Text>
+                    </Group>
+                  ))}
+                </Stack>
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title="Dernières modifications"
+              action={{ label: "Tout voir", to: `${base}/teachings` }}
+            >
+              {d.recentTeachings.length === 0 ? (
+                <EmptyHint
+                  icon={IconMicrophone}
+                  text="Aucun enseignement pour le moment."
+                  link={{
+                    label: "Créer un enseignement",
+                    to: `${base}/teachings/new`,
+                  }}
+                />
+              ) : (
+                <Stack gap={0}>
+                  {d.recentTeachings.map((rt, i) => (
+                    <Group
+                      key={rt.id}
+                      justify="space-between"
+                      py={10}
+                      wrap="nowrap"
+                      style={{
+                        borderTop: i
+                          ? "1px solid var(--app-border)"
+                          : undefined,
+                      }}
+                    >
+                      <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+                        <Avatar
+                          radius="xl"
+                          color="gray"
+                          variant="filled"
+                          size={36}
+                        >
+                          {fullName(rt.preacher).slice(0, 1).toUpperCase()}
+                        </Avatar>
+                        <div style={{ minWidth: 0 }}>
+                          <Anchor
+                            component={Link}
+                            to={`${base}/teachings/${rt.id}`}
+                            c="dark"
+                            fw={600}
+                            size="sm"
+                            truncate
+                            display="block"
+                          >
+                            {rt.title}
+                          </Anchor>
+                          <Text size="xs" c="dimmed" truncate>
+                            {fullName(rt.preacher)} · {rt.branch.name} ·{" "}
+                            {dayjs(rt.updatedAt).format("D MMM")}
+                          </Text>
+                        </div>
+                      </Group>
+                      <StatusBadge value={teachingStatusLabels[rt.status]} />
+                    </Group>
+                  ))}
+                </Stack>
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title="Mon ministère"
+              description={org.country.name}
+              action={
+                org.isOrgAdmin
+                  ? { label: "Gérer", to: `${base}/settings` }
+                  : undefined
+              }
+            >
+              <Stack gap="sm">
+                <Row label="Statut">
+                  <StatusBadge
+                    value={verificationLabels[org.verificationStatus]}
+                    dot
+                  />
+                </Row>
+                <Row label="Branches actives">{d.activeBranches}</Row>
+                <Row label="Validation des contenus">
+                  {org.requireContentApproval ? "Activée" : "Désactivée"}
+                </Row>
+                <Row label="Semences">
+                  {financialModeLabels[org.financialMode].split(" :")[0]}
+                </Row>
+              </Stack>
+            </SectionCard>
+          </SimpleGrid>
+        </Stack>
+      )}
     </>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap">
+      <Text size="sm" c="dimmed">
+        {label}
+      </Text>
+      <Text size="sm" fw={500} component="div">
+        {children}
+      </Text>
+    </Group>
+  );
+}
+
+function EmptyHint({
+  icon: IconCmp,
+  text,
+  link,
+}: {
+  icon: typeof IconHeadphones;
+  text: string;
+  link?: { label: string; to: string };
+}) {
+  return (
+    <Stack align="center" gap={6} py="lg">
+      <ThemeIcon size={44} radius="md" variant="light" color="gray">
+        <IconCmp size={24} stroke={1.5} />
+      </ThemeIcon>
+      <Text size="sm" c="dimmed">
+        {text}
+      </Text>
+      {link && (
+        <Anchor component={Link} to={link.to} size="sm" fw={500}>
+          {link.label}
+        </Anchor>
+      )}
+    </Stack>
   );
 }

@@ -1,15 +1,17 @@
-import { Button, Card, Group, Pagination, SegmentedControl, Table, Text } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
+import { IconMicrophone, IconPlus } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { Paginated, Teaching, TeachingStatus } from '@/api/types';
 import { BranchPicker } from '@/components/BranchPicker';
-import { useSelectedBranch } from '@/components/useSelectedBranch';
+import { ItemIcon } from '@/components/ItemIcon';
+import { ListCard } from '@/components/ListCard';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
+import { useSelectedBranch } from '@/components/useSelectedBranch';
 import { useOrg } from '@/layouts/OrgContext';
 import { formatDate, formatDuration, fullName } from '@/utils/format';
 import { teachingStatusLabels } from '@/utils/labels';
@@ -40,77 +42,83 @@ export function TeachingsPage() {
       <PageHeader
         title="Enseignements"
         actions={
-          <Button component={Link} to={`/o/${org.id}/teachings/new?branch=${branchId ?? ''}`} leftSection={<IconPlus size={16} />}>
+          <Button component={Link} to={`/o/${org.id}/teachings/new?branch=${branchId ?? ''}`} leftSection={<IconPlus size={18} />}>
             Nouvel enseignement
           </Button>
         }
       />
-      <Card withBorder radius="lg" p={0}>
-        <Group p="md" justify="space-between" align="flex-end">
-          <BranchPicker
-            value={branchId}
-            onChange={(id) => {
-              select(id);
-              setPage(1);
-            }}
-          />
-          <SegmentedControl
-            value={status}
-            onChange={(v) => {
-              setStatus(v as TeachingStatus | 'ALL');
-              setPage(1);
-            }}
-            data={[
-              { value: 'ALL', label: 'Tous' },
-              { value: 'DRAFT', label: 'Brouillons' },
-              { value: 'PENDING_APPROVAL', label: 'En attente' },
-              { value: 'PUBLISHED', label: 'Publiés' },
-              { value: 'ARCHIVED', label: 'Archivés' },
-            ]}
-          />
-        </Group>
-        {query.isLoading || !branchId ? (
-          <LoadingState />
-        ) : query.error ? (
-          <ErrorState error={query.error} />
-        ) : query.data?.items.length === 0 ? (
-          <Text c="dimmed" ta="center" py="xl">
-            Aucun enseignement pour le moment.
-          </Text>
-        ) : (
-          <Table highlightOnHover verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Titre</Table.Th>
-                <Table.Th>Prédicateur</Table.Th>
-                <Table.Th>Série</Table.Th>
-                <Table.Th>Durée</Table.Th>
-                <Table.Th>Publication</Table.Th>
-                <Table.Th>Statut</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {query.data?.items.map((t) => (
-                <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/o/${org.id}/teachings/${t.id}`)}>
-                  <Table.Td fw={500}>{t.title}</Table.Td>
-                  <Table.Td>{fullName(t.preacher)}</Table.Td>
-                  <Table.Td>{t.series?.title ?? '—'}</Table.Td>
-                  <Table.Td>{formatDuration(t.media?.durationSec)}</Table.Td>
-                  <Table.Td>{formatDate(t.publishedAt)}</Table.Td>
-                  <Table.Td>
-                    <StatusBadge value={teachingStatusLabels[t.status]} />
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        )}
-        {query.data && query.data.total > LIMIT && (
-          <Group justify="center" p="md">
-            <Pagination total={Math.ceil(query.data.total / LIMIT)} value={page} onChange={setPage} />
-          </Group>
-        )}
-      </Card>
+      <Group justify="space-between" align="flex-end" mb="md" wrap="wrap">
+        <SegmentedControl
+          value={status}
+          onChange={(v) => {
+            setStatus(v as TeachingStatus | 'ALL');
+            setPage(1);
+          }}
+          data={[
+            { value: 'ALL', label: 'Tous' },
+            { value: 'PUBLISHED', label: 'Publiés' },
+            { value: 'DRAFT', label: 'Brouillons' },
+            { value: 'PENDING_APPROVAL', label: 'En attente' },
+            { value: 'ARCHIVED', label: 'Archivés' },
+          ]}
+        />
+        <BranchPicker
+          value={branchId}
+          onChange={(id) => {
+            select(id);
+            setPage(1);
+          }}
+        />
+      </Group>
+
+      {query.isLoading || !branchId ? (
+        <LoadingState />
+      ) : query.error || !query.data ? (
+        <ErrorState error={query.error} />
+      ) : (
+        <ListCard total={query.data.total} page={page} limit={LIMIT} onPageChange={setPage} unit="enseignement(s)">
+          {query.data.items.length === 0 ? (
+            <Text c="dimmed" ta="center" py={48}>
+              Aucun enseignement pour le moment.
+            </Text>
+          ) : (
+            <Table highlightOnHover>
+              <Table.Tbody>
+                {query.data.items.map((t) => (
+                  <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/o/${org.id}/teachings/${t.id}`)}>
+                    <Table.Td>
+                      <Group gap="md" wrap="nowrap">
+                        <ItemIcon icon={IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
+                        <div>
+                          <Text fw={600}>{t.title}</Text>
+                          <Text size="sm" c="dimmed">
+                            {t.series ? `${t.series.title}${t.episodeNumber ? ` · épisode ${t.episodeNumber}` : ''}` : 'Hors série'}
+                          </Text>
+                        </div>
+                      </Group>
+                    </Table.Td>
+                    <Table.Td visibleFrom="md">
+                      <Text>{fullName(t.preacher)}</Text>
+                      <Text size="sm" c="dimmed">
+                        {t.branch.name}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td visibleFrom="sm">
+                      <Text>{t.publishedAt ? formatDate(t.publishedAt) : '—'}</Text>
+                      <Text size="sm" c="dimmed">
+                        {formatDuration(t.media?.durationSec)}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <StatusBadge value={teachingStatusLabels[t.status]} dot />
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          )}
+        </ListCard>
+      )}
     </>
   );
 }

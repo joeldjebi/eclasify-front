@@ -1,0 +1,56 @@
+/* Design inspiré des interfaces Apple : surfaces grises douces, cartes blanches arrondies. */
+:root {
+  --app-bg: #ffffff;
+  --app-sidebar-bg: #f5f5f7;
+  --app-surface-muted: #f5f5f7;
+  --app-hover: #ebebf0;
+  --app-active: #e3e3e8;
+  --app-border: #e5e5ea;
+  --app-text-secondary: #6e6e73;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #1d1d1f;
+  background: var(--app-bg);
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+}
+
+/* Cartes : bordure fine et discrète */
+.mantine-Card-root[data-with-border] {
+  border-color: var(--app-border);
+}
+
+/* Champs « filled » : gris Apple */
+.mantine-Input-input[data-variant='filled'] {
+  background-color: #f2f2f7;
+  border-color: transparent;
+}
+.mantine-Input-input[data-variant='filled']:focus,
+.mantine-Input-input[data-variant='filled']:focus-within {
+  background-color: #ffffff;
+  border-color: var(--mantine-color-blue-6);
+}
+
+/* Contrôle segmenté : pilule grise */
+.mantine-SegmentedControl-root {
+  background-color: #ebebf0;
+}
+
+/* Tableaux : en-têtes discrets, séparateurs fins */
+.mantine-Table-th {
+  color: var(--app-text-secondary);
+  font-weight: 500;
+  font-size: 13px;
+}
+.mantine-Table-tr {
+  border-color: var(--app-border);
+}
+.mantine-Table-tbody .mantine-Table-tr:hover {
+  background-color: #fafafc;
+}
