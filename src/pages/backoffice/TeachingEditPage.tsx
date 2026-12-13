@@ -229,8 +229,8 @@ export function TeachingEditPage() {
                 <Stack>
                   <MediaUpload
                     branchId={branchId}
-                    kind="AUDIO"
-                    label="Audio de l’enseignement"
+                    kind="SERMON"
+                    label="Audio ou vidéo de l’enseignement"
                     mediaId={form.values.mediaId}
                     onUploaded={(m) => form.setFieldValue('mediaId', m.id)}
                   />

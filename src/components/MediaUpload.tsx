@@ -1,6 +1,6 @@
 import { Group, Progress, Stack, Text } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
-import { IconMusic, IconPhoto, IconUpload, IconX } from '@tabler/icons-react';
+import { IconMovie, IconMusic, IconPhoto, IconUpload, IconX } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/api/client';
@@ -10,7 +10,17 @@ import { mediaStatusLabels } from '@/utils/labels';
 import { notifyError } from '@/utils/notify';
 import { StatusBadge } from './StatusBadge';
 
+const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac'];
+const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-matroska', 'video/x-m4v'];
+
 const config = {
+  /** Prédication : audio ou vidéo, la nature est déduite du fichier */
+  SERMON: {
+    accept: [...AUDIO_TYPES, ...VIDEO_TYPES],
+    maxSize: 1024 * 1024 * 1024,
+    icon: IconMovie,
+    hint: 'Audio (MP3, M4A…) jusqu’à 300 Mo, ou vidéo (MP4, MOV…) jusqu’à 1 Go',
+  },
   AUDIO: {
     accept: ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac'],
     maxSize: 300 * 1024 * 1024,
@@ -34,7 +44,7 @@ export function MediaUpload({
   label,
 }: {
   branchId: string;
-  kind: 'AUDIO' | 'IMAGE';
+  kind: 'SERMON' | 'AUDIO' | 'IMAGE';
   mediaId: string | null;
   onUploaded: (media: Media) => void;
   label: string;
@@ -52,7 +62,7 @@ export function MediaUpload({
 
   const upload = async (file: File) => {
     const form = new FormData();
-    form.append('kind', kind);
+    form.append('kind', kind === 'SERMON' ? (file.type.startsWith('video/') ? 'VIDEO' : 'AUDIO') : kind);
     form.append('file', file);
     setUploading(true);
     try {
@@ -98,13 +108,20 @@ export function MediaUpload({
       {media.data && (
         <Group justify="space-between">
           <Text size="sm" truncate maw={320}>
-            {media.data.originalName} · {formatBytes(media.data.sizeBytes)}
+            {media.data.kind === 'VIDEO' ? 'Vidéo' : media.data.kind === 'AUDIO' ? 'Audio' : ''} {media.data.originalName} · {formatBytes(media.data.sizeBytes)}
             {media.data.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}
           </Text>
           <StatusBadge value={mediaStatusLabels[media.data.status]} />
         </Group>
       )}
-      {media.data?.status === 'PROCESSING' && <Progress value={100} animated size="sm" />}
+      {media.data?.status === 'PROCESSING' && (
+        <>
+          <Progress value={100} animated size="sm" />
+          <Text size="xs" c="dimmed">
+            {media.data.kind === 'VIDEO' ? 'Compression de la vidéo : quelques minutes selon sa durée.' : 'Compression de l’audio…'}
+          </Text>
+        </>
+      )}
       {media.data?.status === 'FAILED' && (
         <Text size="sm" c="red">
           {media.data.error}

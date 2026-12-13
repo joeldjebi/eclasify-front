@@ -162,7 +162,7 @@ export interface Teaching {
   updatedAt: string;
   preacher: { id: string; firstName: string | null; lastName: string | null };
   series: { id: string; title: string; type: SeriesType } | null;
-  media: { id: string; status: MediaStatus; durationSec: number | null; error: string | null } | null;
+  media: { id: string; kind: MediaKind; status: MediaStatus; durationSec: number | null; error: string | null } | null;
   cover: { id: string; status: MediaStatus } | null;
   branch: { id: string; name: string; organizationId: string };
   myRoles?: BranchRole[];

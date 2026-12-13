@@ -1,5 +1,5 @@
 import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
-import { IconMicrophone, IconPlus } from '@tabler/icons-react';
+import { IconMicrophone, IconMovie, IconPlus } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -88,7 +88,7 @@ export function TeachingsPage() {
                   <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/o/${org.id}/teachings/${t.id}`)}>
                     <Table.Td>
                       <Group gap="md" wrap="nowrap">
-                        <ItemIcon icon={IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
+                        <ItemIcon icon={t.media?.kind === 'VIDEO' ? IconMovie : IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
                         <div>
                           <Text fw={600}>{t.title}</Text>
                           <Text size="sm" c="dimmed">
