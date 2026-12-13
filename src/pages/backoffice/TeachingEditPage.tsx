@@ -12,6 +12,7 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Switch,
   TagsInput,
   Text,
   Textarea,
@@ -20,7 +21,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { modals } from '@mantine/modals';
-import { IconArchive, IconArrowLeft, IconCheck, IconPhotoOff, IconSend, IconX } from '@tabler/icons-react';
+import { IconArchive, IconArrowLeft, IconCheck, IconMessageCircle, IconPhotoOff, IconSend, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -337,6 +338,7 @@ export function TeachingEditPage() {
                   </Text>
                 </Card>
               )}
+              {t && <CommentsCard teaching={t} orgId={org.id} />}
             </Stack>
           </Grid.Col>
         </Grid>
@@ -463,6 +465,56 @@ function RejectModal({ opened, onClose, onReject, loading }: { opened: boolean; 
         </Button>
       </Stack>
     </Modal>
+  );
+}
+
+/** Commentaires des fidèles : activation, nombre et accès à la modération. */
+function CommentsCard({ teaching: t, orgId }: { teaching: Teaching; orgId: string }) {
+  const queryClient = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: (commentsEnabled: boolean) => api.patch<Teaching>(`/teachings/${t.id}`, { commentsEnabled }),
+    onSuccess: async (updated) => {
+      notifySuccess(updated.commentsEnabled ? 'Commentaires autorisés.' : 'Commentaires désactivés.');
+      await queryClient.invalidateQueries({ queryKey: ['teachings', t.id] });
+    },
+    onError: notifyError,
+  });
+  const archived = t.status === 'ARCHIVED';
+  return (
+    <Card withBorder radius="lg">
+      <Group justify="space-between" mb="xs">
+        <Title order={5}>Commentaires</Title>
+        <Text size="sm" c="dimmed">
+          {(t.commentCount ?? 0).toLocaleString('fr-FR')} visible{(t.commentCount ?? 0) > 1 ? 's' : ''}
+        </Text>
+      </Group>
+      <Switch
+        label="Autoriser les commentaires"
+        description={
+          t.commentsEnabled
+            ? 'Les fidèles connectés peuvent commenter et répondre dans l’app.'
+            : 'Les commentaires sont masqués dans l’app ; ils réapparaîtront si vous les réactivez.'
+        }
+        checked={t.commentsEnabled}
+        disabled={toggle.isPending || archived}
+        onChange={(e) => toggle.mutate(e.currentTarget.checked)}
+      />
+      {t.stats?.comments !== undefined && (
+        <Text size="xs" c="dimmed" mt="sm">
+          {t.stats.comments.toLocaleString('fr-FR')} commentaire(s) de fidèles depuis la publication (hors équipe).
+        </Text>
+      )}
+      <Button
+        component={Link}
+        to={`/o/${orgId}/comments?teaching=${t.id}`}
+        variant="light"
+        size="xs"
+        mt="md"
+        leftSection={<IconMessageCircle size={14} />}
+      >
+        Modérer les commentaires
+      </Button>
+    </Card>
   );
 }
 

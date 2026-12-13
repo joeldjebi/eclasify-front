@@ -3,6 +3,7 @@ import {
   IconCheck,
   IconChecklist,
   IconLayoutDashboard,
+  IconMessageCircle,
   IconMicrophone,
   IconPlaylist,
   IconPlus,
@@ -13,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { useMyOrganizations, useOrganization } from '@/api/hooks';
-import type { Teaching } from '@/api/types';
+import type { CommentModerationPage, Teaching } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { OrgLogo } from '@/components/OrgLogo';
 import { OrgName } from '@/components/OrgName';
@@ -30,6 +31,17 @@ export function BackofficeLayout() {
     queryKey: ['organizations', orgId, 'teachings', 'pending'],
     queryFn: () => api.get<Teaching[]>(`/organizations/${orgId}/teachings/pending`),
     enabled: Boolean(org.data?.isOrgAdmin),
+  });
+  // Modération des commentaires : rôles qui peuvent publier (ORG_ADMIN, BRANCH_ADMIN, PREACHER)
+  const canModerate = Boolean(
+    mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role !== 'TREASURER'),
+  );
+  const reported = useQuery({
+    queryKey: ['comments-moderation', 'reported-count', orgId],
+    queryFn: () =>
+      api.get<CommentModerationPage>(`/organizations/${orgId}/comments`, { status: 'REPORTED', limit: 1 }),
+    enabled: canModerate,
+    refetchInterval: 5 * 60_000,
   });
 
   if (org.isLoading || mine.isLoading) return <LoadingState />;
@@ -50,6 +62,9 @@ export function BackofficeLayout() {
         { to: base, label: 'Tableau de bord', icon: IconLayoutDashboard, exact: true },
         { to: `${base}/teachings`, label: 'Enseignements', icon: IconMicrophone },
         { to: `${base}/series`, label: 'Séries et podcasts', icon: IconPlaylist },
+        ...(canModerate
+          ? [{ to: `${base}/comments`, label: 'Commentaires', icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
+          : []),
         ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: 'À valider', icon: IconChecklist, count: pending.data?.length }] : []),
       ],
     },

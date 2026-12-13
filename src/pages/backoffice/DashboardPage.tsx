@@ -20,6 +20,7 @@ import {
   IconClockHour4,
   IconHeadphones,
   IconHeart,
+  IconMessageCircle,
   IconMicrophone,
   IconPlus,
   IconProgressCheck,
@@ -151,7 +152,7 @@ export function DashboardPage() {
           </SimpleGrid>
 
           {d.engagement && (
-            <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
+            <SimpleGrid cols={{ base: 1, xs: 2, lg: 5 }}>
               <StatCard
                 label="Auditeurs qualifiés"
                 value={d.engagement.uniqueListeners}
@@ -169,6 +170,12 @@ export function DashboardPage() {
                 value={d.engagement.openedShares}
                 caption={`Sur ${d.engagement.shares} lien(s) partagé(s)`}
                 icon={IconShare3}
+              />
+              <StatCard
+                label="Commentaires"
+                value={d.engagement.comments ?? 0}
+                caption={`Sur les ${d.days} derniers jours`}
+                icon={IconMessageCircle}
               />
               <StatCard
                 label="Écoutés jusqu’au bout"

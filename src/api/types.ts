@@ -184,6 +184,10 @@ export interface Teaching extends Partial<ResolvedCover> {
   scheduledAt: string | null;
   publishedAt: string | null;
   reviewNote: string | null;
+  /** Les fidèles peuvent commenter dans l'app */
+  commentsEnabled: boolean;
+  /** Commentaires visibles (principaux et réponses), présent sur le détail */
+  commentCount?: number;
   createdAt: string;
   updatedAt: string;
   preacher: { id: string; firstName: string | null; lastName: string | null; preacherTitle?: string | null };
@@ -205,6 +209,8 @@ export interface TeachingStats {
   likes: number;
   shares: number;
   openedShares: number;
+  /** Commentaires des fidèles (hors équipe, hors supprimés) */
+  comments?: number;
   completionRate: number | null;
 }
 
@@ -269,6 +275,8 @@ export interface Dashboard {
     likes: number;
     shares: number;
     openedShares: number;
+    /** Commentaires des fidèles (hors équipe, hors supprimés) */
+    comments?: number;
     startedPlays: number;
     completedPlays: number;
     completionRate: number | null;
@@ -295,4 +303,40 @@ export interface RankedTeaching {
   listeners: number;
   likes: number;
   openedShares: number;
+}
+
+// ── Commentaires (modération) ─────────────────
+
+export type CommentStatus = 'VISIBLE' | 'HIDDEN' | 'DELETED';
+export type CommentReportReason = 'SPAM' | 'ABUSE' | 'HATE' | 'OFF_TOPIC' | 'OTHER';
+/** Onglets de modération : REPORTED = signalements en attente */
+export type CommentModerationFilter = 'REPORTED' | 'VISIBLE' | 'HIDDEN';
+export type CommentModerationAction = 'hide' | 'unhide' | 'pin' | 'unpin' | 'dismiss';
+
+export interface ModeratedComment {
+  id: string;
+  parentId: string | null;
+  body: string;
+  status: CommentStatus;
+  hiddenReason: string | null;
+  likeCount: number;
+  replyCount: number;
+  isPinned: boolean;
+  createdAt: string;
+  editedAt: string | null;
+  updatedAt: string;
+  author: { id: string; name: string; avatarUrl: string | null };
+  teaching: { id: string; title: string };
+  branch: { id: string; name: string };
+  organization: { id: string; name: string };
+  reports: {
+    count: number;
+    reasons: Record<CommentReportReason, number>;
+    notes: string[];
+    lastReportedAt: string | null;
+  };
+}
+
+export interface CommentModerationPage extends Paginated<ModeratedComment> {
+  counts: Record<CommentModerationFilter, number>;
 }

@@ -3,6 +3,7 @@ import { GuestOnly, RequireAuth, RequireSuperAdmin } from '@/auth/guards';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { BackofficeLayout } from '@/layouts/BackofficeLayout';
+import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
 import { AdminCountriesPage } from '@/pages/admin/AdminCountriesPage';
 import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
 import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
@@ -11,6 +12,7 @@ import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { BranchesPage } from '@/pages/backoffice/BranchesPage';
+import { CommentsPage } from '@/pages/backoffice/CommentsPage';
 import { DashboardPage } from '@/pages/backoffice/DashboardPage';
 import { HomeRedirect } from '@/pages/backoffice/HomeRedirect';
 import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
@@ -49,6 +51,7 @@ export const router = createBrowserRouter([
           { path: 'teachings/new', element: <TeachingEditPage /> },
           { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
           { path: 'series', element: <SeriesPage /> },
+          { path: 'comments', element: <CommentsPage /> },
           { path: 'pending', element: <PendingPage /> },
           { path: 'branches', element: <BranchesPage /> },
           { path: 'settings', element: <SettingsPage /> },
@@ -69,6 +72,7 @@ export const router = createBrowserRouter([
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
               { path: 'themes', element: <AdminThemesPage /> },
+              { path: 'comments', element: <AdminCommentsPage /> },
               { path: 'profile', element: <ProfilePage /> },
             ],
           },

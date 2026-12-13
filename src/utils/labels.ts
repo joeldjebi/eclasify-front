@@ -1,5 +1,6 @@
 import type {
   BranchRole,
+  CommentReportReason,
   FinancialMode,
   MediaStatus,
   SeriesType,
@@ -44,4 +45,12 @@ export const financialModeLabels: Record<FinancialMode, string> = {
 export const seriesTypeLabels: Record<SeriesType, string> = {
   SERIES: 'Série de prédications',
   PODCAST: 'Podcast',
+};
+
+export const commentReportReasonLabels: Record<CommentReportReason, string> = {
+  SPAM: 'Spam ou publicité',
+  ABUSE: 'Insulte ou harcèlement',
+  HATE: 'Propos haineux',
+  OFF_TOPIC: 'Hors sujet',
+  OTHER: 'Autre',
 };
