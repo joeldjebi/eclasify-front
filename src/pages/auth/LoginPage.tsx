@@ -1,23 +1,33 @@
-import { Anchor, Button, PasswordInput, PinInput, Stack, Tabs, Text, TextInput } from '@mantine/core';
-import { IconDeviceMobile, IconMail } from '@tabler/icons-react';
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
-import { useAuth } from '@/auth/AuthContext';
-import { PhoneInput } from '@/components/PhoneInput';
-import { notifyError } from '@/utils/notify';
+import {
+  Anchor,
+  Button,
+  PasswordInput,
+  PinInput,
+  Stack,
+  Tabs,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import { IconDeviceMobile, IconMail } from "@tabler/icons-react";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { appArea } from "@/area";
+import { useAuth } from "@/auth/AuthContext";
+import { PhoneInput } from "@/components/PhoneInput";
+import { notifyError } from "@/utils/notify";
 
 export function LoginPage() {
   const { loginWithEmail, requestOtp, verifyOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [country, setCountry] = useState('CI');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [country, setCountry] = useState("CI");
+  const [phone, setPhone] = useState("");
   const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
@@ -56,7 +66,12 @@ export function LoginPage() {
             }}
           >
             <Stack>
-              <PhoneInput country={country} phone={phone} onCountryChange={setCountry} onPhoneChange={setPhone} />
+              <PhoneInput
+                country={country}
+                phone={phone}
+                onCountryChange={setCountry}
+                onPhoneChange={setPhone}
+              />
               <Button type="submit" loading={loading} disabled={!phone}>
                 Recevoir un code
               </Button>
@@ -76,11 +91,28 @@ export function LoginPage() {
               <Text size="sm" ta="center">
                 Saisissez le code envoyé au <b>{otpSentTo}</b>
               </Text>
-              <PinInput length={4} type="number" value={code} onChange={setCode} oneTimeCode autoFocus />
-              <Button type="submit" fullWidth loading={loading} disabled={code.length !== 4}>
+              <PinInput
+                length={4}
+                type="number"
+                value={code}
+                onChange={setCode}
+                oneTimeCode
+                autoFocus
+              />
+              <Button
+                type="submit"
+                fullWidth
+                loading={loading}
+                disabled={code.length !== 4}
+              >
                 Se connecter
               </Button>
-              <Anchor component="button" type="button" size="sm" onClick={() => setOtpSentTo(null)}>
+              <Anchor
+                component="button"
+                type="button"
+                size="sm"
+                onClick={() => setOtpSentTo(null)}
+              >
                 Changer de numéro
               </Anchor>
             </Stack>
@@ -99,8 +131,21 @@ export function LoginPage() {
           }}
         >
           <Stack>
-            <TextInput label="E-mail" type="email" required value={email} onChange={(e) => setEmail(e.currentTarget.value)} autoComplete="email" />
-            <PasswordInput label="Mot de passe" required value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="current-password" />
+            <TextInput
+              label="E-mail"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.currentTarget.value)}
+              autoComplete="email"
+            />
+            <PasswordInput
+              label="Mot de passe"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.currentTarget.value)}
+              autoComplete="current-password"
+            />
             <Button type="submit" loading={loading}>
               Se connecter
             </Button>
@@ -108,12 +153,14 @@ export function LoginPage() {
         </form>
       </Tabs.Panel>
 
-      <Text size="sm" ta="center" mt="lg">
-        Pas encore de compte ?{' '}
-        <Anchor component={Link} to="/register">
-          Inscrire mon ministère
-        </Anchor>
-      </Text>
+      {appArea !== "admin" && (
+        <Text size="sm" ta="center" mt="lg">
+          Pas encore de compte ?{" "}
+          <Anchor component={Link} to="/register">
+            Inscrire mon ministère
+          </Anchor>
+        </Text>
+      )}
     </Tabs>
   );
 }
