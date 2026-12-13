@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Card, Group, List, Modal, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Card, Group, List, Modal, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { IconArrowLeft, IconCheck, IconPlayerPause, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,8 +6,10 @@ import { Link, useParams } from 'react-router';
 import { api } from '@/api/client';
 import type { AdminOrganizationDetail, VerificationStatus } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { OrgLogo } from '@/components/OrgLogo';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
+import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acronym';
 import { formatDate, formatDateTime, fullName } from '@/utils/format';
 import { verificationLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -46,8 +48,13 @@ export function AdminOrganizationDetailPage() {
         <IconArrowLeft size={14} /> Ministères
       </Anchor>
       <PageHeader
-        title={org.name}
-        description={`${org.country.name} · inscrit le ${formatDate(org.createdAt)}`}
+        title={
+          <Group component="span" gap="md" wrap="nowrap">
+            <OrgLogo name={org.name} acronym={org.acronym} logoUrl={org.logoUrl} size={56} radius={14} />
+            {org.name}
+          </Group>
+        }
+        description={`${org.acronym ? `${org.acronym} · ` : ''}${org.country.name} · inscrit le ${formatDate(org.createdAt)}`}
         actions={<StatusBadge value={verificationLabels[org.verificationStatus]} />}
       />
 
@@ -84,6 +91,8 @@ export function AdminOrganizationDetailPage() {
           </Text>
         )}
       </Card>
+
+      <AcronymCard key={org.acronym ?? ''} org={org} />
 
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <Card withBorder radius="lg">
@@ -146,5 +155,51 @@ export function AdminOrganizationDetailPage() {
         </Stack>
       </Modal>
     </>
+  );
+}
+
+/** Sigle du ministère, modifiable par le Super Admin. */
+function AcronymCard({ org }: { org: AdminOrganizationDetail }) {
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState(org.acronym ?? '');
+  const suggestion = suggestAcronym(org.name);
+  const invalid = value !== '' && !ACRONYM_PATTERN.test(value);
+  const save = useMutation({
+    mutationFn: () => api.patch(`/admin/organizations/${org.id}`, { acronym: value || null }),
+    onSuccess: async () => {
+      notifySuccess(value ? 'Sigle enregistré.' : 'Sigle retiré.');
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'organizations'] });
+    },
+    onError: notifyError,
+  });
+  return (
+    <Card withBorder radius="lg" mb="lg">
+      <Group align="flex-end" wrap="wrap">
+        <TextInput
+          label="Sigle"
+          description={
+            suggestion && suggestion !== value ? (
+              <>
+                Suggestion :{' '}
+                <Anchor component="button" type="button" size="xs" onClick={() => setValue(suggestion)}>
+                  {suggestion}
+                </Anchor>
+              </>
+            ) : (
+              'Affiché à la place du nom quand celui-ci est trop long'
+            )
+          }
+          placeholder={suggestion || 'Ex : MPV'}
+          maxLength={12}
+          w={240}
+          value={value}
+          error={invalid ? 'Lettres, chiffres, points ou tirets.' : undefined}
+          onChange={(e) => setValue(normalizeAcronym(e.currentTarget.value))}
+        />
+        <Button variant="light" disabled={invalid || value === (org.acronym ?? '')} loading={save.isPending} onClick={() => save.mutate()}>
+          Enregistrer
+        </Button>
+      </Group>
+    </Card>
   );
 }

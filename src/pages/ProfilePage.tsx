@@ -1,16 +1,18 @@
-import { Alert, Anchor, Badge, Button, Card, Group, PasswordInput, PinInput, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, FileButton, Group, Loader, Overlay, PasswordInput, PinInput, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconCheck } from '@tabler/icons-react';
+import { IconCheck, IconPhotoUp, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type Tokens } from '@/api/client';
 import type { Me } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
+import { UserAvatar } from '@/components/UserAvatar';
+import { fullName } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
-/** Mon profil : identité, e-mail, mot de passe, numéro de téléphone. */
+/** Mon profil : photo, identité, e-mail, mot de passe, numéro de téléphone. */
 export function ProfilePage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -23,6 +25,7 @@ export function ProfilePage() {
             Indiquez votre nom : il s’affiche sur vos enseignements et dans les équipes.
           </Alert>
         )}
+        <AvatarCard user={user} />
         <IdentityCard user={user} />
         <SimpleGrid cols={{ base: 1, md: 2 }}>
           <PhoneCard user={user} />
@@ -36,6 +39,102 @@ export function ProfilePage() {
 function useRefreshMe() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: ['me'] });
+}
+
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Photo de profil : aperçu immédiat, envoi (recadrée en carré par le serveur) et retrait. */
+function AvatarCard({ user }: { user: Me }) {
+  const queryClient = useQueryClient();
+  // Permet de choisir à nouveau le même fichier après une erreur
+  const resetRef = useRef<() => void>(null);
+  // Aperçu local de l'image choisie, affiché pendant l'envoi
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+
+  const onSaved = (me: Me) => queryClient.setQueryData(['me'], me);
+
+  const change = useMutation({
+    mutationFn: (file: File) => {
+      if (!AVATAR_TYPES.includes(file.type)) {
+        throw new Error('Format non accepté : choisissez une image JPEG, PNG ou WebP.');
+      }
+      if (file.size > AVATAR_MAX_BYTES) {
+        throw new Error('Image trop lourde : 5 Mo maximum.');
+      }
+      setPreview(URL.createObjectURL(file));
+      const form = new FormData();
+      form.append('file', file);
+      return api.upload<Me>('/auth/me/avatar', form);
+    },
+    onSuccess: (me) => {
+      onSaved(me);
+      notifySuccess('Photo de profil mise à jour.');
+    },
+    onError: notifyError,
+    onSettled: () => {
+      setPreview(null);
+      resetRef.current?.();
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: () => api.delete<Me>('/auth/me/avatar'),
+    onSuccess: (me) => {
+      onSaved(me);
+      notifySuccess('Photo de profil retirée.');
+    },
+    onError: notifyError,
+  });
+
+  const busy = change.isPending || remove.isPending;
+
+  return (
+    <Card withBorder radius="lg">
+      <Group gap="lg" wrap="nowrap" align="center">
+        <div style={{ position: 'relative', flexShrink: 0 }}>
+          <UserAvatar user={user} src={preview} size={88} style={{ fontSize: 30 }} />
+          {change.isPending && (
+            <Overlay radius={44} color="#fff" backgroundOpacity={0.55} center>
+              <Loader size="sm" />
+            </Overlay>
+          )}
+        </div>
+        <Stack gap={8} style={{ minWidth: 0 }}>
+          <div>
+            <Text fw={600}>{fullName(user)}</Text>
+            <Text size="sm" c="dimmed">
+              Photo de profil : JPEG, PNG ou WebP, 5 Mo maximum. Elle est recadrée au centre en carré.
+            </Text>
+          </div>
+          <Group gap="sm">
+            <FileButton resetRef={resetRef} onChange={(file) => file && change.mutate(file)} accept={AVATAR_TYPES.join(',')}>
+              {(props) => (
+                <Button {...props} variant="light" leftSection={<IconPhotoUp size={16} />} loading={change.isPending} disabled={busy}>
+                  {user.avatarUrl ? 'Changer la photo' : 'Ajouter une photo'}
+                </Button>
+              )}
+            </FileButton>
+            {user.avatarUrl && (
+              <Button
+                variant="subtle"
+                color="red"
+                leftSection={<IconTrash size={16} />}
+                loading={remove.isPending}
+                disabled={busy}
+                onClick={() => remove.mutate()}
+              >
+                Retirer
+              </Button>
+            )}
+          </Group>
+        </Stack>
+      </Group>
+    </Card>
+  );
 }
 
 function IdentityCard({ user }: { user: Me }) {

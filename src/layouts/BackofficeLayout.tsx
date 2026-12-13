@@ -1,6 +1,5 @@
 import { Alert, Menu } from '@mantine/core';
 import {
-  IconBuildingChurch,
   IconCheck,
   IconChecklist,
   IconLayoutDashboard,
@@ -16,6 +15,8 @@ import { api } from '@/api/client';
 import { useMyOrganizations, useOrganization } from '@/api/hooks';
 import type { Teaching } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { OrgLogo } from '@/components/OrgLogo';
+import { OrgName } from '@/components/OrgName';
 import { roleLabels, verificationLabels } from '@/utils/labels';
 import { AppFrame, type NavSection, WorkspaceBlock } from './AppFrame';
 import type { OrgContext } from './OrgContext';
@@ -66,8 +67,9 @@ export function BackofficeLayout() {
       <Menu.Target>
         <div style={{ flex: 1, minWidth: 0 }}>
           <WorkspaceBlock
-            icon={<IconBuildingChurch size={20} stroke={1.6} />}
-            title={o.name}
+            icon={<OrgLogo name={o.name} acronym={o.acronym} logoUrl={o.logoUrl} size={36} radius={10} />}
+            bareIcon
+            title={<OrgName name={o.name} acronym={o.acronym} />}
             subtitle={o.verificationStatus === 'VERIFIED' ? 'Vérifié · Back-office' : 'En vérification · Back-office'}
             onClick={() => undefined}
           />
@@ -76,8 +78,13 @@ export function BackofficeLayout() {
       <Menu.Dropdown>
         <Menu.Label>Mes ministères</Menu.Label>
         {(mine.data ?? []).map((m) => (
-          <Menu.Item key={m.id} onClick={() => navigate(`/o/${m.id}`)} rightSection={m.id === orgId ? <IconCheck size={16} /> : null}>
-            {m.name}
+          <Menu.Item
+            key={m.id}
+            onClick={() => navigate(`/o/${m.id}`)}
+            leftSection={<OrgLogo name={m.name} acronym={m.acronym} logoUrl={m.logoUrl} size={24} radius={6} />}
+            rightSection={m.id === orgId ? <IconCheck size={16} /> : null}
+          >
+            <OrgName name={m.name} acronym={m.acronym} />
           </Menu.Item>
         ))}
         <Menu.Divider />
@@ -91,7 +98,7 @@ export function BackofficeLayout() {
   const context: OrgContext = { org: o };
 
   return (
-    <AppFrame workspace={workspace} sections={sections} rootLabel={o.name} roleLabel={roleLabel} profilePath={`${base}/profile`}>
+    <AppFrame workspace={workspace} sections={sections} rootLabel={<OrgName name={o.name} acronym={o.acronym} />} roleLabel={roleLabel} profilePath={`${base}/profile`}>
       {o.verificationStatus !== 'VERIFIED' && (
         <Alert mt="md" radius="lg" color={o.verificationStatus === 'PENDING' ? 'orange' : 'red'} variant="light" title={verificationLabels[o.verificationStatus].label}>
           {o.verificationStatus === 'PENDING'

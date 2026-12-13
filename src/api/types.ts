@@ -22,6 +22,8 @@ export interface Me {
   email: string | null;
   firstName: string | null;
   lastName: string | null;
+  /** Lien temporaire (signé) vers la photo de profil : ne pas le stocker */
+  avatarUrl: string | null;
   isSuperAdmin: boolean;
   hasPassword: boolean;
   country: { iso2: string; name: string; currencyCode: string } | null;
@@ -70,6 +72,7 @@ export interface MyOrganization {
   id: string;
   name: string;
   slug: string;
+  acronym: string | null;
   logoUrl: string | null;
   verificationStatus: VerificationStatus;
   country: { iso2: string; name: string };
@@ -81,7 +84,10 @@ export interface Organization {
   name: string;
   slug: string;
   description: string | null;
+  acronym: string | null;
+  /** Lien temporaire (signé) vers le logo : ne pas le stocker */
   logoUrl: string | null;
+  logoMediaId: string | null;
   verificationStatus: VerificationStatus;
   verificationNote: string | null;
   verifiedAt: string | null;
@@ -117,6 +123,7 @@ export interface Member {
     lastName: string | null;
     phone: string | null;
     email: string | null;
+    avatarUrl: string | null;
   };
 }
 
@@ -174,6 +181,8 @@ export interface AdminOrganization {
   name: string;
   slug: string;
   description: string | null;
+  acronym: string | null;
+  logoUrl: string | null;
   verificationStatus: VerificationStatus;
   verificationNote: string | null;
   verifiedAt: string | null;

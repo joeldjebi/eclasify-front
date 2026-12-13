@@ -1,14 +1,15 @@
 import { Group, SegmentedControl, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconBuildingChurch, IconSearch } from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { AdminOrganization, Paginated, VerificationStatus } from '@/api/types';
-import { ItemIcon } from '@/components/ItemIcon';
 import { ListCard } from '@/components/ListCard';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { OrgLogo } from '@/components/OrgLogo';
+import { OrgName } from '@/components/OrgName';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate } from '@/utils/format';
@@ -81,9 +82,11 @@ export function AdminOrganizationsPage() {
                   <Table.Tr key={org.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/admin/organizations/${org.id}`)}>
                     <Table.Td>
                       <Group gap="md" wrap="nowrap">
-                        <ItemIcon icon={IconBuildingChurch} color={org.verificationStatus === 'VERIFIED' ? 'blue' : 'gray'} />
-                        <div>
-                          <Text fw={600}>{org.name}</Text>
+                        <OrgLogo name={org.name} acronym={org.acronym} logoUrl={org.logoUrl} size={46} radius={12} color={org.verificationStatus === 'VERIFIED' ? 'blue' : 'gray'} />
+                        <div style={{ minWidth: 0 }}>
+                          <Text fw={600} component="div">
+                            <OrgName name={org.name} acronym={org.acronym} />
+                          </Text>
                           <Text size="sm" c="dimmed">
                             {org._count?.branches ?? 0} branche(s)
                           </Text>

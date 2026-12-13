@@ -1,9 +1,10 @@
-import { ActionIcon, AppShell, Avatar, Box, Breadcrumbs, Burger, Group, ScrollArea, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, AppShell, Box, Breadcrumbs, Burger, Group, ScrollArea, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconChevronRight, IconLogout, type Icon } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
+import { UserAvatar } from '@/components/UserAvatar';
 import { fullName } from '@/utils/format';
 import classes from './AppFrame.module.css';
 
@@ -34,7 +35,7 @@ export function AppFrame({
 }: {
   workspace: ReactNode;
   sections: NavSection[];
-  rootLabel: string;
+  rootLabel: ReactNode;
   roleLabel: string;
   profilePath: string;
   children: ReactNode;
@@ -66,9 +67,9 @@ export function AppFrame({
             </Breadcrumbs>
           </Group>
           <Tooltip label="Mon profil">
-            <Avatar component={Link} to={profilePath} radius="xl" size={32} color="gray" variant="filled">
-              {fullName(user).slice(0, 1).toUpperCase()}
-            </Avatar>
+            <UnstyledButton component={Link} to={profilePath} aria-label="Mon profil" style={{ borderRadius: '50%' }}>
+              <UserAvatar user={user} size={32} />
+            </UnstyledButton>
           </Tooltip>
         </Group>
       </AppShell.Header>
@@ -98,9 +99,7 @@ export function AppFrame({
           <Group justify="space-between" wrap="nowrap">
             <UnstyledButton onClick={() => navigate(profilePath)} style={{ minWidth: 0 }}>
               <Group gap="sm" wrap="nowrap">
-                <Avatar radius="xl" size={34} color="gray" variant="filled">
-                  {fullName(user).slice(0, 1).toUpperCase()}
-                </Avatar>
+                <UserAvatar user={user} size={34} />
                 <div style={{ minWidth: 0 }}>
                   <Text size="sm" fw={600} truncate>
                     {fullName(user)}
@@ -137,11 +136,24 @@ export function AppFrame({
   );
 }
 
-/** Bloc « espace de travail » en haut de la barre latérale. */
-export function WorkspaceBlock({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle: string; onClick?: () => void }) {
+/** Bloc « espace de travail » en haut de la barre latérale (logo ou icône, titre, sous-titre). */
+export function WorkspaceBlock({
+  icon,
+  bareIcon,
+  title,
+  subtitle,
+  onClick,
+}: {
+  icon: ReactNode;
+  /** L'icône est déjà une vignette (logo du ministère) : pas de cadre noir */
+  bareIcon?: boolean;
+  title: ReactNode;
+  subtitle: string;
+  onClick?: () => void;
+}) {
   const content = (
     <>
-      <div className={classes.logo}>{icon}</div>
+      {bareIcon ? icon : <div className={classes.logo}>{icon}</div>}
       <div style={{ minWidth: 0, flex: 1 }}>
         <Text fw={700} size="md" truncate lh={1.2}>
           {title}

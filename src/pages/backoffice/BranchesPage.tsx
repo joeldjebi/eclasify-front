@@ -35,6 +35,7 @@ import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { useOrg } from '@/layouts/OrgContext';
+import { UserAvatar } from '@/components/UserAvatar';
 import { fullName } from '@/utils/format';
 import { roleLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -319,12 +320,17 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
             {members.data?.map((m) => (
               <Table.Tr key={m.id}>
                 <Table.Td>
-                  <Text fw={500} size="sm">
-                    {fullName(m.user)}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {m.user.phone ?? m.user.email}
-                  </Text>
+                  <Group gap="sm" wrap="nowrap">
+                    <UserAvatar user={m.user} size={32} />
+                    <div style={{ minWidth: 0 }}>
+                      <Text fw={500} size="sm">
+                        {fullName(m.user)}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {m.user.phone ?? m.user.email}
+                      </Text>
+                    </div>
+                  </Group>
                 </Table.Td>
                 <Table.Td>
                   <Badge variant="light">{roleLabels[m.role]}</Badge>

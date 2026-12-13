@@ -1,4 +1,4 @@
-import { Button, Card, Group, Radio, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core';
+import { Anchor, Button, Card, Group, Radio, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
@@ -6,8 +6,10 @@ import { api } from '@/api/client';
 import type { FinancialMode } from '@/api/types';
 import { PageHeader } from '@/components/PageHeader';
 import { useOrg } from '@/layouts/OrgContext';
+import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acronym';
 import { financialModeLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { OrganizationLogoCard } from './OrganizationLogoCard';
 
 export function SettingsPage() {
   const { org } = useOrg();
@@ -15,14 +17,24 @@ export function SettingsPage() {
   const form = useForm({
     initialValues: {
       name: org.name,
+      acronym: org.acronym ?? '',
       description: org.description ?? '',
       requireContentApproval: org.requireContentApproval,
       financialMode: org.financialMode,
     },
+    validate: {
+      acronym: (v) =>
+        !v || ACRONYM_PATTERN.test(v) ? null : '12 caractères maximum : lettres, chiffres, points ou tirets.',
+    },
   });
+  const suggestion = suggestAcronym(form.values.name);
   const save = useMutation({
     mutationFn: (v: typeof form.values) =>
-      api.patch(`/organizations/${org.id}`, { ...v, description: v.description.trim() || undefined }),
+      api.patch(`/organizations/${org.id}`, {
+        ...v,
+        acronym: v.acronym || null,
+        description: v.description.trim() || undefined,
+      }),
     onSuccess: async () => {
       notifySuccess('Paramètres enregistrés.');
       await queryClient.invalidateQueries({ queryKey: ['organizations'] });
@@ -35,11 +47,34 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Paramètres du ministère" />
+      <OrganizationLogoCard org={org} />
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
-        <Stack>
+        <Stack mt="md">
           <Card withBorder radius="lg">
             <Stack>
-              <TextInput label="Nom du ministère" {...form.getInputProps('name')} />
+              <Group align="flex-start" grow preventGrowOverflow={false} wrap="wrap">
+                <TextInput label="Nom du ministère" style={{ flex: '3 1 260px' }} {...form.getInputProps('name')} />
+                <TextInput
+                  label="Sigle"
+                  placeholder={suggestion || 'Ex : MPV'}
+                  maxLength={12}
+                  style={{ flex: '1 1 140px' }}
+                  description={
+                    suggestion && suggestion !== form.values.acronym ? (
+                      <>
+                        Suggestion :{' '}
+                        <Anchor component="button" type="button" size="xs" onClick={() => form.setFieldValue('acronym', suggestion)}>
+                          {suggestion}
+                        </Anchor>
+                      </>
+                    ) : (
+                      'Affiché quand le nom est trop long'
+                    )
+                  }
+                  {...form.getInputProps('acronym')}
+                  onChange={(e) => form.setFieldValue('acronym', normalizeAcronym(e.currentTarget.value))}
+                />
+              </Group>
               <Textarea label="Présentation" minRows={3} {...form.getInputProps('description')} />
             </Stack>
           </Card>
