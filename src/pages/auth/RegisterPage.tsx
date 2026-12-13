@@ -12,10 +12,10 @@ export function RegisterPage() {
   const form = useForm({
     initialValues: { firstName: '', lastName: '', email: '', password: '' },
     validate: {
-      firstName: (v) => (v.trim() ? null : 'Prénom requis'),
-      lastName: (v) => (v.trim() ? null : 'Nom requis'),
-      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : 'E-mail invalide'),
-      password: (v) => (v.length >= 8 ? null : '8 caractères minimum'),
+      firstName: (v) => (v.trim() ? null : 'Ajoutez votre prénom pour continuer.'),
+      lastName: (v) => (v.trim() ? null : 'Ajoutez votre nom pour continuer.'),
+      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : 'Cette adresse e-mail semble incomplète. Vérifiez-la.'),
+      password: (v) => (v.length >= 8 ? null : 'Encore un effort : 8 caractères au moins.'),
     },
   });
 

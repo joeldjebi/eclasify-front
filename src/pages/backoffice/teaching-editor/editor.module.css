@@ -1,0 +1,103 @@
+/* Éditeur d'enseignement : gros contrôles, libellés lisibles, une colonne sur téléphone. */
+.label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1d1d1f;
+}
+
+.editor :global(.mantine-Input-input) {
+  min-height: 46px;
+}
+
+.editor :global(.mantine-InputWrapper-label) {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.editor :global(.mantine-InputWrapper-description) {
+  font-size: 0.875rem;
+}
+
+.editor :global(.mantine-Button-root) {
+  min-height: 44px;
+}
+
+.themeChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--app-border);
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background 120ms, border-color 120ms;
+}
+
+.themeChip:hover:not([data-disabled]) {
+  background: var(--app-surface-muted);
+}
+
+.themeChip[data-checked] {
+  border-color: var(--mantine-color-blue-6);
+  background: var(--mantine-color-blue-0);
+  color: var(--mantine-color-blue-8);
+}
+
+.themeChip[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.themeChip:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}
+
+.stickyBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: 24px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.06);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--app-border);
+  background: #fff;
+  text-align: left;
+}
+
+.choice[data-checked] {
+  border-color: var(--mantine-color-blue-6);
+  background: var(--mantine-color-blue-0);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}
+
+.phone {
+  width: 100%;
+  max-width: 340px;
+  border-radius: 28px;
+  padding: 18px;
+  background: #111;
+  color: #fff;
+}

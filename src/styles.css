@@ -54,3 +54,9 @@ h2 {
 .mantine-Table-tbody .mantine-Table-tr:hover {
   background-color: #fafafc;
 }
+
+/* Indications des champs de formulaire : ton ambre bienveillant, jamais de rouge
+   (règle d'Eclesify : pas de message qui inquiète). */
+html:root[data-mantine-color-scheme] {
+  --mantine-color-error: #a15c00;
+}

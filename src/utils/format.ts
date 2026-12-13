@@ -26,3 +26,21 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
   return `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
 }
+
+const numberFormat = new Intl.NumberFormat('fr-FR');
+
+/** 12345 → « 12 345 » (séparateurs français). */
+export const formatNumber = (n: number | null | undefined) => (n === null || n === undefined ? '—' : numberFormat.format(n));
+
+/** 0.4567 → « 46 % » ; null → « — ». */
+export const formatPercent = (ratio: number | null | undefined) =>
+  ratio === null || ratio === undefined ? '—' : `${numberFormat.format(Math.round(ratio * 100))} %`;
+
+/** Date courte avec l'heure si elle est dans la journée : « 13 déc. 2026 » ou « aujourd’hui à 14:05 ». */
+export function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const d = dayjs(iso);
+  if (d.isSame(dayjs(), 'day')) return `aujourd’hui à ${d.format('HH:mm')}`;
+  if (d.isSame(dayjs().subtract(1, 'day'), 'day')) return `hier à ${d.format('HH:mm')}`;
+  return d.format('D MMM YYYY');
+}

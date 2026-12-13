@@ -1,0 +1,93 @@
+/* Tableau du back-office : en-têtes discrets, lignes cliquables accessibles au clavier. */
+.root {
+  overflow: visible;
+}
+
+.toolbar {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.bulkBar {
+  background: var(--mantine-color-blue-0);
+  border-bottom: 1px solid var(--mantine-color-blue-1);
+}
+
+.footer {
+  border-top: 1px solid var(--app-border);
+}
+
+.table thead {
+  background: #fff;
+}
+
+.clickableRow {
+  cursor: pointer;
+}
+
+.clickableRow:focus-visible,
+.clickableCard:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: -2px;
+}
+
+.table tr[data-selected] {
+  background-color: var(--mantine-color-blue-0);
+}
+
+.clickableCard {
+  cursor: pointer;
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.sortButton[data-active] {
+  color: var(--mantine-color-dark-7);
+}
+
+.sortButton:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  border-radius: 4px;
+}
+
+.sortIdle {
+  opacity: 0.35;
+}
+
+.sortButton:hover .sortIdle {
+  opacity: 0.8;
+}
+
+.cardFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-border);
+}
+
+.cardField {
+  min-width: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

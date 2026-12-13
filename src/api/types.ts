@@ -30,6 +30,8 @@ export interface Me {
   avatarUrl: string | null;
   isSuperAdmin: boolean;
   hasPassword: boolean;
+  /** Suppression du compte programmée à cette date (ISO), sinon null ; se reconnecter l'annule */
+  deletionScheduledAt?: string | null;
   country: { iso2: string; name: string; currencyCode: string } | null;
 }
 
@@ -339,4 +341,94 @@ export interface ModeratedComment {
 
 export interface CommentModerationPage extends Paginated<ModeratedComment> {
   counts: Record<CommentModerationFilter, number>;
+}
+
+// ── Listes du back-office ─────────────────────
+
+/** Onglets de la liste des enseignements (SCHEDULED = publié à une date future). */
+export type TeachingTab = 'ALL' | 'DRAFT' | 'PENDING_APPROVAL' | 'PUBLISHED' | 'SCHEDULED' | 'ARCHIVED';
+
+export interface TeachingListPage extends Paginated<Teaching> {
+  counts?: Record<TeachingTab, number>;
+}
+
+/** Fichier de la médiathèque (GET /organizations/:orgId/media). */
+export interface LibraryMedia {
+  id: string;
+  kind: MediaKind;
+  status: MediaStatus;
+  originalName: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  durationSec: number | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  uploadedBy: { id: string; firstName: string | null; lastName: string | null } | null;
+  usage: {
+    teachings: { id: string; title: string; status: TeachingStatus }[];
+    series: { id: string; title: string }[];
+    isLogo: boolean;
+  };
+  inUse: boolean;
+}
+
+export interface MediaLibraryPage extends Paginated<LibraryMedia> {
+  counts: { ALL: number; PROCESSING: number; READY: number; FAILED: number };
+  totalBytes: number;
+}
+
+/** Ligne de la page Audience (GET /organizations/:orgId/audience). */
+export interface AudienceRow {
+  id: string;
+  title: string;
+  status: TeachingStatus;
+  publishedAt: string | null;
+  episodeNumber: number | null;
+  branch: { id: string; name: string };
+  preacher: { id: string; firstName: string | null; lastName: string | null };
+  series: { id: string; title: string; type: SeriesType } | null;
+  media: { kind: MediaKind; durationSec: number | null } | null;
+  stats: {
+    listens: number;
+    secondsListened: number;
+    qualifiedListens: number;
+    uniqueListeners: number;
+    likes: number;
+    shares: number;
+    openedShares: number;
+    comments: number;
+    startedPlays: number;
+    completedPlays: number;
+    completionRate: number | null;
+  };
+}
+
+export interface AudiencePage extends Paginated<AudienceRow> {
+  days: number;
+  totals: Dashboard['engagement'];
+}
+
+/** Entrée du journal d'activité (GET /organizations/:orgId/audit-logs). */
+export interface ActivityEntry {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  entityLabel: string | null;
+  data: Record<string, unknown> | null;
+  createdAt: string;
+  actor: { id: string; firstName: string | null; lastName: string | null } | null;
+}
+
+/** Membre de l'équipe et sa présentation publique (GET /organizations/:orgId/preachers). */
+export interface OrgPreacher {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  name: string;
+  title: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  roles: { role: BranchRole; branch: { id: string; name: string } }[];
 }

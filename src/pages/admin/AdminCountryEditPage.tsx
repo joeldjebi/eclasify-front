@@ -83,7 +83,7 @@ export function AdminCountryEditPage() {
     validate: {
       iso2: (v) => (/^[A-Z]{2}$/.test(v) ? null : '2 lettres majuscules'),
       iso3: (v) => (/^[A-Z]{3}$/.test(v) ? null : '3 lettres majuscules'),
-      name: (v) => (v.trim().length >= 2 ? null : 'Nom requis'),
+      name: (v) => (v.trim().length >= 2 ? null : 'Ajoutez un nom (2 caractères au moins).'),
       phoneCode: (v) => (/^\+\d{1,4}$/.test(v) ? null : 'Format : +225'),
       currencyCode: (v) => (/^[A-Z]{3}$/.test(v) ? null : '3 lettres, ex : XOF'),
       suggestedAmounts: (v) => (v.every((a) => Number(a) > 0) ? null : 'Montants positifs uniquement'),
@@ -225,7 +225,7 @@ function PaymentMethodModal({ countryId, opened, onClose }: { countryId: string;
   const form = useForm({
     initialValues: { name: '', code: '', type: 'MOBILE_MONEY' as PaymentMethodType, fineopayCode: '' },
     validate: {
-      name: (v) => (v.trim().length >= 2 ? null : 'Nom requis'),
+      name: (v) => (v.trim().length >= 2 ? null : 'Ajoutez un nom (2 caractères au moins).'),
       code: (v) => (/^[A-Z0-9_]{2,40}$/.test(v) ? null : 'Majuscules, chiffres et _ ; ex : ORANGE_MONEY'),
     },
   });

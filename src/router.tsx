@@ -3,7 +3,13 @@ import { GuestOnly, RequireAuth, RequireSuperAdmin } from '@/auth/guards';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { BackofficeLayout } from '@/layouts/BackofficeLayout';
+import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { AdminFeaturedPage } from '@/pages/admin/AdminFeaturedPage';
+import { AdminTeachingsPage } from '@/pages/admin/AdminTeachingsPage';
+import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminCountriesPage } from '@/pages/admin/AdminCountriesPage';
 import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
 import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
@@ -11,16 +17,21 @@ import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { ActivityPage } from '@/pages/backoffice/ActivityPage';
+import { AudiencePage } from '@/pages/backoffice/AudiencePage';
 import { BranchesPage } from '@/pages/backoffice/BranchesPage';
 import { CommentsPage } from '@/pages/backoffice/CommentsPage';
 import { DashboardPage } from '@/pages/backoffice/DashboardPage';
 import { HomeRedirect } from '@/pages/backoffice/HomeRedirect';
+import { MediaLibraryPage } from '@/pages/backoffice/MediaLibraryPage';
 import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
 import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
 import { TeachingsPage } from '@/pages/backoffice/TeachingsPage';
+import { TeamPage } from '@/pages/backoffice/TeamPage';
+import { VerificationPage } from '@/pages/backoffice/VerificationPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 
@@ -51,10 +62,15 @@ export const router = createBrowserRouter([
           { path: 'teachings/new', element: <TeachingEditPage /> },
           { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
           { path: 'series', element: <SeriesPage /> },
+          { path: 'audience', element: <AudiencePage /> },
+          { path: 'media', element: <MediaLibraryPage /> },
+          { path: 'team', element: <TeamPage /> },
+          { path: 'activity', element: <ActivityPage /> },
           { path: 'comments', element: <CommentsPage /> },
           { path: 'pending', element: <PendingPage /> },
           { path: 'branches', element: <BranchesPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'verification', element: <VerificationPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],
       },
@@ -65,7 +81,13 @@ export const router = createBrowserRouter([
             path: '/admin',
             element: <AdminLayout />,
             children: [
-              { index: true, element: <Navigate to="/admin/organizations" replace /> },
+              { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+              { path: 'dashboard', element: <AdminDashboardPage /> },
+              { path: 'users', element: <AdminUsersPage /> },
+              { path: 'users/:id', element: <AdminUserDetailPage /> },
+              { path: 'teachings', element: <AdminTeachingsPage /> },
+              { path: 'featured', element: <AdminFeaturedPage /> },
+              { path: 'audit-logs', element: <AdminAuditLogsPage /> },
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },

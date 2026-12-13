@@ -1,5 +1,7 @@
 // Client HTTP de l'API Eclesify : jetons, renouvellement de session, erreurs lisibles.
 
+import { friendlyApiMessage, OFFLINE_MESSAGE } from './errors';
+
 const API_URL = import.meta.env.VITE_API_URL ?? '/api/v1';
 const STORAGE_KEY = 'eclesify.tokens';
 
@@ -10,9 +12,12 @@ export interface Tokens {
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Corps JSON de l'erreur (ex : `code`, `organizations`, `retryAfterSec`) */
+  readonly body?: Record<string, unknown>;
+  constructor(status: number, message: string, body?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -53,16 +58,19 @@ function buildUrl(path: string, query?: Query) {
 }
 
 async function toError(res: Response): Promise<ApiError> {
-  let message = `Erreur ${res.status}`;
+  let body: Record<string, unknown> | undefined;
   try {
-    const data = (await res.json()) as { message?: string | string[] };
-    if (Array.isArray(data.message)) message = data.message.join(' · ');
-    else if (data.message) message = data.message;
+    body = (await res.json()) as Record<string, unknown>;
   } catch {
     // réponse sans corps JSON
   }
-  if (res.status === 429) message = 'Trop de tentatives. Réessayez dans une minute.';
-  return new ApiError(res.status, message);
+  // Message rassurant de l'API (ex : « Patientez 42 s… »), sinon message selon le statut ;
+  // le détail technique reste dans la console du navigateur.
+  const message = friendlyApiMessage(res.status, body?.message);
+  if (res.status >= 500 || message !== body?.message) {
+    console.warn(`[API] ${res.status} ${res.url}`, body ?? '(sans corps)');
+  }
+  return new ApiError(res.status, message, body);
 }
 
 // Un seul renouvellement à la fois, partagé par les requêtes concurrentes
@@ -105,7 +113,14 @@ async function request<T>(
     body = JSON.stringify(options.body);
   }
 
-  const res = await fetch(buildUrl(path, options.query), { method, headers, body });
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path, options.query), { method, headers, body });
+  } catch (error) {
+    // Pas de réponse du serveur (hors ligne, serveur injoignable)
+    console.warn(`[API] ${method} ${path} : pas de réponse`, error);
+    throw new ApiError(0, OFFLINE_MESSAGE);
+  }
 
   if (res.status === 401 && tokens && options.auth !== false && !retried) {
     if (await refreshSession()) return request<T>(method, path, options, true);
@@ -116,12 +131,74 @@ async function request<T>(
   return (await res.json()) as T;
 }
 
+export interface UploadProgress {
+  loaded: number;
+  total: number;
+  /** 0 à 100 */
+  percent: number;
+  /** Secondes restantes estimées (null au tout début) */
+  remainingSec: number | null;
+}
+
+/**
+ * Envoi d'un fichier avec suivi de la progression (XMLHttpRequest : fetch ne donne pas
+ * l'avancement de l'envoi). Renouvelle la session une fois si le jeton a expiré.
+ */
+function uploadWithProgress<T>(
+  path: string,
+  form: FormData,
+  onProgress: (p: UploadProgress) => void,
+  signal?: AbortSignal,
+  retried = false,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const started = Date.now();
+    xhr.open('POST', buildUrl(path));
+    const tokens = tokenStore.get();
+    if (tokens) xhr.setRequestHeader('Authorization', `Bearer ${tokens.accessToken}`);
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const elapsed = (Date.now() - started) / 1000;
+      const speed = elapsed > 0.5 ? e.loaded / elapsed : 0;
+      onProgress({
+        loaded: e.loaded,
+        total: e.total,
+        percent: Math.round((e.loaded * 100) / e.total),
+        remainingSec: speed > 0 ? Math.max(0, Math.round((e.total - e.loaded) / speed)) : null,
+      });
+    };
+    xhr.onload = async () => {
+      if (xhr.status === 401 && tokens && !retried) {
+        if (await refreshSession()) {
+          uploadWithProgress<T>(path, form, onProgress, signal, true).then(resolve, reject);
+          return;
+        }
+        tokenStore.clear();
+      }
+      const res = new Response(xhr.responseText || null, { status: xhr.status });
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(await toError(res));
+        return;
+      }
+      resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T);
+    };
+    xhr.onerror = () => reject(new ApiError(0, OFFLINE_MESSAGE));
+    xhr.onabort = () => reject(new ApiError(0, 'Envoi annulé. Vous pouvez le relancer quand vous voulez.'));
+    signal?.addEventListener('abort', () => xhr.abort());
+    xhr.send(form);
+  });
+}
+
 export const api = {
   get: <T>(path: string, query?: Query) => request<T>('GET', path, { query }),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
+  delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, { form }),
+  /** Envoi avec barre de progression */
+  uploadWithProgress,
   /** Appel sans jeton (connexion, inscription). */
   public: <T>(method: string, path: string, body?: unknown) =>
     request<T>(method, path, { body, auth: false }),

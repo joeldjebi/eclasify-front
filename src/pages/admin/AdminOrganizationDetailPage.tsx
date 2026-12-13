@@ -13,6 +13,8 @@ import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acron
 import { formatDate, formatDateTime, fullName } from '@/utils/format';
 import { verificationLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { useOrganizationDocuments } from '@/api/admin';
+import { DocumentsChecklist, OrganizationDocumentsReview } from './OrganizationDocumentsReview';
 
 export function AdminOrganizationDetailPage() {
   const { id = '' } = useParams();
@@ -24,6 +26,7 @@ export function AdminOrganizationDetailPage() {
     queryKey: ['admin', 'organizations', id],
     queryFn: () => api.get<AdminOrganizationDetail>(`/admin/organizations/${id}`),
   });
+  const docs = useOrganizationDocuments(id);
 
   const setVerification = useMutation({
     mutationFn: (body: { status: VerificationStatus; note?: string }) =>
@@ -33,6 +36,7 @@ export function AdminOrganizationDetailPage() {
       setDecision(null);
       setNote('');
       await queryClient.invalidateQueries({ queryKey: ['admin', 'organizations'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'pending'] });
     },
     onError: notifyError,
   });
@@ -90,9 +94,22 @@ export function AdminOrganizationDetailPage() {
             Vérifié le {formatDateTime(org.verifiedAt)}
           </Text>
         )}
+        {org.verificationStatus !== 'VERIFIED' && docs.data && (
+          <Stack gap={6} mt="md" maw={460}>
+            <Text size="sm" c="dimmed">
+              {docs.data.complete ? 'Pièces attendues : toutes acceptées.' : 'Pièces attendues avant de vérifier :'}
+            </Text>
+            <DocumentsChecklist data={docs.data} />
+          </Stack>
+        )}
+        <Anchor component={Link} to={`/admin/audit-logs?organizationId=${org.id}`} size="sm" mt="sm" display="inline-block">
+          Journal d’activité de ce ministère
+        </Anchor>
       </Card>
 
       <AcronymCard key={org.acronym ?? ''} org={org} />
+
+      <OrganizationDocumentsReview orgId={org.id} />
 
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <Card withBorder radius="lg">
@@ -117,12 +134,6 @@ export function AdminOrganizationDetailPage() {
               <Text size="sm">{org.description}</Text>
             </>
           )}
-          <Title order={5} mt="lg" mb={4}>
-            Pièces justificatives
-          </Title>
-          <Text size="sm" c="dimmed">
-            {org.documents.length === 0 ? 'Aucune pièce déposée pour le moment.' : `${org.documents.length} pièce(s)`}
-          </Text>
         </Card>
         <Card withBorder radius="lg">
           <Title order={4} mb="sm">

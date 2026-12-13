@@ -1,17 +1,22 @@
 import { Alert, Menu } from '@mantine/core';
 import {
+  IconChartBar,
   IconCheck,
   IconChecklist,
+  IconFolder,
+  IconHistory,
   IconLayoutDashboard,
   IconMessageCircle,
   IconMicrophone,
   IconPlaylist,
   IconPlus,
   IconSettings,
+  IconShieldCheck,
   IconSitemap,
+  IconUsers,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { useMyOrganizations, useOrganization } from '@/api/hooks';
 import type { CommentModerationPage, Teaching } from '@/api/types';
@@ -62,6 +67,7 @@ export function BackofficeLayout() {
         { to: base, label: 'Tableau de bord', icon: IconLayoutDashboard, exact: true },
         { to: `${base}/teachings`, label: 'Enseignements', icon: IconMicrophone },
         { to: `${base}/series`, label: 'Séries et podcasts', icon: IconPlaylist },
+        { to: `${base}/audience`, label: 'Audience', icon: IconChartBar },
         ...(canModerate
           ? [{ to: `${base}/comments`, label: 'Commentaires', icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
           : []),
@@ -71,8 +77,16 @@ export function BackofficeLayout() {
     {
       label: 'Organisation',
       links: [
+        ...(canModerate ? [{ to: `${base}/media`, label: 'Médiathèque', icon: IconFolder }] : []),
         { to: `${base}/branches`, label: 'Branches et équipes', icon: IconSitemap },
-        ...(o.isOrgAdmin ? [{ to: `${base}/settings`, label: 'Paramètres', icon: IconSettings }] : []),
+        ...(o.isOrgAdmin
+          ? [
+              { to: `${base}/team`, label: 'Prédicateurs', icon: IconUsers },
+              { to: `${base}/activity`, label: 'Journal d’activité', icon: IconHistory },
+              { to: `${base}/settings`, label: 'Paramètres', icon: IconSettings },
+              { to: `${base}/verification`, label: 'Vérification', icon: IconShieldCheck },
+            ]
+          : []),
       ],
     },
   ];
@@ -115,10 +129,16 @@ export function BackofficeLayout() {
   return (
     <AppFrame workspace={workspace} sections={sections} rootLabel={<OrgName name={o.name} acronym={o.acronym} />} roleLabel={roleLabel} profilePath={`${base}/profile`}>
       {o.verificationStatus !== 'VERIFIED' && (
-        <Alert mt="md" radius="lg" color={o.verificationStatus === 'PENDING' ? 'orange' : 'red'} variant="light" title={verificationLabels[o.verificationStatus].label}>
+        <Alert mt="md" radius="lg" color={o.verificationStatus === 'PENDING' ? 'blue' : 'orange'} variant="light" title={verificationLabels[o.verificationStatus].label}>
           {o.verificationStatus === 'PENDING'
             ? "L'équipe Eclesify vérifie votre ministère. Vous pouvez déjà préparer vos branches, votre équipe et vos enseignements ; la publication sera possible après la vérification."
-            : `La publication est bloquée.${o.verificationNote ? ` Motif : ${o.verificationNote}` : ''}`}
+            : `Encore une étape avant de publier : complétez les éléments demandés et l’équipe Eclesify reprendra la vérification.${o.verificationNote ? ` Note de l’équipe : ${o.verificationNote}` : ''}`}
+          {o.isOrgAdmin && (
+            <>
+              {' '}
+              <Link to={`${base}/verification`}>Envoyer ou suivre mes documents</Link>
+            </>
+          )}
         </Alert>
       )}
       <Outlet key={orgId} context={context} />

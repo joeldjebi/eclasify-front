@@ -1,18 +1,40 @@
-import { Alert, Anchor, Badge, Button, Card, FileButton, Group, Loader, Overlay, PasswordInput, PinInput, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  FileButton,
+  Group,
+  List,
+  Loader,
+  Modal,
+  Overlay,
+  PasswordInput,
+  PinInput,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { IconCheck, IconPhotoUp, IconTrash } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconPhotoUp, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { api, type Tokens } from '@/api/client';
+import { api, ApiError, type Tokens } from '@/api/client';
 import type { Me } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { UserAvatar } from '@/components/UserAvatar';
-import { fullName } from '@/utils/format';
+import { formatDate, fullName } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
-/** Mon profil : photo, identité, e-mail, mot de passe, numéro de téléphone. */
+/** Mon profil : photo, identité, e-mail, mot de passe, numéro de téléphone, suppression du compte. */
 export function ProfilePage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -32,6 +54,7 @@ export function ProfilePage() {
           <PhoneCard user={user} />
           <PasswordCard user={user} />
         </SimpleGrid>
+        <DeleteAccountCard user={user} />
       </Stack>
     </>
   );
@@ -143,9 +166,9 @@ function IdentityCard({ user }: { user: Me }) {
   const form = useForm({
     initialValues: { firstName: user.firstName ?? '', lastName: user.lastName ?? '', email: user.email ?? '' },
     validate: {
-      firstName: (v) => (v.trim() ? null : 'Prénom requis'),
-      lastName: (v) => (v.trim() ? null : 'Nom requis'),
-      email: (v) => (!v || /^\S+@\S+\.\S+$/.test(v) ? null : 'E-mail invalide'),
+      firstName: (v) => (v.trim() ? null : 'Ajoutez votre prénom pour continuer.'),
+      lastName: (v) => (v.trim() ? null : 'Ajoutez votre nom pour continuer.'),
+      email: (v) => (!v || /^\S+@\S+\.\S+$/.test(v) ? null : 'Cette adresse e-mail semble incomplète. Vérifiez-la.'),
     },
   });
   const save = useMutation({
@@ -259,10 +282,14 @@ function PhoneCard({ user }: { user: Me }) {
   const [phone, setPhone] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  const [codeLength, setCodeLength] = useState(4);
 
   const request = useMutation({
-    mutationFn: () => api.post<{ phone: string }>('/auth/me/phone/request', { country, phone }),
-    onSuccess: (res) => setSentTo(res.phone),
+    mutationFn: () => api.post<{ phone: string; codeLength?: number }>('/auth/me/phone/request', { country, phone }),
+    onSuccess: (res) => {
+      setSentTo(res.phone);
+      setCodeLength(res.codeLength ?? 4);
+    },
     onError: notifyError,
   });
   const verify = useMutation({
@@ -317,12 +344,12 @@ function PhoneCard({ user }: { user: Me }) {
           <Text size="sm">
             Code envoyé au <b>{sentTo}</b>
           </Text>
-          <PinInput length={4} type="number" value={code} onChange={setCode} oneTimeCode />
+          <PinInput length={codeLength} type="number" value={code} onChange={setCode} oneTimeCode />
           <Group>
             <Button variant="default" onClick={() => setSentTo(null)}>
               Retour
             </Button>
-            <Button loading={verify.isPending} disabled={code.length !== 4} onClick={() => verify.mutate()}>
+            <Button loading={verify.isPending} disabled={code.length !== codeLength} onClick={() => verify.mutate()}>
               Confirmer
             </Button>
           </Group>
@@ -337,9 +364,9 @@ function PasswordCard({ user }: { user: Me }) {
   const form = useForm({
     initialValues: { currentPassword: '', newPassword: '', confirm: '' },
     validate: {
-      currentPassword: (v) => (user.hasPassword && !v ? 'Mot de passe actuel requis' : null),
-      newPassword: (v) => (v.length >= 8 ? null : '8 caractères minimum'),
-      confirm: (v, values) => (v === values.newPassword ? null : 'Les mots de passe ne correspondent pas'),
+      currentPassword: (v) => (user.hasPassword && !v ? 'Saisissez votre mot de passe actuel pour continuer.' : null),
+      newPassword: (v) => (v.length >= 8 ? null : 'Encore un effort : 8 caractères au moins.'),
+      confirm: (v, values) => (v === values.newPassword ? null : 'Les deux mots de passe sont différents. Saisissez-les à l’identique.'),
     },
   });
   const save = useMutation({
@@ -382,6 +409,234 @@ function PasswordCard({ user }: { user: Me }) {
           </Stack>
         </form>
       )}
+    </Card>
+  );
+}
+
+// ── Suppression du compte ─────────────────────
+
+/** Réponse de POST /auth/me/deletion/request */
+interface DeletionChallenge {
+  method: 'code' | 'password';
+  phone?: string;
+  retryAfterSec?: number;
+  codeLength?: number;
+  passwordAllowed?: boolean;
+  graceDays: number;
+}
+
+const DELETION_REASONS = [
+  { value: 'NOT_USEFUL', label: 'Je n’utilise plus Eclesify' },
+  { value: 'PRIVACY', label: 'Je m’inquiète pour mes données' },
+  { value: 'TOO_MANY_NOTIFICATIONS', label: 'Trop de notifications' },
+  { value: 'OTHER_ACCOUNT', label: 'J’ai un autre compte' },
+  { value: 'TECHNICAL_ISSUES', label: 'Le service ne fonctionne pas bien' },
+  { value: 'OTHER', label: 'Autre raison' },
+];
+
+/** Secondes restantes avant [until] (mis à jour chaque seconde). */
+function useSecondsLeft(until: number | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [until]);
+  return until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
+}
+
+/**
+ * Zone sensible : suppression du compte (même API que l'app mobile). Confirmation par code SMS
+ * ou mot de passe ; suppression dans 30 jours (annulée en se reconnectant) ou immédiate.
+ * Refusée tant que l'utilisateur est le seul administrateur d'un ministère.
+ */
+function DeleteAccountCard({ user }: { user: Me }) {
+  const { logout } = useAuth();
+  const refreshMe = useRefreshMe();
+  const [blocked, setBlocked] = useState<{ message: string; organizations: { id: string; name: string }[] } | null>(null);
+  const [challenge, setChallenge] = useState<DeletionChallenge | null>(null);
+  const [resendAt, setResendAt] = useState<number | null>(null);
+  const [usePassword, setUsePassword] = useState(false);
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [reason, setReason] = useState<string | null>(null);
+  const [understood, setUnderstood] = useState(false);
+  const [confirmImmediate, setConfirmImmediate] = useState(false);
+  const secondsLeft = useSecondsLeft(resendAt);
+
+  const onRequestError = (error: unknown) => {
+    if (error instanceof ApiError && error.status === 409) {
+      const organizations = (error.body?.organizations as { id: string; name: string }[] | undefined) ?? [];
+      setBlocked({ message: error.message, organizations });
+      setChallenge(null);
+      return;
+    }
+    notifyError(error);
+  };
+
+  const request = useMutation({
+    mutationFn: () => api.post<DeletionChallenge>('/auth/me/deletion/request'),
+    onSuccess: (res) => {
+      setBlocked(null);
+      setChallenge(res);
+      setUsePassword(res.method === 'password');
+      setResendAt(res.retryAfterSec ? Date.now() + res.retryAfterSec * 1000 : null);
+      setCode('');
+    },
+    onError: onRequestError,
+  });
+
+  const close = () => {
+    setChallenge(null);
+    setCode('');
+    setPassword('');
+    setUnderstood(false);
+    setConfirmImmediate(false);
+  };
+
+  const confirm = useMutation({
+    mutationFn: (immediate: boolean) =>
+      api.delete<{ status: 'scheduled' | 'deleted'; deletionScheduledAt: string | null }>('/auth/me', {
+        ...(usePassword ? { password } : { code }),
+        reason: reason ?? undefined,
+        immediate,
+      }),
+    onSuccess: async (res) => {
+      close();
+      notifySuccess(
+        res.status === 'deleted'
+          ? 'Votre compte a été supprimé.'
+          : `Suppression programmée le ${formatDate(res.deletionScheduledAt)}. Reconnectez-vous d’ici là pour l’annuler.`,
+      );
+      // Toutes les sessions sont fermées côté serveur
+      await logout();
+    },
+    onError: onRequestError,
+  });
+
+  const cancel = useMutation({
+    mutationFn: () => api.post<Me>('/auth/me/deletion/cancel'),
+    onSuccess: async () => {
+      notifySuccess('La suppression de votre compte est annulée.');
+      await refreshMe();
+    },
+    onError: notifyError,
+  });
+
+  const codeLength = challenge?.codeLength ?? 4;
+  const proofReady = usePassword ? password.length > 0 : code.length === codeLength;
+  const graceDays = challenge?.graceDays ?? 30;
+
+  return (
+    <Card withBorder radius="lg" style={{ borderColor: 'var(--mantine-color-red-4)' }}>
+      <Title order={4} mb="xs" c="red">
+        Supprimer mon compte
+      </Title>
+      {user.deletionScheduledAt ? (
+        <Alert color="orange" icon={<IconAlertTriangle size={18} />} title="Suppression programmée">
+          <Stack gap="xs" align="flex-start">
+            <Text size="sm">
+              Votre compte sera supprimé le {formatDate(user.deletionScheduledAt)}. Vous avez été déconnecté de vos autres appareils.
+            </Text>
+            <Button size="xs" variant="default" loading={cancel.isPending} onClick={() => cancel.mutate()}>
+              Annuler la suppression
+            </Button>
+          </Stack>
+        </Alert>
+      ) : (
+        <Stack gap="sm">
+          <Text size="sm" c="dimmed">
+            Votre profil, votre photo, vos rôles dans les équipes, vos abonnements et vos commentaires seront effacés. Les enseignements
+            restent publiés par votre ministère ; les reçus de semences sont conservés sans votre nom ni votre numéro, pour la comptabilité
+            des églises.
+          </Text>
+          {blocked && (
+            <Alert color="orange" variant="light" icon={<IconAlertTriangle size={18} />} title="Une étape avant de supprimer votre compte">
+              <Text size="sm">
+                {blocked.organizations.length > 0
+                  ? 'Vous êtes le seul administrateur de ces ministères. Nommez d’abord un autre administrateur (page Équipe), puis réessayez :'
+                  : blocked.message}
+              </Text>
+              {blocked.organizations.length > 0 && (
+                <List size="sm" mt="xs">
+                  {blocked.organizations.map((o) => (
+                    <List.Item key={o.id}>{o.name}</List.Item>
+                  ))}
+                </List>
+              )}
+            </Alert>
+          )}
+          <Group justify="flex-end">
+            <Button color="red" variant="outline" leftSection={<IconTrash size={16} />} loading={request.isPending} onClick={() => request.mutate()}>
+              Supprimer mon compte
+            </Button>
+          </Group>
+        </Stack>
+      )}
+
+      <Modal opened={challenge !== null} onClose={close} title="Confirmer la suppression du compte" centered radius="lg">
+        <Stack>
+          {!usePassword ? (
+            <>
+              <Text size="sm">
+                Saisissez le code envoyé par SMS au <b>{challenge?.phone}</b>.
+              </Text>
+              <PinInput length={codeLength} type="number" value={code} onChange={setCode} oneTimeCode />
+              <Group gap="md">
+                <Anchor component="button" size="sm" disabled={secondsLeft > 0 || request.isPending} onClick={() => request.mutate()}>
+                  {secondsLeft > 0 ? `Renvoyer le code dans ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` : 'Renvoyer le code'}
+                </Anchor>
+                {challenge?.passwordAllowed && (
+                  <Anchor component="button" size="sm" onClick={() => setUsePassword(true)}>
+                    Utiliser mon mot de passe
+                  </Anchor>
+                )}
+              </Group>
+            </>
+          ) : (
+            <PasswordInput label="Mot de passe" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
+          )}
+          <Select
+            label="Pourquoi partez-vous ? (facultatif)"
+            placeholder="Choisir un motif"
+            data={DELETION_REASONS}
+            value={reason}
+            onChange={setReason}
+            clearable
+          />
+          <Alert color="gray" variant="light">
+            <Text size="sm">
+              <b>Supprimer dans {graceDays} jours</b> : vous êtes déconnecté partout ; reconnectez-vous avant l’échéance pour annuler.
+              <br />
+              <b>Supprimer immédiatement</b> : vos données sont effacées tout de suite, sans retour possible.
+            </Text>
+          </Alert>
+          <Checkbox
+            label="Je comprends que la suppression est définitive."
+            checked={understood}
+            onChange={(e) => setUnderstood(e.currentTarget.checked)}
+          />
+          <Group justify="space-between">
+            <Button
+              color="red"
+              variant={confirmImmediate ? 'filled' : 'subtle'}
+              disabled={!proofReady || !understood}
+              loading={confirm.isPending && confirm.variables === true}
+              onClick={() => (confirmImmediate ? confirm.mutate(true) : setConfirmImmediate(true))}
+            >
+              {confirmImmediate ? 'Confirmer : supprimer maintenant' : 'Supprimer immédiatement'}
+            </Button>
+            <Button
+              color="red"
+              disabled={!proofReady || !understood}
+              loading={confirm.isPending && confirm.variables === false}
+              onClick={() => confirm.mutate(false)}
+            >
+              Supprimer dans {graceDays} jours
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Card>
   );
 }

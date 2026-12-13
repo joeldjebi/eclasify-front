@@ -1,12 +1,12 @@
-import { ActionIcon, Button, Card, Group, Modal, NumberInput, Stack, Switch, Table, Text, TextInput } from '@mantine/core';
+import { Button, Group, Modal, NumberInput, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { modals } from '@mantine/modals';
-import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconEye, IconEyeOff, IconPencil, IconPlus, IconTags, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/api/client';
 import type { AdminTheme } from '@/api/types';
-import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { DataTable, type DataTableColumn, useTableState } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -34,6 +34,7 @@ const toSlug = (name: string) =>
 export function AdminThemesPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<AdminTheme | 'new' | null>(null);
+  const table = useTableState({ defaultSort: { key: 'sortOrder', direction: 'asc' } });
   const query = useQuery({
     queryKey: ['admin', 'themes'],
     queryFn: () => api.get<AdminTheme[]>('/admin/themes'),
@@ -57,6 +58,41 @@ export function AdminThemesPage() {
     onError: notifyError,
   });
 
+  const confirmRemove = (t: AdminTheme) =>
+    modals.openConfirmModal({
+      title: `Supprimer « ${t.name} » ?`,
+      children: (
+        <Text size="sm">
+          Il sera retiré des {t.teachingCount} enseignement(s) qui l’utilisent. Pour seulement le masquer dans l’app, désactivez-le.
+        </Text>
+      ),
+      labels: { confirm: 'Supprimer', cancel: 'Annuler' },
+      confirmProps: { color: 'orange' },
+      onConfirm: () => remove.mutate(t),
+    });
+
+  const columns: DataTableColumn<AdminTheme>[] = [
+    { key: 'sortOrder', header: 'Ordre', numeric: true, sortable: true, width: 80, value: (t) => t.sortOrder },
+    { key: 'name', header: 'Thème', sortable: true, card: 'title', value: (t) => t.name, render: (t) => <Text fw={500}>{t.name}</Text> },
+    { key: 'slug', header: 'Identifiant', visibleFrom: 'sm', value: (t) => t.slug, render: (t) => <Text size="sm" ff="monospace">{t.slug}</Text> },
+    { key: 'iconKey', header: 'Icône', visibleFrom: 'md', value: (t) => t.iconKey, render: (t) => <Text size="sm" ff="monospace">{t.iconKey}</Text> },
+    { key: 'teachingCount', header: 'Enseignements', numeric: true, sortable: true, value: (t) => t.teachingCount },
+    {
+      key: 'status',
+      header: 'Statut',
+      value: (t) => (t.isActive ? 'Actif' : 'Masqué'),
+      render: (t) => (
+        <Switch
+          checked={t.isActive}
+          onClick={(e) => e.stopPropagation()}
+          onChange={() => toggle.mutate(t)}
+          disabled={toggle.isPending}
+          label={<StatusBadge value={t.isActive ? { label: 'Actif', color: 'green' } : { label: 'Masqué', color: 'gray' }} />}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
       <PageHeader
@@ -68,81 +104,37 @@ export function AdminThemesPage() {
           </Button>
         }
       />
-      <Card withBorder radius="lg" p={0}>
-        {query.isLoading ? (
-          <LoadingState />
-        ) : query.error ? (
-          <ErrorState error={query.error} />
-        ) : (
-          <Table highlightOnHover verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Ordre</Table.Th>
-                <Table.Th>Thème</Table.Th>
-                <Table.Th>Identifiant</Table.Th>
-                <Table.Th>Icône</Table.Th>
-                <Table.Th>Enseignements</Table.Th>
-                <Table.Th>Statut</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {query.data?.map((t) => (
-                <Table.Tr key={t.id}>
-                  <Table.Td c="dimmed">{t.sortOrder}</Table.Td>
-                  <Table.Td fw={500}>{t.name}</Table.Td>
-                  <Table.Td>
-                    <Text size="sm" ff="monospace">
-                      {t.slug}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" ff="monospace">
-                      {t.iconKey}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>{t.teachingCount}</Table.Td>
-                  <Table.Td>
-                    <Switch
-                      checked={t.isActive}
-                      onChange={() => toggle.mutate(t)}
-                      disabled={toggle.isPending}
-                      label={<StatusBadge value={t.isActive ? { label: 'Actif', color: 'green' } : { label: 'Masqué', color: 'gray' }} />}
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap={4} justify="flex-end" wrap="nowrap">
-                      <ActionIcon variant="subtle" color="gray" aria-label="Modifier" onClick={() => setEditing(t)}>
-                        <IconPencil size={16} />
-                      </ActionIcon>
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        aria-label="Supprimer"
-                        onClick={() =>
-                          modals.openConfirmModal({
-                            title: `Supprimer « ${t.name} » ?`,
-                            children: (
-                              <Text size="sm">
-                                Il sera retiré des {t.teachingCount} enseignement(s) qui l’utilisent. Pour seulement le masquer dans l’app, désactivez-le.
-                              </Text>
-                            ),
-                            labels: { confirm: 'Supprimer', cancel: 'Annuler' },
-                            confirmProps: { color: 'red' },
-                            onConfirm: () => remove.mutate(t),
-                          })
-                        }
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        )}
-      </Card>
+      <DataTable
+        columns={columns}
+        data={query.data}
+        rowKey={(t) => t.id}
+        unit={['thème', 'thèmes']}
+        state={table}
+        mode="client"
+        sortMode="client"
+        loading={query.isLoading}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        search={{ placeholder: 'Rechercher un thème…', text: (t) => `${t.name} ${t.slug}` }}
+        empty={{
+          icon: IconTags,
+          title: 'Aucun thème',
+          description: 'Les thèmes aident les fidèles à trouver un enseignement selon leur besoin.',
+          action: (
+            <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
+              Ajouter un thème
+            </Button>
+          ),
+        }}
+        onRowClick={(t) => setEditing(t)}
+        rowLabel={(t) => `Modifier ${t.name}`}
+        rowActions={(t) => [
+          { label: 'Modifier', icon: IconPencil, onClick: () => setEditing(t) },
+          { label: t.isActive ? 'Masquer dans l’app' : 'Afficher dans l’app', icon: t.isActive ? IconEyeOff : IconEye, onClick: () => toggle.mutate(t) },
+          { label: 'Supprimer', icon: IconTrash, color: 'orange', divider: true, onClick: () => confirmRemove(t) },
+        ]}
+        exportName="themes"
+      />
       {editing && (
         <ThemeModal
           theme={editing === 'new' ? null : editing}
@@ -166,7 +158,7 @@ function ThemeModal({ theme, nextOrder, onClose, onSaved }: { theme: AdminTheme 
       isActive: theme?.isActive ?? true,
     },
     validate: {
-      name: (v) => (v.trim().length >= 2 ? null : 'Nom requis'),
+      name: (v) => (v.trim().length >= 2 ? null : 'Ajoutez un nom (2 caractères au moins).'),
       slug: (v) => (SLUG_PATTERN.test(v) ? null : 'Minuscules, chiffres et tirets uniquement'),
       iconKey: (v) => (SLUG_PATTERN.test(v) ? null : 'Minuscules, chiffres et tirets uniquement'),
     },

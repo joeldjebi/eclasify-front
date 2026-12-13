@@ -1,0 +1,195 @@
+import { Alert, Anchor, Badge, Button, Drawer, Group, Image, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
+import { IconEye, IconEyeOff, IconStar } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import type { AdminTeachingDetail, FeaturedAdmin } from '@/api/admin';
+import { api } from '@/api/client';
+import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { StatusBadge } from '@/components/StatusBadge';
+import { notVisibleReasonLabels } from '@/utils/adminLabels';
+import { formatDateTime, formatDuration, formatNumber, fullName } from '@/utils/format';
+import { teachingDisplayStatus } from '@/utils/labels';
+import { notifyError, notifySuccess } from '@/utils/notify';
+
+/** Fiche d'un enseignement dans la console : aperçu, statistiques, masquage, mise à la une. */
+export function AdminTeachingDrawer({ teachingId, onClose }: { teachingId: string | null; onClose: () => void }) {
+  return (
+    <Drawer opened={Boolean(teachingId)} onClose={onClose} position="right" size="lg" title="Enseignement">
+      {teachingId && <TeachingDetail id={teachingId} />}
+    </Drawer>
+  );
+}
+
+function TeachingDetail({ id }: { id: string }) {
+  const queryClient = useQueryClient();
+  const [hiding, setHiding] = useState(false);
+  const [reason, setReason] = useState('');
+  const query = useQuery({
+    queryKey: ['admin', 'teachings', 'detail', id],
+    queryFn: () => api.get<AdminTeachingDetail>(`/admin/teachings/${id}`),
+  });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['admin', 'teachings'] }),
+      queryClient.invalidateQueries({ queryKey: ['admin', 'featured'] }),
+    ]);
+
+  const moderate = useMutation({
+    mutationFn: (body: { action: 'hide' | 'unhide'; reason?: string }) => api.patch(`/admin/teachings/${id}/moderation`, body),
+    onSuccess: async (_d, body) => {
+      notifySuccess(body.action === 'hide' ? 'Enseignement retiré de l’app.' : 'Enseignement de nouveau visible dans l’app.');
+      setHiding(false);
+      setReason('');
+      await refresh();
+    },
+    onError: notifyError,
+  });
+  const feature = useMutation({
+    mutationFn: async (value: boolean) => {
+      const current = await api.get<FeaturedAdmin>('/admin/featured');
+      const ids = current.heroes.map((h) => h.id).filter((h) => h !== id);
+      return api.put('/admin/featured', { teachingIds: value ? [id, ...ids] : ids });
+    },
+    onSuccess: async (_d, value) => {
+      notifySuccess(value ? 'Mis à la une de l’app.' : 'Retiré de la une.');
+      await refresh();
+    },
+    onError: notifyError,
+  });
+
+  if (query.isLoading) return <LoadingState />;
+  if (query.error || !query.data) return <ErrorState error={query.error} />;
+  const t = query.data;
+  const stats: [string, number][] = [
+    ['Écoutes qualifiées', t.counts.qualifiedListens],
+    ['Auditeurs uniques', t.counts.uniqueListeners],
+    ['Lectures commencées', t.counts.startedPlaybacks],
+    ['Écoutes terminées', t.counts.completedPlaybacks],
+    ['J’aime', t.counts.likes],
+    ['Commentaires', t.counts.comments],
+    ['Partages ouverts', t.counts.openedShares],
+  ];
+
+  return (
+    <Stack gap="md">
+      {t.coverWideUrl || t.coverUrl ? <Image src={t.coverWideUrl ?? t.coverUrl} radius="md" mah={220} fit="cover" alt="" /> : null}
+      <div>
+        <Title order={3}>{t.title}</Title>
+        <Text size="sm" c="dimmed">
+          {t.preacher.name} ·{' '}
+          <Anchor component={Link} to={`/admin/organizations/${t.organization.id}`} size="sm">
+            {t.organization.name}
+          </Anchor>{' '}
+          · {t.branch.name}
+          {t.series ? ` · série « ${t.series.title} »` : ''}
+        </Text>
+      </div>
+      <Group gap="xs">
+        {t.hiddenByAdmin ? <StatusBadge value={{ label: 'Masqué par Eclesify', color: 'orange' }} /> : <StatusBadge value={teachingDisplayStatus(t)} />}
+        {t.isHero && <StatusBadge value={{ label: 'À la une', color: 'yellow' }} />}
+        {t.collections.map((c) => (
+          <Badge key={c.id} variant="light" color="violet">
+            {c.title}
+          </Badge>
+        ))}
+        {t.themes.map((th) => (
+          <Badge key={th.id} variant="light" color="gray">
+            {th.name}
+          </Badge>
+        ))}
+      </Group>
+
+      {t.isPubliclyVisible ? (
+        <Alert color="green" variant="light" radius="md">
+          Visible dans l’app (catalogue, classements, partages).
+        </Alert>
+      ) : (
+        <Alert color="gray" variant="light" radius="md" title="Pas visible dans l’app">
+          {t.notVisibleReasons.map((r) => notVisibleReasonLabels[r]).join(', ')}.
+          {t.hiddenByAdmin && t.adminHiddenReason ? ` Motif : ${t.adminHiddenReason} (le ${formatDateTime(t.adminHiddenAt)}).` : ''}
+        </Alert>
+      )}
+
+      {t.videoUrl ? (
+        <video src={t.videoUrl} controls style={{ width: '100%', borderRadius: 8 }} />
+      ) : t.streamUrl ? (
+        <audio src={t.streamUrl} controls style={{ width: '100%' }} />
+      ) : (
+        <Text size="sm" c="dimmed">
+          Aperçu indisponible{t.mediaError ? ` : ${t.mediaError}` : ' (fichier pas encore prêt).'}
+        </Text>
+      )}
+
+      <Group gap="sm">
+        {t.hiddenByAdmin ? (
+          <Button leftSection={<IconEye size={16} />} color="green" variant="light" loading={moderate.isPending} onClick={() => moderate.mutate({ action: 'unhide' })}>
+            Rétablir dans l’app
+          </Button>
+        ) : (
+          <Button leftSection={<IconEyeOff size={16} />} color="orange" variant="light" onClick={() => setHiding(true)}>
+            Masquer dans l’app
+          </Button>
+        )}
+        <Button
+          leftSection={<IconStar size={16} />}
+          variant={t.isHero ? 'default' : 'light'}
+          loading={feature.isPending}
+          disabled={!t.isHero && !t.isPubliclyVisible}
+          onClick={() => feature.mutate(!t.isHero)}
+        >
+          {t.isHero ? 'Retirer de la une' : 'Mettre à la une'}
+        </Button>
+      </Group>
+      {hiding && (
+        <Stack gap="xs">
+          <Textarea
+            label="Motif (visible par l’église dans son journal d’activité)"
+            required
+            minRows={2}
+            maxLength={500}
+            value={reason}
+            onChange={(e) => setReason(e.currentTarget.value)}
+          />
+          <Group gap="xs">
+            <Button color="orange" disabled={reason.trim().length < 3} loading={moderate.isPending} onClick={() => moderate.mutate({ action: 'hide', reason: reason.trim() })}>
+              Confirmer le masquage
+            </Button>
+            <Button variant="subtle" color="gray" onClick={() => setHiding(false)}>
+              Annuler
+            </Button>
+          </Group>
+        </Stack>
+      )}
+
+      <SimpleGrid cols={3} spacing="sm">
+        {stats.map(([label, n]) => (
+          <div key={label}>
+            <Text fw={700} fz="lg">
+              {formatNumber(n)}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {label}
+            </Text>
+          </div>
+        ))}
+      </SimpleGrid>
+
+      <Stack gap={4}>
+        <Text size="sm">Durée : {formatDuration(t.durationSec)}</Text>
+        <Text size="sm">Publié le : {formatDateTime(t.publishedAt)}</Text>
+        <Text size="sm">Créé le : {formatDateTime(t.createdAt)} par {fullName(t.createdBy)}</Text>
+        {t.bibleReferences.length > 0 && <Text size="sm">Passages : {t.bibleReferences.join(' · ')}</Text>}
+        {t.reviewNote && <Text size="sm">Note de validation : {t.reviewNote}</Text>}
+        {t.description && (
+          <Text size="sm" c="dimmed" mt="xs" style={{ whiteSpace: 'pre-line' }}>
+            {t.description}
+          </Text>
+        )}
+      </Stack>
+      <Anchor component={Link} to={`/admin/audit-logs?entityType=teaching&entityId=${t.id}`} size="sm">
+        Voir l’historique de cet enseignement
+      </Anchor>
+    </Stack>
+  );
+}

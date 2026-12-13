@@ -2,6 +2,7 @@ import type {
   BranchRole,
   CommentReportReason,
   FinancialMode,
+  MediaKind,
   MediaStatus,
   SeriesType,
   TeachingStatus,
@@ -53,4 +54,20 @@ export const commentReportReasonLabels: Record<CommentReportReason, string> = {
   HATE: 'Propos haineux',
   OFF_TOPIC: 'Hors sujet',
   OTHER: 'Autre',
+};
+
+/** Publié à une date future : visible dans l'app seulement à partir de cette date. */
+export const isScheduled = (t: { status: TeachingStatus; publishedAt: string | null }) =>
+  t.status === 'PUBLISHED' && Boolean(t.publishedAt) && new Date(t.publishedAt!).getTime() > Date.now();
+
+/** Statut affiché d'un enseignement, « Programmé » compris. */
+export function teachingDisplayStatus(t: { status: TeachingStatus; publishedAt: string | null }) {
+  return isScheduled(t) ? { label: 'Programmé', color: 'blue' } : teachingStatusLabels[t.status];
+}
+
+export const mediaKindLabels: Record<MediaKind, string> = {
+  AUDIO: 'Audio',
+  VIDEO: 'Vidéo',
+  IMAGE: 'Image',
+  DOCUMENT: 'Document',
 };

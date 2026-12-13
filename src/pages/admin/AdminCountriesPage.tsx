@@ -1,19 +1,53 @@
-import { Button, Card, Table, Text } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { Button, Text } from '@mantine/core';
+import { IconPlus, IconWorld } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { Country } from '@/api/types';
-import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { DataTable, type DataTableColumn, useTableState } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 
 export function AdminCountriesPage() {
   const navigate = useNavigate();
+  const table = useTableState({ defaultSort: { key: 'name', direction: 'asc' } });
   const query = useQuery({
     queryKey: ['admin', 'countries'],
     queryFn: () => api.get<Country[]>('/admin/countries'),
   });
+
+  const columns: DataTableColumn<Country>[] = [
+    { key: 'name', header: 'Pays', sortable: true, card: 'title', value: (c) => c.name, render: (c) => <Text fw={500}>{`${c.flag ?? ''} ${c.name}`.trim()}</Text> },
+    { key: 'phoneCode', header: 'Indicatif', sortable: true, value: (c) => c.phoneCode },
+    { key: 'currency', header: 'Devise', sortable: true, value: (c) => `${c.currencyCode} (${c.currencySymbol})` },
+    {
+      key: 'paymentMethods',
+      header: 'Moyens de paiement',
+      visibleFrom: 'md',
+      value: (c) => c.paymentMethods.filter((m) => m.isActive).map((m) => m.name).join(', ') || null,
+    },
+    {
+      key: 'commission',
+      header: 'Commission',
+      sortable: true,
+      value: (c) => (c.commissionRate ? Number(c.commissionRate) : null),
+      render: (c) =>
+        c.commissionRate ? (
+          `${Number(c.commissionRate)} %`
+        ) : (
+          <Text c="orange" size="sm">
+            À définir
+          </Text>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Statut',
+      sortable: true,
+      value: (c) => (c.isActive ? 'Actif' : 'Inactif'),
+      render: (c) => <StatusBadge value={c.isActive ? { label: 'Actif', color: 'green' } : { label: 'Inactif', color: 'gray' }} />,
+    },
+  ];
 
   return (
     <>
@@ -26,46 +60,32 @@ export function AdminCountriesPage() {
           </Button>
         }
       />
-      <Card withBorder radius="lg" p={0}>
-        {query.isLoading ? (
-          <LoadingState />
-        ) : query.error ? (
-          <ErrorState error={query.error} />
-        ) : (
-          <Table highlightOnHover verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Pays</Table.Th>
-                <Table.Th>Indicatif</Table.Th>
-                <Table.Th>Devise</Table.Th>
-                <Table.Th>Moyens de paiement</Table.Th>
-                <Table.Th>Commission</Table.Th>
-                <Table.Th>Statut</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {query.data?.map((c) => (
-                <Table.Tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/admin/countries/${c.id}`)}>
-                  <Table.Td fw={500}>
-                    {c.flag} {c.name}
-                  </Table.Td>
-                  <Table.Td>{c.phoneCode}</Table.Td>
-                  <Table.Td>
-                    {c.currencyCode} ({c.currencySymbol})
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{c.paymentMethods.filter((m) => m.isActive).map((m) => m.name).join(', ') || '—'}</Text>
-                  </Table.Td>
-                  <Table.Td>{c.commissionRate ? `${Number(c.commissionRate)} %` : <Text c="orange" size="sm">À définir</Text>}</Table.Td>
-                  <Table.Td>
-                    <StatusBadge value={c.isActive ? { label: 'Actif', color: 'green' } : { label: 'Inactif', color: 'gray' }} />
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        )}
-      </Card>
+      <DataTable
+        columns={columns}
+        data={query.data}
+        rowKey={(c) => c.id}
+        unit={['pays', 'pays']}
+        state={table}
+        mode="client"
+        sortMode="client"
+        loading={query.isLoading}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        search={{ placeholder: 'Rechercher un pays…', text: (c) => `${c.name} ${c.iso2} ${c.currencyCode}` }}
+        empty={{
+          icon: IconWorld,
+          title: 'Aucun pays',
+          description: 'Ajoutez un premier pays pour ouvrir Eclesify aux églises de ce pays.',
+          action: (
+            <Button component={Link} to="/admin/countries/new" leftSection={<IconPlus size={16} />}>
+              Ajouter un pays
+            </Button>
+          ),
+        }}
+        onRowClick={(c) => navigate(`/admin/countries/${c.id}`)}
+        rowLabel={(c) => `Modifier ${c.name}`}
+        exportName="pays"
+      />
     </>
   );
 }

@@ -1,12 +1,10 @@
 import {
   ActionIcon,
   Badge,
-  Box,
   Button,
   Card,
   Drawer,
   Group,
-  Menu,
   Modal,
   Select,
   Stack,
@@ -18,11 +16,12 @@ import { useForm } from '@mantine/form';
 import { modals } from '@mantine/modals';
 import {
   IconArrowsMove,
-  IconDots,
+  IconCornerDownRight,
   IconPencil,
   IconPlayerPause,
   IconPlayerPlay,
   IconPlus,
+  IconSitemap,
   IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
@@ -31,7 +30,9 @@ import { useState } from 'react';
 import { api } from '@/api/client';
 import { useBranches } from '@/api/hooks';
 import type { Branch, BranchRole, Member } from '@/api/types';
+import { DataTable, type DataTableColumn, FilterChips, useTableState } from '@/components/DataTable';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { StatusBadge } from '@/components/StatusBadge';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { useOrg } from '@/layouts/OrgContext';
@@ -53,6 +54,7 @@ export function BranchesPage() {
   const branches = useBranches(org.id);
   const [modal, setModal] = useState<BranchModal>(null);
   const [membersOf, setMembersOf] = useState<Branch | null>(null);
+  const table = useTableState({ defaultFilters: { state: '' } });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations', org.id] });
 
@@ -65,87 +67,46 @@ export function BranchesPage() {
     onError: notifyError,
   });
 
-  if (branches.isLoading) return <LoadingState />;
-  if (branches.error) return <ErrorState error={branches.error} />;
-  const roots = buildTree(branches.data ?? []);
+  const tree = flattenTree(buildTree(branches.data ?? []));
+  const rows = tree.filter((b) => !table.filters.state || (table.filters.state === 'active') === b.isActive);
 
-  const renderNode = (node: BranchNode) => (
-    <Box key={node.id}>
-      <Group
-        justify="space-between"
-        py="sm"
-        px="md"
-        pl={16 + node.depth * 28}
-        style={{ borderBottom: '1px solid var(--mantine-color-gray-2)', opacity: node.isActive ? 1 : 0.55 }}
-        wrap="nowrap"
-      >
-        <Group gap="sm" wrap="nowrap">
-          <div>
-            <Group gap={6}>
-              <Text fw={600}>{node.name}</Text>
-              {node.parentId === null && <Badge size="xs" variant="light">Église mère</Badge>}
-              {!node.isActive && <Badge size="xs" color="gray">Désactivée</Badge>}
-            </Group>
-            <Text size="xs" c="dimmed">
-              {[node.city, `${node._count.roles} membre(s)`].filter(Boolean).join(' · ')}
-            </Text>
-          </div>
-        </Group>
-        <Group gap="xs" wrap="nowrap">
-          <Button size="xs" variant="light" leftSection={<IconUsers size={14} />} onClick={() => setMembersOf(node)}>
-            Équipe
-          </Button>
-          {org.isOrgAdmin && (
-            <Menu position="bottom-end">
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" aria-label="Actions">
-                  <IconDots size={18} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {node.isActive && (
-                  <Menu.Item leftSection={<IconPlus size={16} />} onClick={() => setModal({ type: 'create', parentId: node.id })}>
-                    Ajouter une sous-branche
-                  </Menu.Item>
-                )}
-                <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => setModal({ type: 'edit', branch: node })}>
-                  Modifier
-                </Menu.Item>
-                {node.parentId !== null && (
-                  <Menu.Item leftSection={<IconArrowsMove size={16} />} onClick={() => setModal({ type: 'move', branch: node })}>
-                    Déplacer
-                  </Menu.Item>
-                )}
-                {node.parentId !== null &&
-                  (node.isActive ? (
-                    <Menu.Item
-                      color="red"
-                      leftSection={<IconPlayerPause size={16} />}
-                      onClick={() =>
-                        modals.openConfirmModal({
-                          title: `Désactiver ${node.name} ?`,
-                          children: <Text size="sm">La branche n’apparaîtra plus dans l’app. Ses données sont conservées et elle pourra être réactivée.</Text>,
-                          labels: { confirm: 'Désactiver', cancel: 'Annuler' },
-                          confirmProps: { color: 'red' },
-                          onConfirm: () => setActive.mutate({ id: node.id, isActive: false }),
-                        })
-                      }
-                    >
-                      Désactiver
-                    </Menu.Item>
-                  ) : (
-                    <Menu.Item leftSection={<IconPlayerPlay size={16} />} onClick={() => setActive.mutate({ id: node.id, isActive: true })}>
-                      Réactiver
-                    </Menu.Item>
-                  ))}
-              </Menu.Dropdown>
-            </Menu>
+  const confirmDeactivate = (node: BranchNode) =>
+    modals.openConfirmModal({
+      title: `Désactiver ${node.name} ?`,
+      children: <Text size="sm">La branche n’apparaîtra plus dans l’app. Ses données sont conservées et elle pourra être réactivée.</Text>,
+      labels: { confirm: 'Désactiver', cancel: 'Annuler' },
+      confirmProps: { color: 'red' },
+      onConfirm: () => setActive.mutate({ id: node.id, isActive: false }),
+    });
+
+  const columns: DataTableColumn<BranchNode>[] = [
+    {
+      key: 'name',
+      header: 'Branche',
+      card: 'title',
+      value: (b) => b.name,
+      render: (b) => (
+        <Group gap={6} wrap="nowrap" pl={table.debouncedSearch ? 0 : b.depth * 24}>
+          {b.depth > 0 && !table.debouncedSearch && <IconCornerDownRight size={16} color="var(--app-text-secondary)" />}
+          <Text fw={600}>{b.name}</Text>
+          {b.parentId === null && (
+            <Badge size="xs" variant="light">
+              Église mère
+            </Badge>
           )}
         </Group>
-      </Group>
-      {node.children.map(renderNode)}
-    </Box>
-  );
+      ),
+    },
+    { key: 'city', header: 'Ville', value: (b) => b.city },
+    { key: 'members', header: 'Équipe', numeric: true, value: (b) => b._count.roles },
+    { key: 'children', header: 'Sous-branches', numeric: true, visibleFrom: 'sm', value: (b) => b._count.children },
+    {
+      key: 'status',
+      header: 'Statut',
+      value: (b) => (b.isActive ? 'Active' : 'Désactivée'),
+      render: (b) => <StatusBadge value={b.isActive ? { label: 'Active', color: 'green' } : { label: 'Désactivée', color: 'gray' }} dot />,
+    },
+  ];
 
   return (
     <>
@@ -154,15 +115,62 @@ export function BranchesPage() {
         description="Un rôle donné sur une branche s’applique aussi à ses sous-branches."
         actions={
           org.isOrgAdmin && (
-            <Button leftSection={<IconPlus size={16} />} onClick={() => setModal({ type: 'create', parentId: org.mainBranchId })}>
+            <Button size="md" leftSection={<IconPlus size={18} />} onClick={() => setModal({ type: 'create', parentId: org.mainBranchId })}>
               Nouvelle branche
             </Button>
           )
         }
       />
-      <Card withBorder radius="lg" p={0}>
-        {roots.map(renderNode)}
-      </Card>
+      <DataTable
+        columns={columns}
+        data={branches.data ? rows : undefined}
+        rowKey={(b) => b.id}
+        unit={['branche', 'branches']}
+        state={table}
+        mode="client"
+        loading={branches.isLoading}
+        error={branches.error}
+        onRetry={() => void branches.refetch()}
+        search={{ placeholder: 'Rechercher une branche ou une ville…', text: (b) => `${b.name} ${b.city ?? ''}` }}
+        filters={
+          <FilterChips
+            label="Statut"
+            value={table.filters.state}
+            onChange={(v) => table.setFilter('state', v)}
+            options={[
+              { value: '', label: 'Toutes' },
+              { value: 'active', label: 'Actives' },
+              { value: 'inactive', label: 'Désactivées' },
+            ]}
+          />
+        }
+        empty={{ icon: IconSitemap, title: 'Aucune branche', description: 'Créez les églises locales et départements rattachés à votre ministère.' }}
+        onRowClick={(b) => setMembersOf(b)}
+        rowLabel={(b) => `Voir l’équipe de ${b.name}`}
+        rowStyle={(b) => (b.isActive ? undefined : { opacity: 0.6 })}
+        rowActions={(node) => [
+          { label: 'Équipe', icon: IconUsers, onClick: () => setMembersOf(node) },
+          { label: 'Ajouter une sous-branche', icon: IconPlus, hidden: !org.isOrgAdmin || !node.isActive, onClick: () => setModal({ type: 'create', parentId: node.id }) },
+          { label: 'Modifier', icon: IconPencil, hidden: !org.isOrgAdmin, onClick: () => setModal({ type: 'edit', branch: node }) },
+          { label: 'Déplacer', icon: IconArrowsMove, hidden: !org.isOrgAdmin || node.parentId === null, onClick: () => setModal({ type: 'move', branch: node }) },
+          {
+            label: 'Désactiver',
+            icon: IconPlayerPause,
+            color: 'red',
+            divider: true,
+            hidden: !org.isOrgAdmin || node.parentId === null || !node.isActive,
+            onClick: () => confirmDeactivate(node),
+          },
+          {
+            label: 'Réactiver',
+            icon: IconPlayerPlay,
+            hidden: !org.isOrgAdmin || node.parentId === null || node.isActive,
+            onClick: () => setActive.mutate({ id: node.id, isActive: true }),
+          },
+        ]}
+        exportName="branches"
+        minWidth={640}
+      />
 
       <BranchFormModal modal={modal} onClose={() => setModal(null)} branches={branches.data ?? []} onSaved={refresh} />
       <MembersDrawer branch={membersOf} onClose={() => setMembersOf(null)} onChanged={refresh} />
@@ -271,7 +279,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
   ];
   const form = useForm({
     initialValues: { country: org.country.iso2, phone: '', role: 'PREACHER' as BranchRole, firstName: '', lastName: '' },
-    validate: { phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : 'Numéro requis') },
+    validate: { phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : 'Ajoutez un numéro de téléphone pour continuer.') },
   });
 
   const refresh = async () => {

@@ -13,7 +13,7 @@ export function OnboardingPage() {
   const countries = useActiveCountries();
   const form = useForm({
     initialValues: { country: 'CI', name: '', description: '', mainBranchName: '', city: '', address: '' },
-    validate: { name: (v) => (v.trim().length >= 2 ? null : 'Nom du ministère requis') },
+    validate: { name: (v) => (v.trim().length >= 2 ? null : 'Donnez un nom à votre ministère pour continuer (2 caractères au moins).') },
   });
 
   const create = useMutation({
