@@ -1,4 +1,4 @@
-import { Button, Group, SegmentedControl, Table, Text } from '@mantine/core';
+import { Button, Group, SegmentedControl, Table, Text, Tooltip } from '@mantine/core';
 import { IconMicrophone, IconMovie, IconPlus } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { Paginated, Teaching, TeachingStatus } from '@/api/types';
 import { BranchPicker } from '@/components/BranchPicker';
+import { coverSourceLabels, lacksOwnImage } from '@/utils/covers';
 import { ItemIcon } from '@/components/ItemIcon';
 import { ListCard } from '@/components/ListCard';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
@@ -88,9 +89,26 @@ export function TeachingsPage() {
                   <Table.Tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/o/${org.id}/teachings/${t.id}`)}>
                     <Table.Td>
                       <Group gap="md" wrap="nowrap">
-                        <ItemIcon icon={t.media?.kind === 'VIDEO' ? IconMovie : IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
+                        {t.coverUrl ? (
+                          <img src={t.coverUrl} alt="" width={46} height={46} style={{ borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
+                        ) : (
+                          <ItemIcon icon={t.media?.kind === 'VIDEO' ? IconMovie : IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
+                        )}
                         <div>
-                          <Text fw={600}>{t.title}</Text>
+                          <Group gap={8} wrap="nowrap">
+                            <Text fw={600}>{t.title}</Text>
+                            {lacksOwnImage(t.coverSource) && (
+                              <Tooltip
+                                multiline
+                                w={260}
+                                label={`Ajoutez une image pour être plus visible. Image utilisée pour l’instant : ${coverSourceLabels[t.coverSource ?? 'none']}.`}
+                              >
+                                <span>
+                                  <StatusBadge value={{ label: 'Sans image', color: 'gray' }} />
+                                </span>
+                              </Tooltip>
+                            )}
+                          </Group>
                           <Text size="sm" c="dimmed">
                             {t.series ? `${t.series.title}${t.episodeNumber ? ` · épisode ${t.episodeNumber}` : ''}` : 'Hors série'}
                           </Text>

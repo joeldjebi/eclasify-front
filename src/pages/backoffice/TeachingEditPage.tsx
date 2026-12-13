@@ -18,12 +18,13 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { modals } from '@mantine/modals';
-import { IconArchive, IconArrowLeft, IconCheck, IconSend, IconX } from '@tabler/icons-react';
+import { IconArchive, IconArrowLeft, IconCheck, IconPhotoOff, IconSend, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
-import type { Branch, BranchRole, Member, Series, Teaching } from '@/api/types';
+import type { Branch, BranchRole, Media, Member, Series, Teaching } from '@/api/types';
+import { CoverPreview } from '@/components/CoverPreview';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { MediaUpload } from '@/components/MediaUpload';
 import { PageHeader } from '@/components/PageHeader';
@@ -131,7 +132,8 @@ export function TeachingEditPage() {
         episodeNumber: v.episodeNumber === '' ? undefined : v.episodeNumber,
         preacherId: v.preacherId ?? undefined,
         mediaId: v.mediaId ?? undefined,
-        coverId: v.coverId ?? undefined,
+        // null retire l'image (l'app reprend alors l'image de secours)
+        coverId: v.coverId ?? (isNew ? undefined : null),
       };
       return isNew
         ? api.post<Teaching>(`/branches/${branchId}/teachings`, body)
@@ -156,6 +158,14 @@ export function TeachingEditPage() {
       await invalidate();
     },
     onError: notifyError,
+  });
+
+  // Image tout juste envoyée (pas encore enregistrée) : aperçu à partir de l'original
+  const pendingCoverId = form.values.coverId && form.values.coverId !== teaching.data?.coverId ? form.values.coverId : null;
+  const pendingCover = useQuery({
+    queryKey: ['media', pendingCoverId],
+    queryFn: () => api.get<Media>(`/media/${pendingCoverId}`),
+    enabled: Boolean(pendingCoverId),
   });
 
   if (!isNew && teaching.isLoading) return <LoadingState />;
@@ -237,11 +247,43 @@ export function TeachingEditPage() {
                   <MediaUpload
                     branchId={branchId}
                     kind="IMAGE"
-                    label="Image de couverture (facultatif)"
+                    label="Image d’illustration (pochette)"
                     mediaId={form.values.coverId}
                     onUploaded={(m) => form.setFieldValue('coverId', m.id)}
                   />
+                  {form.values.coverId ? (
+                    <Button variant="subtle" color="gray" size="xs" leftSection={<IconPhotoOff size={14} />} onClick={() => form.setFieldValue('coverId', null)} style={{ alignSelf: 'flex-start' }}>
+                      Retirer l’image
+                    </Button>
+                  ) : (
+                    <Text size="xs" c="dimmed">
+                      Ajoutez une image pour être plus visible. Elle est recadrée automatiquement en carré et en 16:9.
+                    </Text>
+                  )}
                 </Stack>
+              </Card>
+              <Card withBorder radius="lg">
+                {pendingCoverId ? (
+                  <CoverPreview
+                    seed={t?.id ?? 'nouveau'}
+                    title={form.values.title || 'Titre'}
+                    squareUrl={pendingCover.data?.previewUrl}
+                    wideUrl={pendingCover.data?.previewUrl}
+                    source="teaching"
+                    note="aperçu avant enregistrement"
+                  />
+                ) : t && !(t.coverId && !form.values.coverId) ? (
+                  <CoverPreview seed={t.id} title={t.series?.title ?? t.title} squareUrl={t.coverUrl} wideUrl={t.coverWideUrl} source={t.coverSource} />
+                ) : (
+                  <CoverPreview
+                    seed={t?.id ?? 'nouveau'}
+                    title={form.values.title || 'Titre'}
+                    squareUrl={null}
+                    wideUrl={null}
+                    source={null}
+                    note="enregistrez pour voir l’image de secours (image de la série, miniature de la vidéo ou logo du ministère)"
+                  />
+                )}
               </Card>
               {t?.stats && (
                 <Card withBorder radius="lg">

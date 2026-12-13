@@ -137,9 +137,24 @@ export interface Media {
   durationSec: number | null;
   error: string | null;
   createdAt: string;
+  /** Image : lien d'aperçu temporaire (GET /media/:id) */
+  previewUrl?: string | null;
 }
 
-export interface Series {
+/** Origine de la pochette affichée dans l'app (null : couverture générée, couleur + titre). */
+export type CoverSource = 'teaching' | 'series' | 'video' | 'logo';
+
+/**
+ * Pochette résolue par l'API : carrée (audio, séries, écran verrouillé) et 16:9 (vidéo).
+ * coverWideUrl est null quand seule une image carrée existe (logo). Liens temporaires.
+ */
+export interface ResolvedCover {
+  coverUrl: string | null;
+  coverWideUrl: string | null;
+  coverSource: CoverSource | null;
+}
+
+export interface Series extends Partial<ResolvedCover> {
   id: string;
   branchId: string;
   type: SeriesType;
@@ -150,7 +165,7 @@ export interface Series {
   _count?: { teachings: number };
 }
 
-export interface Teaching {
+export interface Teaching extends Partial<ResolvedCover> {
   id: string;
   branchId: string;
   preacherId: string;
