@@ -7,6 +7,7 @@ import { AdminCountriesPage } from '@/pages/admin/AdminCountriesPage';
 import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
 import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
+import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { BranchesPage } from '@/pages/backoffice/BranchesPage';
@@ -67,6 +68,7 @@ export const router = createBrowserRouter([
               { path: 'countries', element: <AdminCountriesPage /> },
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
+              { path: 'themes', element: <AdminThemesPage /> },
               { path: 'profile', element: <ProfilePage /> },
             ],
           },

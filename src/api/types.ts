@@ -22,6 +22,10 @@ export interface Me {
   email: string | null;
   firstName: string | null;
   lastName: string | null;
+  /** Titre public de prédicateur, ex : « Pasteur principal » */
+  preacherTitle: string | null;
+  /** Présentation publique (page Pasteur de l'app) */
+  bio: string | null;
   /** Lien temporaire (signé) vers la photo de profil : ne pas le stocker */
   avatarUrl: string | null;
   isSuperAdmin: boolean;
@@ -182,13 +186,45 @@ export interface Teaching extends Partial<ResolvedCover> {
   reviewNote: string | null;
   createdAt: string;
   updatedAt: string;
-  preacher: { id: string; firstName: string | null; lastName: string | null };
+  preacher: { id: string; firstName: string | null; lastName: string | null; preacherTitle?: string | null };
+  themes: ThemeSummary[];
   series: { id: string; title: string; type: SeriesType } | null;
   media: { id: string; kind: MediaKind; status: MediaStatus; durationSec: number | null; error: string | null } | null;
   cover: { id: string; status: MediaStatus } | null;
   branch: { id: string; name: string; organizationId: string };
   myRoles?: BranchRole[];
-  stats?: { listens: number; secondsListened: number };
+  stats?: TeachingStats;
+}
+
+/** Statistiques d'un enseignement (engagement hors équipe de l'église). */
+export interface TeachingStats {
+  listens: number;
+  secondsListened: number;
+  qualifiedListens: number;
+  uniqueListeners: number;
+  likes: number;
+  shares: number;
+  openedShares: number;
+  completionRate: number | null;
+}
+
+export interface ThemeSummary {
+  id: string;
+  slug: string;
+  name: string;
+  iconKey: string;
+}
+
+/** Thème actif (GET /catalog/themes). */
+export interface PublicTheme extends ThemeSummary {
+  teachingCount: number;
+}
+
+/** Thème vu par le Super Admin (GET /admin/themes). */
+export interface AdminTheme extends ThemeSummary {
+  sortOrder: number;
+  isActive: boolean;
+  teachingCount: number;
 }
 
 export interface AdminOrganization {
@@ -226,6 +262,19 @@ export interface Dashboard {
   teachings: { draft: number; pendingApproval: number; published: number; archived: number };
   listens: { total: number; secondsListened: number; perDay: { day: string; listens: number }[] };
   topTeachings: { id: string; title: string; listens: number }[];
+  /** Engagement sur la période, hors équipe de l'église */
+  engagement: {
+    qualifiedListens: number;
+    uniqueListeners: number;
+    likes: number;
+    shares: number;
+    openedShares: number;
+    startedPlays: number;
+    completedPlays: number;
+    completionRate: number | null;
+  };
+  topTeachings7d: RankedTeaching[];
+  topTeachings30d: RankedTeaching[];
   recentTeachings: {
     id: string;
     title: string;
@@ -236,4 +285,14 @@ export interface Dashboard {
   }[];
   activeBranches: number;
   teamMembers: number;
+}
+
+/** Enseignement classé (score « tendances » = auditeurs + 3 × J'aime + 5 × partages ouverts). */
+export interface RankedTeaching {
+  id: string;
+  title: string;
+  score: number;
+  listeners: number;
+  likes: number;
+  openedShares: number;
 }

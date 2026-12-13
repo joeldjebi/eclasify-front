@@ -6,9 +6,11 @@ import {
   Grid,
   Group,
   Modal,
+  MultiSelect,
   NumberInput,
   Radio,
   Select,
+  SimpleGrid,
   Stack,
   TagsInput,
   Text,
@@ -23,6 +25,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
+import { useThemes } from '@/api/hooks';
 import type { Branch, BranchRole, Media, Member, Series, Teaching } from '@/api/types';
 import { CoverPreview } from '@/components/CoverPreview';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
@@ -46,7 +49,11 @@ interface TeachingForm {
   preacherId: string | null;
   mediaId: string | null;
   coverId: string | null;
+  themeIds: string[];
 }
+
+/** Nombre maximal de thèmes par enseignement (règle de l'API). */
+const MAX_THEMES = 3;
 
 export function TeachingEditPage() {
   const { org } = useOrg();
@@ -85,6 +92,7 @@ export function TeachingEditPage() {
     queryFn: () => api.get<Member[]>(`/branches/${branchId}/members`),
     enabled: Boolean(branchId) && isManager,
   });
+  const themes = useThemes();
 
   const form = useForm<TeachingForm>({
     initialValues: {
@@ -96,6 +104,7 @@ export function TeachingEditPage() {
       preacherId: null,
       mediaId: null,
       coverId: null,
+      themeIds: [],
     },
     validate: { title: (v) => (v.trim().length >= 2 ? null : 'Titre requis') },
   });
@@ -112,6 +121,7 @@ export function TeachingEditPage() {
         preacherId: t.preacherId,
         mediaId: t.mediaId,
         coverId: t.coverId,
+        themeIds: (t.themes ?? []).map((th) => th.id),
       });
       form.resetDirty();
     }
@@ -134,6 +144,7 @@ export function TeachingEditPage() {
         mediaId: v.mediaId ?? undefined,
         // null retire l'image (l'app reprend alors l'image de secours)
         coverId: v.coverId ?? (isNew ? undefined : null),
+        themeIds: v.themeIds,
       };
       return isNew
         ? api.post<Teaching>(`/branches/${branchId}/teachings`, body)
@@ -187,6 +198,14 @@ export function TeachingEditPage() {
       : []),
   ].filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i);
 
+  // Thèmes actifs, plus ceux déjà rattachés mais désactivés depuis (pour pouvoir les retirer)
+  const themeOptions = [
+    ...(themes.data ?? []).map((th) => ({ value: th.id, label: th.name })),
+    ...(t?.themes ?? [])
+      .filter((th) => !themes.data?.some((x) => x.id === th.id))
+      .map((th) => ({ value: th.id, label: `${th.name} (désactivé)` })),
+  ];
+
   return (
     <>
       <Anchor component={Link} to={`/o/${org.id}/teachings?branch=${branchId}`} size="sm" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
@@ -227,6 +246,17 @@ export function TeachingEditPage() {
                   />
                   <NumberInput label="Épisode n°" min={1} disabled={!form.values.seriesId} {...form.getInputProps('episodeNumber')} />
                 </Group>
+                <MultiSelect
+                  label="Thèmes"
+                  description={`Jusqu’à ${MAX_THEMES} thèmes : ils aident les fidèles à trouver ce message selon leur besoin.`}
+                  placeholder={form.values.themeIds.length ? undefined : 'Choisir des thèmes'}
+                  data={themeOptions}
+                  maxValues={MAX_THEMES}
+                  searchable
+                  clearable
+                  nothingFoundMessage="Aucun thème"
+                  {...form.getInputProps('themeIds')}
+                />
                 {isManager && (
                   <Select label="Prédicateur" placeholder="Moi" data={preacherOptions} {...form.getInputProps('preacherId')} />
                 )}
@@ -288,13 +318,22 @@ export function TeachingEditPage() {
               {t?.stats && (
                 <Card withBorder radius="lg">
                   <Title order={5} mb="xs">
-                    Écoutes
+                    Audience
                   </Title>
-                  <Text size="xl" fw={700}>
-                    {t.stats.listens}
-                  </Text>
-                  <Text size="sm" c="dimmed">
+                  <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
+                    <MiniStat label="Écoutes" value={t.stats.listens} />
+                    <MiniStat label="Auditeurs qualifiés" value={t.stats.uniqueListeners ?? 0} />
+                    <MiniStat label="J’aime" value={t.stats.likes ?? 0} />
+                    <MiniStat label="Partages ouverts" value={t.stats.openedShares ?? 0} />
+                  </SimpleGrid>
+                  <Text size="sm" c="dimmed" mt="sm">
                     {formatDuration(t.stats.secondsListened)} écoutées au total
+                    {t.stats.completionRate !== null && t.stats.completionRate !== undefined
+                      ? ` · ${Math.round(t.stats.completionRate * 100)} % écouté jusqu’au bout`
+                      : ''}
+                  </Text>
+                  <Text size="xs" c="dimmed" mt={4}>
+                    Auditeur qualifié : au moins 25 % ou 10 min d’écoute. L’équipe de l’église n’est pas comptée.
                   </Text>
                 </Card>
               )}
@@ -424,5 +463,18 @@ function RejectModal({ opened, onClose, onReject, loading }: { opened: boolean; 
         </Button>
       </Stack>
     </Modal>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <Text size="lg" fw={700}>
+        {value.toLocaleString('fr-FR')}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {label}
+      </Text>
+    </div>
   );
 }

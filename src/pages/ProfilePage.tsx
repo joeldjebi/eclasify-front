@@ -1,4 +1,4 @@
-import { Alert, Anchor, Badge, Button, Card, FileButton, Group, Loader, Overlay, PasswordInput, PinInput, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Card, FileButton, Group, Loader, Overlay, PasswordInput, PinInput, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconCheck, IconPhotoUp, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +27,7 @@ export function ProfilePage() {
         )}
         <AvatarCard user={user} />
         <IdentityCard user={user} />
+        <PreacherCard user={user} />
         <SimpleGrid cols={{ base: 1, md: 2 }}>
           <PhoneCard user={user} />
           <PasswordCard user={user} />
@@ -178,6 +179,67 @@ function IdentityCard({ user }: { user: Me }) {
             type="email"
             description="Sert à se connecter au back-office avec un mot de passe."
             {...form.getInputProps('email')}
+          />
+          <Group justify="flex-end">
+            <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
+              Enregistrer
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+    </Card>
+  );
+}
+
+const TITLE_MAX = 80;
+const BIO_MAX = 1000;
+
+/** Présentation publique du prédicateur : titre et bio, affichés sur sa page dans l'app. */
+function PreacherCard({ user }: { user: Me }) {
+  const refreshMe = useRefreshMe();
+  const form = useForm({
+    initialValues: { preacherTitle: user.preacherTitle ?? '', bio: user.bio ?? '' },
+    validate: {
+      preacherTitle: (v) => (v.trim().length <= TITLE_MAX ? null : `${TITLE_MAX} caractères maximum`),
+      bio: (v) => (v.trim().length <= BIO_MAX ? null : `${BIO_MAX} caractères maximum`),
+    },
+  });
+  const save = useMutation({
+    // Un champ vide efface la valeur
+    mutationFn: (v: typeof form.values) =>
+      api.patch<Me>('/auth/me', { preacherTitle: v.preacherTitle.trim(), bio: v.bio.trim() }),
+    onSuccess: async () => {
+      notifySuccess('Présentation enregistrée.');
+      form.resetDirty();
+      await refreshMe();
+    },
+    onError: notifyError,
+  });
+
+  return (
+    <Card withBorder radius="lg">
+      <Title order={4} mb={4}>
+        Présentation de prédicateur
+      </Title>
+      <Text size="sm" c="dimmed" mb="md">
+        Visible par les fidèles sur votre page dans l’app Eclesify, avec votre photo et vos enseignements.
+      </Text>
+      <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
+        <Stack>
+          <TextInput
+            label="Titre"
+            placeholder="Pasteur principal, Évangéliste, Apôtre…"
+            maxLength={TITLE_MAX}
+            {...form.getInputProps('preacherTitle')}
+          />
+          <Textarea
+            label="Bio"
+            placeholder="Quelques mots sur votre ministère et votre appel."
+            minRows={3}
+            autosize
+            maxLength={BIO_MAX}
+            description={`${form.values.bio.length} / ${BIO_MAX} caractères`}
+            {...form.getInputProps('bio')}
           />
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>

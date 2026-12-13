@@ -19,8 +19,13 @@ import {
 import {
   IconClockHour4,
   IconHeadphones,
+  IconHeart,
   IconMicrophone,
   IconPlus,
+  IconProgressCheck,
+  IconShare3,
+  IconTrophy,
+  IconUserCheck,
   IconUsersGroup,
 } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -28,7 +33,7 @@ import dayjs from "dayjs";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { api } from "@/api/client";
-import type { Dashboard } from "@/api/types";
+import type { Dashboard, RankedTeaching } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { ErrorState, LoadingState } from "@/components/LoadingState";
 import { PageHeader } from "@/components/PageHeader";
@@ -49,6 +54,7 @@ export function DashboardPage() {
   const { org } = useOrg();
   const { user } = useAuth();
   const [days, setDays] = useState("30");
+  const [topPeriod, setTopPeriod] = useState<"7" | "30">("7");
   const base = `/o/${org.id}`;
 
   const query = useQuery({
@@ -143,6 +149,68 @@ export function DashboardPage() {
               icon={IconUsersGroup}
             />
           </SimpleGrid>
+
+          {d.engagement && (
+            <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
+              <StatCard
+                label="Auditeurs qualifiés"
+                value={d.engagement.uniqueListeners}
+                caption={`${d.engagement.qualifiedListens} écoute(s) d’au moins 25 % ou 10 min`}
+                icon={IconUserCheck}
+              />
+              <StatCard
+                label="J’aime"
+                value={d.engagement.likes}
+                caption={`Sur les ${d.days} derniers jours`}
+                icon={IconHeart}
+              />
+              <StatCard
+                label="Partages ouverts"
+                value={d.engagement.openedShares}
+                caption={`Sur ${d.engagement.shares} lien(s) partagé(s)`}
+                icon={IconShare3}
+              />
+              <StatCard
+                label="Écoutés jusqu’au bout"
+                value={
+                  d.engagement.completionRate === null
+                    ? "—"
+                    : `${Math.round(d.engagement.completionRate * 100)} %`
+                }
+                caption={`${d.engagement.completedPlays} sur ${d.engagement.startedPlays} écoute(s) suivie(s)`}
+                icon={IconProgressCheck}
+              />
+            </SimpleGrid>
+          )}
+
+          {d.topTeachings7d && (
+            <Card>
+              <Group justify="space-between" align="flex-start" mb="md">
+                <div>
+                  <Title order={4}>Top des enseignements</Title>
+                  <Text size="sm" c="dimmed">
+                    Score = auditeurs qualifiés + 3 × J’aime + 5 × partages
+                    ouverts. L’équipe de l’église n’est pas comptée.
+                  </Text>
+                </div>
+                <SegmentedControl
+                  size="xs"
+                  value={topPeriod}
+                  onChange={(v) => setTopPeriod(v as "7" | "30")}
+                  data={[
+                    { value: "7", label: "7 j" },
+                    { value: "30", label: "30 j" },
+                  ]}
+                />
+              </Group>
+              <TopList
+                base={base}
+                items={
+                  topPeriod === "7" ? d.topTeachings7d : d.topTeachings30d
+                }
+              />
+            </Card>
+          )}
 
           <Grid gap="md">
             <Grid.Col span={{ base: 12, lg: 8 }}>
@@ -366,6 +434,53 @@ export function DashboardPage() {
         </Stack>
       )}
     </>
+  );
+}
+
+function TopList({ base, items }: { base: string; items: RankedTeaching[] }) {
+  if (items.length === 0) {
+    return (
+      <EmptyHint
+        icon={IconTrophy}
+        text="Pas encore d’auditeurs qualifiés, de J’aime ni de partages sur la période."
+      />
+    );
+  }
+  return (
+    <Stack gap={0}>
+      {items.map((it, i) => (
+        <Group
+          key={it.id}
+          justify="space-between"
+          py={10}
+          wrap="nowrap"
+          style={{ borderTop: i ? "1px solid var(--app-border)" : undefined }}
+        >
+          <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+            <Text fw={700} c="dimmed" w={22} ta="right">
+              {i + 1}
+            </Text>
+            <Anchor
+              component={Link}
+              to={`${base}/teachings/${it.id}`}
+              c="dark"
+              fw={500}
+              size="sm"
+              truncate
+            >
+              {it.title}
+            </Anchor>
+          </Group>
+          <Text size="sm" c="dimmed" style={{ whiteSpace: "nowrap" }}>
+            {it.listeners} auditeur(s) · {it.likes} J’aime · {it.openedShares}{" "}
+            partage(s) ·{" "}
+            <Text span fw={600} c="dark" size="sm">
+              {it.score} pts
+            </Text>
+          </Text>
+        </Group>
+      ))}
+    </Stack>
   );
 }
 

@@ -1,4 +1,4 @@
-import { IconBuildingChurch, IconShieldCheck, IconWorld } from '@tabler/icons-react';
+import { IconBuildingChurch, IconShieldCheck, IconTags, IconWorld } from '@tabler/icons-react';
 import { Outlet } from 'react-router';
 import { AppFrame, type NavSection, WorkspaceBlock } from './AppFrame';
 
@@ -8,6 +8,7 @@ const sections: NavSection[] = [
     links: [
       { to: '/admin/organizations', label: 'Ministères', icon: IconBuildingChurch },
       { to: '/admin/countries', label: 'Pays', icon: IconWorld },
+      { to: '/admin/themes', label: 'Thèmes', icon: IconTags },
     ],
   },
 ];
