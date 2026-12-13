@@ -1,0 +1,39 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.logo {
+  display: block;
+  height: auto;
+  flex-shrink: 0;
+}
+
+/* Variante selon le thème Mantine (attribut posé sur <html> avant le rendu : pas de flash) */
+.dark {
+  display: none;
+}
+:global([data-mantine-color-scheme='dark']) .light {
+  display: none;
+}
+:global([data-mantine-color-scheme='dark']) .dark {
+  display: block;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #8a5d00;
+  background-color: rgba(181, 125, 16, 0.12);
+}
+:global([data-mantine-color-scheme='dark']) .badge {
+  color: #f2b544;
+  background-color: rgba(242, 181, 68, 0.16);
+}

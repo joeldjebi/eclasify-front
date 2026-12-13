@@ -3,6 +3,7 @@ import { Navigate } from "react-router";
 import { appArea } from "@/area";
 import { useMyOrganizations } from "@/api/hooks";
 import { useAuth } from "@/auth/AuthContext";
+import { BrandLogo } from "@/components/BrandLogo";
 import { ErrorState, LoadingState } from "@/components/LoadingState";
 
 /** Après connexion : console Super Admin, inscription du ministère, ou première organisation. */
@@ -15,7 +16,8 @@ export function HomeRedirect() {
     return (
       <Center mih="100vh">
         <Stack align="center" gap="sm" maw={420} ta="center">
-          <Title order={3}>Accès réservé</Title>
+          <BrandLogo width={144} badge="Super Admin" />
+          <Title mt="md" order={3}>Accès réservé</Title>
           <Text c="dimmed">
             Cet espace est réservé à l’équipe Eclesify. Les églises se
             connectent sur le back-office.

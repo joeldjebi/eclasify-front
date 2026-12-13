@@ -4,7 +4,6 @@ import {
   IconLayoutDashboard,
   IconMessageReport,
   IconMicrophone,
-  IconShieldCheck,
   IconStar,
   IconTags,
   IconUsers,
@@ -12,7 +11,7 @@ import {
 } from '@tabler/icons-react';
 import { Outlet } from 'react-router';
 import { usePendingCounts } from '@/api/admin';
-import { AppFrame, type NavSection, WorkspaceBlock } from './AppFrame';
+import { AppFrame, type NavSection } from './AppFrame';
 
 export function AdminLayout() {
   const pending = usePendingCounts();
@@ -47,9 +46,9 @@ export function AdminLayout() {
 
   return (
     <AppFrame
-      workspace={<WorkspaceBlock icon={<IconShieldCheck size={20} stroke={1.6} />} title="Eclesify" subtitle="Super Admin · Console" />}
+      brandBadge="Super Admin"
       sections={sections}
-      rootLabel="Eclesify"
+      rootLabel="Console Super Admin"
       roleLabel="Super admin"
       profilePath="/admin/profile"
     >

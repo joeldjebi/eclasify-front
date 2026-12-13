@@ -1,6 +1,6 @@
-import { Box, Center, Group, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
-import { IconBuildingChurch } from '@tabler/icons-react';
+import { Box, Center, Paper, Stack, Text, Title } from '@mantine/core';
 import { Outlet } from 'react-router';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export function AuthLayout() {
   return (
@@ -8,12 +8,9 @@ export function AuthLayout() {
       <Center mih="100vh" p="md">
         <Stack w="100%" maw={420} gap="xl">
           <Stack gap={10} align="center">
-            <Group gap="sm">
-              <ThemeIcon size={44} radius={12} color="dark" variant="filled">
-                <IconBuildingChurch size={24} stroke={1.6} />
-              </ThemeIcon>
-              <Title order={2}>Eclesify</Title>
-            </Group>
+            <Title order={1} style={{ lineHeight: 0 }}>
+              <BrandLogo width={176} />
+            </Title>
             <Text c="dimmed" size="sm">
               L'espace de travail de votre ministère
             </Text>

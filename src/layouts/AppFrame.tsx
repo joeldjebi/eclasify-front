@@ -4,6 +4,7 @@ import { IconChevronRight, IconLogout, type Icon } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
+import { BrandLogo } from '@/components/BrandLogo';
 import { UserAvatar } from '@/components/UserAvatar';
 import { fullName } from '@/utils/format';
 import classes from './AppFrame.module.css';
@@ -23,9 +24,10 @@ export interface NavSection {
 
 /**
  * Cadre commun du back-office et de la console :
- * barre latérale grise (espace de travail, sections, utilisateur) et barre du haut (fil d'Ariane).
+ * barre latérale grise (logo Eclesify, espace de travail, sections, utilisateur) et barre du haut (fil d'Ariane).
  */
 export function AppFrame({
+  brandBadge,
   workspace,
   sections,
   rootLabel,
@@ -33,7 +35,9 @@ export function AppFrame({
   profilePath,
   children,
 }: {
-  workspace: ReactNode;
+  /** Libellé affiché à côté du logo Eclesify (ex. « Super Admin ») */
+  brandBadge?: string;
+  workspace?: ReactNode;
   sections: NavSection[];
   rootLabel: ReactNode;
   roleLabel: string;
@@ -76,10 +80,11 @@ export function AppFrame({
 
       <AppShell.Navbar className={classes.navbar}>
         <Box p="sm" pb={0}>
-          <Group justify="space-between" wrap="nowrap">
-            {workspace}
+          <Group justify="space-between" wrap="nowrap" h={44} px={8}>
+            <BrandLogo width={112} badge={brandBadge} />
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
           </Group>
+          {workspace && <Box mt={6}>{workspace}</Box>}
         </Box>
         <AppShell.Section grow component={ScrollArea} px="sm" pb="md">
           {sections.map((section) => (
