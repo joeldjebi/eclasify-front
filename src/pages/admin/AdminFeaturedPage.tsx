@@ -280,7 +280,7 @@ export function AdminFeaturedPage() {
 
       <Card withBorder radius="lg" mb="xl">
         <Group gap="xs" mb={4}>
-          <IconStar size={20} color="var(--mantine-color-yellow-6)" />
+          <IconStar size={20} color="var(--app-accent)" />
           <Title order={4}>À la une</Title>
         </Group>
         <Text size="sm" c="dimmed" mb="sm">

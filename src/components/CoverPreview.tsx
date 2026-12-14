@@ -1,6 +1,6 @@
 import { Box, Group, Stack, Text } from '@mantine/core';
 import type { CoverSource } from '@/api/types';
-import { coverColor, coverSourceLabels } from '@/utils/covers';
+import { coverBackground, coverSourceLabels } from '@/utils/covers';
 
 /**
  * Une vignette telle que l'app la montre : l'image recadrée au centre, ou, sans image
@@ -21,12 +21,12 @@ function Tile({
   seed: string;
   title: string;
 }) {
-  const background = coverColor(seed);
+  const background = coverBackground(seed);
   return (
     <Box
       w={width}
       h={height}
-      style={{ borderRadius: 8, overflow: 'hidden', position: 'relative', backgroundColor: background, flexShrink: 0 }}
+      style={{ borderRadius: 8, overflow: 'hidden', position: 'relative', background, flexShrink: 0 }}
     >
       {url ? (
         <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />

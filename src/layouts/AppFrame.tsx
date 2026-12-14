@@ -92,7 +92,7 @@ export function AppFrame({
               <div className={classes.sectionLabel}>{section.label}</div>
               {section.links.map((l) => (
                 <Link key={l.to} to={l.to} className={classes.navItem} data-active={isActive(l) || undefined} onClick={close}>
-                  <l.icon size={20} stroke={1.6} className={classes.navIcon} />
+                  <l.icon size={22} stroke={1.7} className={classes.navIcon} />
                   {l.label}
                   {l.count ? <span className={classes.navCount}>{l.count}</span> : null}
                 </Link>

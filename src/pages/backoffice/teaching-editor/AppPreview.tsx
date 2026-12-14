@@ -1,6 +1,6 @@
 import { Badge, Box, Group, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconHeart, IconPlayerPlayFilled, IconShare3 } from '@tabler/icons-react';
-import { coverColor } from '@/utils/covers';
+import { coverBackground } from '@/utils/covers';
 import { formatDuration } from '@/utils/format';
 import classes from './editor.module.css';
 
@@ -40,7 +40,7 @@ export function AppPreview({
           aspectRatio: kind === 'VIDEO' ? '16 / 9' : '1',
           borderRadius: 16,
           overflow: 'hidden',
-          background: coverColor(seed),
+          background: coverBackground(seed),
           position: 'relative',
         }}
       >

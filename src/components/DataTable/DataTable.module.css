@@ -8,8 +8,8 @@
 }
 
 .bulkBar {
-  background: var(--mantine-color-blue-0);
-  border-bottom: 1px solid var(--mantine-color-blue-1);
+  background: var(--app-accent-soft);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .footer {
@@ -17,7 +17,7 @@
 }
 
 .table thead {
-  background: #fff;
+  background: var(--app-bg);
 }
 
 .clickableRow {
@@ -26,12 +26,13 @@
 
 .clickableRow:focus-visible,
 .clickableCard:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-6);
+  outline: 2px solid var(--app-accent);
   outline-offset: -2px;
 }
 
-.table tr[data-selected] {
-  background-color: var(--mantine-color-blue-0);
+.table tr[data-selected],
+.table tr[data-selected]:hover {
+  background-color: var(--app-accent-soft);
 }
 
 .clickableCard {
@@ -54,11 +55,11 @@
 }
 
 .sortButton[data-active] {
-  color: var(--mantine-color-dark-7);
+  color: var(--app-text);
 }
 
 .sortButton:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-6);
+  outline: 2px solid var(--app-accent);
   border-radius: 4px;
 }
 

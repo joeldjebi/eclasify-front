@@ -87,9 +87,9 @@ function TeachingDetail({ id }: { id: string }) {
       </div>
       <Group gap="xs">
         {t.hiddenByAdmin ? <StatusBadge value={{ label: 'Masqué par Eclesify', color: 'orange' }} /> : <StatusBadge value={teachingDisplayStatus(t)} />}
-        {t.isHero && <StatusBadge value={{ label: 'À la une', color: 'yellow' }} />}
+        {t.isHero && <StatusBadge value={{ label: 'À la une', color: 'blue' }} />}
         {t.collections.map((c) => (
-          <Badge key={c.id} variant="light" color="violet">
+          <Badge key={c.id} variant="light" color="gray">
             {c.title}
           </Badge>
         ))}

@@ -1,5 +1,6 @@
+/* Cadre « Blanc épuré » : barre latérale blanche, élément actif sur surface grise, icônes monochromes. */
 .navbar {
-  background-color: var(--app-sidebar-bg);
+  background-color: var(--app-bg);
   border-right: 1px solid var(--app-border);
 }
 
@@ -11,17 +12,18 @@
   padding: 8px;
   border-radius: 12px;
   text-align: left;
+  color: var(--app-text);
 }
 .workspace[data-clickable]:hover {
-  background-color: var(--app-hover);
+  background-color: var(--app-surface);
 }
 
 .logo {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background-color: #1d1d1f;
-  color: #fff;
+  background-color: var(--app-text);
+  color: var(--app-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30,42 +32,52 @@
 
 .sectionLabel {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--app-text-secondary);
-  padding: 0 10px;
-  margin: 18px 0 6px;
+  padding: 0 12px;
+  margin: 20px 0 6px;
 }
 
 .navItem {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 38px;
-  padding: 0 10px;
+  gap: 14px;
+  height: 40px;
+  padding: 0 12px;
   border-radius: 10px;
-  color: #1d1d1f;
-  font-size: 15px;
+  color: var(--app-text);
+  font-size: 14px;
+  font-weight: 450;
   text-decoration: none;
+  transition: background-color 120ms;
 }
 .navItem:hover {
-  background-color: var(--app-hover);
+  background-color: var(--app-surface);
 }
 .navItem[data-active] {
-  background-color: var(--app-active);
-  font-weight: 500;
+  background-color: var(--app-surface);
+  font-weight: 650;
+}
+.navItem:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
 }
 .navIcon {
-  color: var(--mantine-color-blue-6);
+  color: currentColor;
   flex-shrink: 0;
 }
 .navCount {
   margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background-color: var(--mantine-color-blue-6);
+  min-width: 20px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--app-on-accent);
+  background-color: var(--app-accent);
   border-radius: 999px;
-  padding: 1px 7px;
+  padding: 2px 6px;
 }
 
 .footer {
@@ -74,9 +86,9 @@
 }
 
 .header {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: var(--app-header-bg);
   backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .main {

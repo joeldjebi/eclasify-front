@@ -164,8 +164,8 @@ export function AdminDashboardPage() {
             data={chartData}
             dataKey="day"
             series={[
-              { name: 'Nouveaux comptes', color: 'teal.6' },
-              { name: 'Nouveaux enseignements', color: 'violet.5' },
+              { name: 'Nouveaux comptes', color: 'blue.6' },
+              { name: 'Nouveaux enseignements', color: 'teal.5' },
             ]}
             gridAxis="y"
             tickLine="none"

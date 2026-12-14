@@ -251,8 +251,7 @@ export function DashboardPage() {
                   curveType="monotone"
                   withDots={false}
                   gridAxis="x"
-                strokeDasharray="0"
-                gridColor="#ececf0"
+                  strokeDasharray="0"
                   strokeWidth={2.5}
                   fillOpacity={0.15}
                   tickLine="none"
@@ -294,7 +293,7 @@ export function DashboardPage() {
                         color={r.color}
                         size={6}
                         radius="xl"
-                        bg="#ebebf0"
+                        bg="var(--app-surface-2)"
                       />
                     </div>
                   ))}

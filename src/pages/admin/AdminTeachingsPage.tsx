@@ -76,7 +76,7 @@ export function AdminTeachingsPage() {
               </Text>
               {t.isHero && (
                 <Tooltip label="À la une">
-                  <IconStar size={15} color="var(--mantine-color-yellow-6)" />
+                  <IconStar size={15} color="var(--app-accent)" />
                 </Tooltip>
               )}
               {t.hiddenByAdmin && (

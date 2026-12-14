@@ -1,12 +1,28 @@
 import type { CoverSource } from '@/api/types';
 
-/** Teintes des couvertures générées par l'app mobile (même choix par identifiant). */
-const COVER_COLORS = ['#8A5A12', '#1F4E5F', '#6B2737', '#2E2A6B', '#4A5A2A', '#5A2A4A', '#4A3713'];
+/**
+ * Couvertures générées par l'app mobile (direction « Blanc épuré ») : même choix par identifiant
+ * que lib/ui/tokens.dart (AppColors.covers / coverEnds) — teintes franches et froides, en léger
+ * dégradé diagonal (haut gauche → bas droite), titre blanc lisible. Garder les deux listes identiques.
+ */
+const COVER_COLORS = ['#2563EB', '#0E9384', '#7A5AF8', '#444CE7', '#0086C9', '#475467', '#079455', '#DD2590'];
+const COVER_ENDS = ['#1E3A8A', '#125D56', '#4A1FB8', '#2D3282', '#065986', '#1D2939', '#074D31', '#9E165F'];
 
-export function coverColor(seed: string): string {
+function coverIndex(seed: string): number {
   let sum = 0;
   for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i);
-  return COVER_COLORS[sum % COVER_COLORS.length];
+  return sum % COVER_COLORS.length;
+}
+
+/** Couleur principale (haut du dégradé) d'une couverture générée. */
+export function coverColor(seed: string): string {
+  return COVER_COLORS[coverIndex(seed)];
+}
+
+/** Fond CSS d'une couverture générée : dégradé diagonal discret, comme dans l'app. */
+export function coverBackground(seed: string): string {
+  const i = coverIndex(seed);
+  return `linear-gradient(135deg, ${COVER_COLORS[i]}, ${COVER_ENDS[i]})`;
 }
 
 /** Libellé de l'image utilisée par l'app, selon son origine. */

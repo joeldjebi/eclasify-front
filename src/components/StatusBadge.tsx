@@ -1,17 +1,20 @@
-const palette: Record<string, { bg: string; fg: string }> = {
-  green: { bg: '#e3f5e8', fg: '#1d7a3a' },
-  yellow: { bg: '#fff1dc', fg: '#a95a00' },
-  orange: { bg: '#fff1dc', fg: '#a95a00' },
-  red: { bg: '#fde8e8', fg: '#c62828' },
-  blue: { bg: '#e6f1fd', fg: '#0062c4' },
-  violet: { bg: '#efeafd', fg: '#5b3cc4' },
-  gray: { bg: '#efeff4', fg: '#6e6e73' },
-  dark: { bg: '#efeff4', fg: '#3a3a3c' },
+/** Couleur sémantique Mantine → jeton de pastille (voir styles.css, clair et sombre). */
+const tone: Record<string, string> = {
+  green: 'green',
+  teal: 'teal',
+  yellow: 'amber',
+  orange: 'amber',
+  red: 'red',
+  blue: 'blue',
+  violet: 'blue',
+  gray: 'gray',
+  dark: 'dark',
 };
 
-/** Pastille de statut douce, à la manière d'Apple. */
+/** Pastille de statut douce (ton sémantique : succès, attente, info, neutre). */
 export function StatusBadge({ value, dot = false }: { value: { label: string; color: string }; dot?: boolean }) {
-  const c = palette[value.color] ?? palette.gray;
+  const t = tone[value.color] ?? 'gray';
+  const c = { bg: `var(--status-${t}-bg)`, fg: `var(--status-${t}-fg)` };
   return (
     <span
       style={{

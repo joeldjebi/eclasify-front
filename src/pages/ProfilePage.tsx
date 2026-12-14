@@ -43,7 +43,7 @@ export function ProfilePage() {
       <PageHeader title="Mon profil" description="Ces informations sont visibles par les équipes de vos églises." />
       <Stack maw={760}>
         {!user.firstName && (
-          <Alert color="violet" title="Complétez votre profil">
+          <Alert color="blue" variant="light" title="Complétez votre profil">
             Indiquez votre nom : il s’affiche sur vos enseignements et dans les équipes.
           </Alert>
         )}

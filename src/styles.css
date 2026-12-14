@@ -1,18 +1,85 @@
-/* Design inspiré des interfaces Apple : surfaces grises douces, cartes blanches arrondies. */
-:root {
+/*
+ * Direction « A — Blanc épuré » : blanc pur, gris froids, un bleu franc pour les actions.
+ * Toutes les couleurs de l'interface passent par ces jetons (mode clair par défaut, mode sombre prêt).
+ */
+:root,
+:root[data-mantine-color-scheme='light'] {
   --app-bg: #ffffff;
-  --app-sidebar-bg: #f5f5f7;
-  --app-surface-muted: #f5f5f7;
-  --app-hover: #ebebf0;
-  --app-active: #e3e3e8;
-  --app-border: #e5e5ea;
-  --app-text-secondary: #6e6e73;
+  --app-surface: #f2f4f7;
+  --app-surface-2: #e4e7ec;
+  --app-border: #e4e7ec;
+  --app-text: #0e1116;
+  --app-text-secondary: #596170;
+  --app-accent: #2563eb;
+  --app-on-accent: #ffffff;
+  --app-accent-text: #1d4ed8;
+  --app-accent-soft: #eef3ff;
+  --app-track: #d0d5dd;
+  --app-chip-on: #0e1116;
+  --app-chip-on-text: #ffffff;
+  --app-header-bg: rgba(255, 255, 255, 0.88);
+  --app-shadow: 0 -4px 24px rgba(16, 24, 40, 0.06);
+
+  /* Alias historiques utilisés par les composants */
+  --app-sidebar-bg: var(--app-bg);
+  --app-surface-muted: var(--app-surface);
+  --app-hover: var(--app-surface);
+  --app-active: var(--app-surface);
+
+  /* Pastilles de statut (fond doux / texte) */
+  --status-green-bg: #e7f6ec;
+  --status-green-fg: #17663a;
+  --status-amber-bg: #fdf1dc;
+  --status-amber-fg: #8f4f00;
+  --status-red-bg: #fdecec;
+  --status-red-fg: #b42318;
+  --status-blue-bg: #eef3ff;
+  --status-blue-fg: #1d4ed8;
+  --status-teal-bg: #e3f6f4;
+  --status-teal-fg: #0f6b63;
+  --status-gray-bg: #f2f4f7;
+  --status-gray-fg: #596170;
+  --status-dark-bg: #e4e7ec;
+  --status-dark-fg: #0e1116;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --app-bg: #0f1115;
+  --app-surface: #1b1f26;
+  --app-surface-2: #272c35;
+  --app-border: #2a2f38;
+  --app-text: #f3f5f8;
+  --app-text-secondary: #a6adba;
+  --app-accent: #8ab4ff;
+  --app-on-accent: #0f1115;
+  --app-accent-text: #8ab4ff;
+  --app-accent-soft: #1b2540;
+  --app-track: #3a404b;
+  --app-chip-on: #f3f5f8;
+  --app-chip-on-text: #0f1115;
+  --app-header-bg: rgba(15, 17, 21, 0.88);
+  --app-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
+
+  --status-green-bg: #12291c;
+  --status-green-fg: #7ad69b;
+  --status-amber-bg: #2e2312;
+  --status-amber-fg: #f5c46b;
+  --status-red-bg: #2f1717;
+  --status-red-fg: #f19a92;
+  --status-blue-bg: #1b2540;
+  --status-blue-fg: #8ab4ff;
+  --status-teal-bg: #112a28;
+  --status-teal-fg: #6fd3c8;
+  --status-gray-bg: #1b1f26;
+  --status-gray-fg: #a6adba;
+  --status-dark-bg: #272c35;
+  --status-dark-fg: #f3f5f8;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: #1d1d1f;
+  color: var(--app-text);
   background: var(--app-bg);
 }
 
@@ -22,24 +89,25 @@ h2 {
 }
 
 /* Cartes : bordure fine et discrète */
-.mantine-Card-root[data-with-border] {
+.mantine-Card-root[data-with-border],
+.mantine-Paper-root[data-with-border] {
   border-color: var(--app-border);
 }
 
-/* Champs « filled » : gris Apple */
+/* Champs « filled » : surface grise froide, blanc + liseré bleu au focus */
 .mantine-Input-input[data-variant='filled'] {
-  background-color: #f2f2f7;
+  background-color: var(--app-surface);
   border-color: transparent;
 }
 .mantine-Input-input[data-variant='filled']:focus,
 .mantine-Input-input[data-variant='filled']:focus-within {
-  background-color: #ffffff;
-  border-color: var(--mantine-color-blue-6);
+  background-color: var(--app-bg);
+  border-color: var(--app-accent);
 }
 
 /* Contrôle segmenté : pilule grise */
 .mantine-SegmentedControl-root {
-  background-color: #ebebf0;
+  background-color: var(--app-surface);
 }
 
 /* Tableaux : en-têtes discrets, séparateurs fins */
@@ -52,11 +120,22 @@ h2 {
   border-color: var(--app-border);
 }
 .mantine-Table-tbody .mantine-Table-tr:hover {
-  background-color: #fafafc;
+  background-color: var(--app-surface);
+}
+
+/* Graphiques : grilles et axes en gris froid */
+.mantine-AreaChart-root,
+.mantine-LineChart-root,
+.mantine-BarChart-root {
+  --chart-grid-color: var(--app-border);
+  --chart-text-color: var(--app-text-secondary);
 }
 
 /* Indications des champs de formulaire : ton ambre bienveillant, jamais de rouge
    (règle d'Eclesify : pas de message qui inquiète). */
-html:root[data-mantine-color-scheme] {
+html:root[data-mantine-color-scheme='light'] {
   --mantine-color-error: #a15c00;
+}
+html:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-error: #f5c46b;
 }
