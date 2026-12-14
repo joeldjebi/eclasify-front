@@ -44,3 +44,18 @@ export function formatShortDate(iso: string | null | undefined): string {
   if (d.isSame(dayjs().subtract(1, 'day'), 'day')) return `hier à ${d.format('HH:mm')}`;
   return d.format('D MMM YYYY');
 }
+
+/**
+ * Montant dans la devise du pays : 12500 + FCFA → « 12 500 FCFA » ;
+ * les décimales suivent la devise (0 pour le franc CFA).
+ */
+export function formatMoney(
+  amount: number | null | undefined,
+  currency: { currencySymbol: string; currencyDecimals?: number } | string,
+): string {
+  if (amount === null || amount === undefined) return '—';
+  const symbol = typeof currency === 'string' ? currency : currency.currencySymbol;
+  const decimals = typeof currency === 'string' ? 0 : (currency.currencyDecimals ?? 0);
+  const n = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(amount);
+  return `${n} ${symbol}`;
+}

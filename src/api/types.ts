@@ -251,8 +251,12 @@ export interface AdminOrganization {
 }
 
 export interface AdminOrganizationDetail extends AdminOrganization {
+  updatedAt: string;
+  financialMode: FinancialMode;
+  parentSharePercent: string | null;
+  requireContentApproval: boolean;
   createdBy: PersonSummary | null;
-  branches: { id: string; name: string; city: string | null; parentId: string | null; isActive: boolean }[];
+  branches: { id: string; name: string; city: string | null; address?: string | null; parentId: string | null; isActive: boolean }[];
   admins: PersonSummary[];
   documents: unknown[];
 }

@@ -270,3 +270,190 @@ export const useOrganizationDocuments = (orgId: string) =>
     queryKey: organizationDocumentsKey(orgId),
     queryFn: () => api.get<OrganizationDocuments>(`/admin/organizations/${orgId}/documents`),
   });
+
+// ── Fiche d'un ministère ──────────────────────
+
+export interface OrgCurrency {
+  currencyCode: string;
+  currencySymbol: string;
+  currencyDecimals: number;
+}
+
+/** GET /admin/organizations/:id/overview — engagement hors équipe de l'église. */
+export interface AdminOrgOverview {
+  days: number;
+  generatedAt: string;
+  currency: OrgCurrency;
+  teachings: {
+    total: number;
+    published: number;
+    scheduled: number;
+    pendingApproval: number;
+    drafts: number;
+    archived: number;
+    hidden: number;
+    audio: number;
+    video: number;
+    publishedRecent: number;
+    publishedSeconds: number;
+    lastPublishedAt: string | null;
+  };
+  engagement: {
+    listens: number;
+    listensRecent: number;
+    listeners: number;
+    likes: number;
+    likesRecent: number;
+    shares: number;
+    sharesRecent: number;
+    downloads: number;
+    downloadsRecent: number;
+    comments: number;
+    commentsRecent: number;
+    reportedComments: number;
+    hiddenComments: number;
+    pendingReports: number;
+  };
+  structure: {
+    branches: number;
+    activeBranches: number;
+    series: number;
+    members: number;
+    admins: number;
+    preachers: number;
+    followers: number;
+    followersRecent: number;
+    organizationFollowers: number;
+    branchFollows: number;
+  };
+  seeds: {
+    count: number;
+    amount: number;
+    countRecent: number;
+    amountRecent: number;
+    lastAt: string | null;
+    byCurrency: { currencyCode: string; count: number; amount: number }[];
+  };
+  series: { day: string; listens: number; likes: number; followers: number; comments: number }[];
+  topTeachings: { id: string; title: string; hiddenByAdmin: boolean; listens: number }[];
+  recentTeachings: {
+    id: string;
+    title: string;
+    status: TeachingStatus;
+    publishedAt: string | null;
+    createdAt: string;
+    hiddenByAdmin: boolean;
+    preacher: { id: string; name: string };
+    branch: { id: string; name: string };
+  }[];
+}
+
+export type OrgRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER';
+
+export interface AdminOrgBranch {
+  id: string;
+  name: string;
+  city: string | null;
+  address: string | null;
+  parentId: string | null;
+  parentName: string | null;
+  isMain: boolean;
+  isActive: boolean;
+  createdAt: string;
+  teachings: number;
+  published: number;
+  series: number;
+  members: number;
+  followers: number;
+  listens: number;
+  seedsCount: number;
+  seedsAmount: number;
+  managers: { id: string; name: string; role: OrgRole }[];
+}
+
+export interface AdminOrgMember {
+  id: string;
+  name: string;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+  preacherTitle: string | null;
+  createdAt: string;
+  since: string | null;
+  roles: { id: string; role: OrgRole; createdAt: string; branch: { id: string; name: string; isMain: boolean } }[];
+}
+
+export interface AdminOrgPreacher {
+  id: string;
+  name: string;
+  firstName: string | null;
+  lastName: string | null;
+  title: string | null;
+  phone: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+  branches: { id: string; name: string }[];
+  teachings: number;
+  published: number;
+  lastPublishedAt: string | null;
+  listens: number;
+  followers: number;
+}
+
+export interface AdminOrgSeries {
+  id: string;
+  type: 'SERIES' | 'PODCAST';
+  title: string;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  branch: { id: string; name: string; isMain: boolean };
+  coverUrl: string | null;
+  episodes: number;
+  published: number;
+  lastPublishedAt: string | null;
+  listens: number;
+}
+
+export type PaymentStatus = 'INITIATED' | 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
+
+export interface AdminOrgPayment {
+  id: string;
+  reference: string;
+  type: string;
+  status: PaymentStatus;
+  amount: number;
+  currencyCode: string;
+  message: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  payerPhone: string | null;
+  payer: { id: string; name: string } | null;
+  teaching: { id: string; title: string } | null;
+  branch: { id: string; name: string };
+  paymentMethod: { name: string; type: 'MOBILE_MONEY' | 'CARD' } | null;
+}
+
+export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
+  currency: OrgCurrency;
+  type: string;
+  summary: {
+    byStatus: { status: PaymentStatus; count: number; amount: number }[];
+    wallets: { branchId: string; branchName: string; currencyCode: string; balance: number; available: number }[];
+    withdrawals: {
+      byStatus: { status: string; count: number; amount: number }[];
+      pendingCount: number;
+      pendingAmount: number;
+      paidAmount: number;
+    };
+  };
+}
+
+/** Prédication dans la liste de la console, avec partages et téléchargements. */
+export type AdminTeachingRow = AdminTeaching & {
+  counts: AdminTeaching['counts'] & { shares?: number; downloads?: number };
+};

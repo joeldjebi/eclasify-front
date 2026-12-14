@@ -193,3 +193,12 @@ export function auditTargetLink(e: AdminAuditEntry): string | null {
       return e.organization ? `/admin/organizations/${e.organization.id}` : null;
   }
 }
+
+/** Rôles dans l'équipe d'un ministère (fiche Super Admin). */
+export const orgRoleLabels: Record<import('@/api/admin').OrgRole, { label: string; color: string }> = {
+  ORG_ADMIN: { label: 'Administrateur du ministère', color: 'blue' },
+  BRANCH_ADMIN: { label: 'Responsable de branche', color: 'teal' },
+  PREACHER: { label: 'Prédicateur', color: 'violet' },
+  TREASURER: { label: 'Trésorier', color: 'yellow' },
+};
+

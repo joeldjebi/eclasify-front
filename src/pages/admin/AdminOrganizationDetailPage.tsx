@@ -1,167 +1,412 @@
-import { Alert, Anchor, Button, Card, Group, List, Modal, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
-import { IconArrowLeft, IconCheck, IconPlayerPause, IconX } from '@tabler/icons-react';
+import { Alert, Anchor, Badge, Button, Card, Group, Menu, Modal, ScrollArea, SimpleGrid, Skeleton, Stack, Tabs, Text, Textarea, Title } from '@mantine/core';
+import {
+  IconArrowLeft,
+  IconBuildingChurch,
+  IconCalendar,
+  IconCheck,
+  IconChevronDown,
+  IconDownload,
+  IconFileCertificate,
+  IconFlag,
+  IconHeadphones,
+  IconHeart,
+  IconHistory,
+  IconInfoCircle,
+  IconMapPin,
+  IconMessageCircle,
+  IconMicrophone,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlaylist,
+  IconReload,
+  IconSeeding,
+  IconShare,
+  IconShieldCheck,
+  IconUsers,
+  IconUsersGroup,
+  IconWorld,
+  IconX,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { type ReactNode, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import type { AdminOrgOverview } from '@/api/admin';
+import { useOrganizationDocuments } from '@/api/admin';
 import { api } from '@/api/client';
 import type { AdminOrganizationDetail, VerificationStatus } from '@/api/types';
-import { ErrorState, LoadingState } from '@/components/LoadingState';
+import { ErrorState } from '@/components/LoadingState';
 import { OrgLogo } from '@/components/OrgLogo';
-import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
-import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acronym';
-import { formatDate, formatDateTime, fullName } from '@/utils/format';
+import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/utils/format';
 import { verificationLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
-import { useOrganizationDocuments } from '@/api/admin';
-import { DocumentsChecklist, OrganizationDocumentsReview } from './OrganizationDocumentsReview';
+import { BranchesTab } from './organization/BranchesTab';
+import { SeriesTab, TeachingsTab } from './organization/ContentTabs';
+import { FinancesTab, JournalTab, ModerationTab, VerificationTab } from './organization/OtherTabs';
+import { OverviewTab } from './organization/OverviewTab';
+import { PreachersTab, TeamTab } from './organization/PeopleTabs';
+import { KpiTile, KpiTileSkeleton, type OpenTab, type OrgTab } from './organization/shared';
 
+const TABS: OrgTab[] = ['overview', 'branches', 'team', 'preachers', 'teachings', 'series', 'finances', 'moderation', 'verification', 'journal'];
+
+/** « +12 sur 30 jours » ou « rien sur 30 jours ». */
+const recent = (n: number) => (n > 0 ? `+${formatNumber(n)} sur 30 jours` : 'rien de nouveau sur 30 jours');
+
+/**
+ * Fiche d'un ministère (Super Admin) : en-tête et décisions, indicateurs clés, puis onglets
+ * (vue d'ensemble, branches, équipe, pasteurs, prédications, séries, semences, modération,
+ * vérification, journal). L'onglet et les filtres des tableaux sont gardés dans l'URL.
+ */
 export function AdminOrganizationDetailPage() {
   const { id = '' } = useParams();
-  const queryClient = useQueryClient();
-  const [decision, setDecision] = useState<'REJECTED' | 'SUSPENDED' | null>(null);
-  const [note, setNote] = useState('');
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get('tab') as OrgTab | null;
+  const tab: OrgTab = tabParam && TABS.includes(tabParam) ? tabParam : 'overview';
 
   const query = useQuery({
     queryKey: ['admin', 'organizations', id],
     queryFn: () => api.get<AdminOrganizationDetail>(`/admin/organizations/${id}`),
   });
-  const docs = useOrganizationDocuments(id);
+  const overview = useQuery({
+    queryKey: ['admin', 'organizations', id, 'overview'],
+    queryFn: () => api.get<AdminOrgOverview>(`/admin/organizations/${id}/overview`),
+    enabled: Boolean(query.data),
+  });
+
+  /** Change d'onglet ; les filtres des autres tableaux sont oubliés. */
+  const openTab: OpenTab = (next, extra = {}) => {
+    setParams(new URLSearchParams({ ...(next === 'overview' ? {} : { tab: next }), ...extra }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (query.isLoading) return <PageSkeleton />;
+  if (query.error || !query.data) {
+    return (
+      <>
+        <BackLink />
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </>
+    );
+  }
+  const org = query.data;
+  const o = overview.data;
+  const reports = o?.engagement.reportedComments ?? 0;
+
+  const tabLabel = (label: string, _icon: ReactNode, count?: number, alert = false) => (
+    <Group gap={6} wrap="nowrap">
+      {label}
+      {count !== undefined && count > 0 && (
+        <Badge size="xs" variant={alert ? 'filled' : 'light'} color={alert ? 'orange' : 'gray'} radius="xl">
+          {formatNumber(count)}
+        </Badge>
+      )}
+    </Group>
+  );
+
+  return (
+    <>
+      <BackLink />
+      <OrgHeader org={org} openTab={openTab} />
+
+      {overview.error ? (
+        <Card mb="lg">
+          <Text size="sm" c="dimmed">
+            Les indicateurs n’ont pas pu s’afficher pour le moment.{' '}
+            <Anchor component="button" type="button" size="sm" onClick={() => void overview.refetch()}>
+              Réessayer
+            </Anchor>
+          </Text>
+        </Card>
+      ) : (
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md" mb="xl">
+          {!o ? (
+            Array.from({ length: 10 }, (_, i) => <KpiTileSkeleton key={i} />)
+          ) : (
+            <>
+              <KpiTile
+                label="Prédications publiées"
+                icon={IconMicrophone}
+                value={formatNumber(o.teachings.published)}
+                caption={recent(o.teachings.publishedRecent)}
+                onClick={() => openTab('teachings', { p_status: 'PUBLISHED' })}
+              />
+              <KpiTile
+                label="Écoutes qualifiées"
+                icon={IconHeadphones}
+                value={formatNumber(o.engagement.listens)}
+                caption={recent(o.engagement.listensRecent)}
+                hint="Écoute d’au moins 25 % (ou 10 min), une par auditeur et par jour, hors équipe de l’église."
+              />
+              <KpiTile
+                label="Auditeurs uniques"
+                icon={IconUsersGroup}
+                value={formatNumber(o.engagement.listeners)}
+                caption="depuis toujours, hors équipe"
+                color="cyan"
+              />
+              <KpiTile
+                label="Abonnés"
+                icon={IconUsers}
+                value={formatNumber(o.structure.followers)}
+                caption={recent(o.structure.followersRecent)}
+                color="teal"
+                hint="Fidèles qui suivent le ministère ou au moins une de ses branches (comptés une fois)."
+              />
+              <KpiTile label="J’aime" icon={IconHeart} value={formatNumber(o.engagement.likes)} caption={recent(o.engagement.likesRecent)} color="pink" />
+              <KpiTile label="Partages" icon={IconShare} value={formatNumber(o.engagement.shares)} caption={recent(o.engagement.sharesRecent)} color="indigo" />
+              <KpiTile
+                label="Téléchargements"
+                icon={IconDownload}
+                value={formatNumber(o.engagement.downloads)}
+                caption={recent(o.engagement.downloadsRecent)}
+                color="indigo"
+                hint="Personnes ayant téléchargé une prédication hors ligne (une fois chacune), hors équipe."
+              />
+              <KpiTile
+                label="Commentaires"
+                icon={IconMessageCircle}
+                value={formatNumber(o.engagement.comments)}
+                caption={recent(o.engagement.commentsRecent)}
+                color="violet"
+                onClick={() => openTab('moderation', { status: 'VISIBLE' })}
+              />
+              <KpiTile
+                label="Semences reçues"
+                icon={IconSeeding}
+                value={formatMoney(o.seeds.amount, o.currency)}
+                caption={`${formatNumber(o.seeds.count)} semence(s) · ${formatMoney(o.seeds.amountRecent, o.currency)} sur 30 jours`}
+                color="teal"
+                onClick={() => openTab('finances')}
+              />
+              <KpiTile
+                label="Signalements"
+                icon={IconFlag}
+                value={formatNumber(reports)}
+                caption={reports > 0 ? 'commentaire(s) à vérifier' : `Rien à vérifier · ${formatNumber(o.engagement.hiddenComments)} masqué(s)`}
+                color={reports > 0 ? 'orange' : 'gray'}
+                onClick={() => openTab('moderation')}
+              />
+            </>
+          )}
+        </SimpleGrid>
+      )}
+
+      <Tabs value={tab} onChange={(v) => v && openTab(v as OrgTab)} keepMounted={false}>
+        <ScrollArea type="never" mb="lg">
+          <Tabs.List style={{ flexWrap: 'nowrap' }}>
+            <Tabs.Tab value="overview">{tabLabel('Vue d’ensemble', <IconInfoCircle size={16} />)}</Tabs.Tab>
+            <Tabs.Tab value="branches">{tabLabel('Branches', <IconBuildingChurch size={16} />, o?.structure.branches)}</Tabs.Tab>
+            <Tabs.Tab value="team">{tabLabel('Équipe', <IconUsers size={16} />, o?.structure.members)}</Tabs.Tab>
+            <Tabs.Tab value="preachers">{tabLabel('Pasteurs', <IconMicrophone size={16} />, o?.structure.preachers)}</Tabs.Tab>
+            <Tabs.Tab value="teachings">{tabLabel('Prédications', <IconHeadphones size={16} />, o?.teachings.total)}</Tabs.Tab>
+            <Tabs.Tab value="series">{tabLabel('Séries', <IconPlaylist size={16} />, o?.structure.series)}</Tabs.Tab>
+            <Tabs.Tab value="finances">{tabLabel('Semences', <IconSeeding size={16} />, o?.seeds.count)}</Tabs.Tab>
+            <Tabs.Tab value="moderation">{tabLabel('Modération', <IconFlag size={16} />, reports, true)}</Tabs.Tab>
+            <Tabs.Tab value="verification">
+              {tabLabel('Vérification', <IconFileCertificate size={16} />, org.verificationStatus === 'PENDING' ? 1 : undefined, true)}
+            </Tabs.Tab>
+            <Tabs.Tab value="journal">{tabLabel('Journal', <IconHistory size={16} />)}</Tabs.Tab>
+          </Tabs.List>
+        </ScrollArea>
+
+        <Tabs.Panel value="overview">
+          <OverviewTab org={org} overview={o} loading={overview.isLoading} openTab={openTab} />
+        </Tabs.Panel>
+        <Tabs.Panel value="branches">
+          <BranchesTab orgId={org.id} currency={o?.currency} openTab={openTab} />
+        </Tabs.Panel>
+        <Tabs.Panel value="team">
+          <TeamTab orgId={org.id} />
+        </Tabs.Panel>
+        <Tabs.Panel value="preachers">
+          <PreachersTab orgId={org.id} openTab={openTab} />
+        </Tabs.Panel>
+        <Tabs.Panel value="teachings">
+          <TeachingsTab orgId={org.id} />
+        </Tabs.Panel>
+        <Tabs.Panel value="series">
+          <SeriesTab orgId={org.id} openTab={openTab} />
+        </Tabs.Panel>
+        <Tabs.Panel value="finances">
+          <FinancesTab orgId={org.id} overview={o} />
+        </Tabs.Panel>
+        <Tabs.Panel value="moderation">
+          <ModerationTab orgId={org.id} />
+        </Tabs.Panel>
+        <Tabs.Panel value="verification">
+          <VerificationTab org={org} />
+        </Tabs.Panel>
+        <Tabs.Panel value="journal">
+          <JournalTab orgId={org.id} />
+        </Tabs.Panel>
+      </Tabs>
+    </>
+  );
+}
+
+function BackLink() {
+  return (
+    <Anchor component={Link} to="/admin/organizations" size="sm" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
+      <IconArrowLeft size={14} /> Ministères
+    </Anchor>
+  );
+}
+
+/** En-tête : logo, nom, sigle, statut, localisation, dates et décisions du Super Admin. */
+function OrgHeader({ org, openTab }: { org: AdminOrganizationDetail; openTab: OpenTab }) {
+  const queryClient = useQueryClient();
+  const docs = useOrganizationDocuments(org.id);
+  const [decision, setDecision] = useState<'REJECTED' | 'SUSPENDED' | null>(null);
+  const [note, setNote] = useState('');
+  const main = org.branches.find((b) => b.parentId === null);
 
   const setVerification = useMutation({
-    mutationFn: (body: { status: VerificationStatus; note?: string }) =>
-      api.patch(`/admin/organizations/${id}/verification`, body),
+    mutationFn: (body: { status: VerificationStatus; note?: string }) => api.patch(`/admin/organizations/${org.id}/verification`, body),
     onSuccess: async (_data, body) => {
       notifySuccess(`Statut mis à jour : ${verificationLabels[body.status].label}.`);
       setDecision(null);
       setNote('');
       await queryClient.invalidateQueries({ queryKey: ['admin', 'organizations'] });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pending'] });
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
     },
     onError: notifyError,
   });
 
-  if (query.isLoading) return <LoadingState />;
-  if (query.error || !query.data) return <ErrorState error={query.error} />;
-  const org = query.data;
-  const branchName = (id: string | null) => org.branches.find((b) => b.id === id)?.name;
+  const status = org.verificationStatus;
+  const meta: { icon: typeof IconWorld; text: string }[] = [
+    { icon: IconWorld, text: org.country.name },
+    ...(main?.city ? [{ icon: IconMapPin, text: main.city }] : []),
+    { icon: IconCalendar, text: `Inscrit le ${formatDate(org.createdAt)}` },
+    ...(org.verifiedAt ? [{ icon: IconShieldCheck, text: `Vérifié le ${formatDate(org.verifiedAt)}` }] : []),
+  ];
 
   return (
     <>
-      <Anchor component={Link} to="/admin/organizations" size="sm" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
-        <IconArrowLeft size={14} /> Ministères
-      </Anchor>
-      <PageHeader
-        title={
-          <Group component="span" gap="md" wrap="nowrap">
-            <OrgLogo name={org.name} acronym={org.acronym} logoUrl={org.logoUrl} size={56} radius={14} />
-            {org.name}
+      <Card mb="lg" mt="xs" p={{ base: 'md', sm: 'xl' }}>
+        <Group justify="space-between" align="flex-start" wrap="wrap" gap="lg">
+          <Group gap="lg" wrap="nowrap" align="flex-start" style={{ minWidth: 0, flex: '1 1 380px' }}>
+            <OrgLogo name={org.name} acronym={org.acronym} logoUrl={org.logoUrl} size={80} radius={18} />
+            <Stack gap={8} style={{ minWidth: 0 }}>
+              <Group gap="sm" wrap="wrap" align="center">
+                <Title order={1} fz={{ base: 24, sm: 30 }} lh={1.15} style={{ wordBreak: 'break-word' }}>
+                  {org.name}
+                </Title>
+                {org.acronym && (
+                  <Badge variant="light" color="gray" radius="sm" size="lg" tt="none">
+                    {org.acronym}
+                  </Badge>
+                )}
+              </Group>
+              <Group gap="sm">
+                <StatusBadge value={verificationLabels[status]} dot />
+              </Group>
+              <Group gap="lg" wrap="wrap" mt={2}>
+                {meta.map(({ icon: I, text }) => (
+                  <Group key={text} gap={6} wrap="nowrap">
+                    <I size={16} stroke={1.6} color="var(--app-text-secondary)" />
+                    <Text size="sm" c="dimmed">
+                      {text}
+                    </Text>
+                  </Group>
+                ))}
+              </Group>
+            </Stack>
           </Group>
-        }
-        description={`${org.acronym ? `${org.acronym} · ` : ''}${org.country.name} · inscrit le ${formatDate(org.createdAt)}`}
-        actions={<StatusBadge value={verificationLabels[org.verificationStatus]} />}
-      />
 
-      {org.verificationNote && (
-        <Alert color="gray" mb="lg" title="Motif enregistré">
-          {org.verificationNote}
-        </Alert>
-      )}
-
-      <Card withBorder radius="lg" mb="lg">
-        <Group justify="space-between">
-          <Text fw={600}>Décision</Text>
-          <Group>
-            {org.verificationStatus !== 'VERIFIED' && (
-              <Button color="green" leftSection={<IconCheck size={16} />} loading={setVerification.isPending} onClick={() => setVerification.mutate({ status: 'VERIFIED' })}>
-                Vérifier le ministère
-              </Button>
+          <Group gap="sm" wrap="wrap">
+            {status === 'PENDING' && (
+              <>
+                <Button color="green" leftSection={<IconCheck size={16} />} loading={setVerification.isPending} onClick={() => setVerification.mutate({ status: 'VERIFIED' })}>
+                  Vérifier le ministère
+                </Button>
+                <Button variant="default" leftSection={<IconX size={16} />} onClick={() => setDecision('REJECTED')}>
+                  Refuser
+                </Button>
+              </>
             )}
-            {org.verificationStatus === 'PENDING' && (
-              <Button color="red" variant="light" leftSection={<IconX size={16} />} onClick={() => setDecision('REJECTED')}>
-                Refuser
-              </Button>
-            )}
-            {org.verificationStatus === 'VERIFIED' && (
-              <Button color="gray" variant="light" leftSection={<IconPlayerPause size={16} />} onClick={() => setDecision('SUSPENDED')}>
+            {status === 'VERIFIED' && (
+              <Button variant="default" leftSection={<IconPlayerPause size={16} />} onClick={() => setDecision('SUSPENDED')}>
                 Suspendre
               </Button>
             )}
+            {status === 'SUSPENDED' && (
+              <Button color="green" leftSection={<IconPlayerPlay size={16} />} loading={setVerification.isPending} onClick={() => setVerification.mutate({ status: 'VERIFIED' })}>
+                Réactiver
+              </Button>
+            )}
+            {status === 'REJECTED' && (
+              <Button variant="light" leftSection={<IconReload size={16} />} loading={setVerification.isPending} onClick={() => setVerification.mutate({ status: 'PENDING' })}>
+                Remettre en attente
+              </Button>
+            )}
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <Button variant="subtle" rightSection={<IconChevronDown size={14} />}>
+                  Plus
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item leftSection={<IconFileCertificate size={16} />} onClick={() => openTab('verification')}>
+                  Pièces justificatives
+                </Menu.Item>
+                <Menu.Item leftSection={<IconHistory size={16} />} onClick={() => openTab('journal')}>
+                  Journal d’activité
+                </Menu.Item>
+                {status === 'REJECTED' && (
+                  <Menu.Item leftSection={<IconCheck size={16} />} onClick={() => setVerification.mutate({ status: 'VERIFIED' })}>
+                    Vérifier directement
+                  </Menu.Item>
+                )}
+                {status === 'SUSPENDED' && (
+                  <Menu.Item leftSection={<IconReload size={16} />} onClick={() => setVerification.mutate({ status: 'PENDING' })}>
+                    Remettre en attente
+                  </Menu.Item>
+                )}
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Group>
-        {org.verifiedAt && (
-          <Text size="sm" c="dimmed" mt="xs">
-            Vérifié le {formatDateTime(org.verifiedAt)}
-          </Text>
+
+        {status === 'PENDING' && docs.data && (
+          <Alert mt="lg" radius="md" variant="light" color={docs.data.complete ? 'green' : 'blue'} icon={<IconFileCertificate size={18} />}>
+            <Group justify="space-between" wrap="wrap" gap="xs">
+              <Text size="sm">
+                {docs.data.complete
+                  ? 'Toutes les pièces attendues sont acceptées : vous pouvez vérifier ce ministère.'
+                  : 'Ce ministère attend sa vérification : examinez ses pièces justificatives.'}
+              </Text>
+              <Anchor component="button" type="button" size="sm" fw={500} onClick={() => openTab('verification')}>
+                Voir les pièces
+              </Anchor>
+            </Group>
+          </Alert>
         )}
-        {org.verificationStatus !== 'VERIFIED' && docs.data && (
-          <Stack gap={6} mt="md" maw={460}>
-            <Text size="sm" c="dimmed">
-              {docs.data.complete ? 'Pièces attendues : toutes acceptées.' : 'Pièces attendues avant de vérifier :'}
+        {(status === 'SUSPENDED' || status === 'REJECTED') && org.verificationNote && (
+          <Alert mt="lg" radius="md" variant="light" color="gray" icon={<IconInfoCircle size={18} />} title={status === 'SUSPENDED' ? 'Ministère suspendu' : 'Ministère refusé'}>
+            <Text size="sm">{org.verificationNote}</Text>
+            <Text size="xs" c="dimmed" mt={4}>
+              Ses prédications ne sont pas visibles dans l’app tant qu’il n’est pas vérifié. Dernière mise à jour le {formatDateTime(org.updatedAt)}.
             </Text>
-            <DocumentsChecklist data={docs.data} />
-          </Stack>
+          </Alert>
         )}
-        <Anchor component={Link} to={`/admin/audit-logs?organizationId=${org.id}`} size="sm" mt="sm" display="inline-block">
-          Journal d’activité de ce ministère
-        </Anchor>
       </Card>
-
-      <AcronymCard key={org.acronym ?? ''} org={org} />
-
-      <OrganizationDocumentsReview orgId={org.id} />
-
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Card withBorder radius="lg">
-          <Title order={4} mb="sm">
-            Responsables
-          </Title>
-          <Stack gap="sm">
-            {org.admins.map((a) => (
-              <div key={a.id}>
-                <Text fw={500}>{fullName(a)}</Text>
-                <Text size="sm" c="dimmed">
-                  {[a.email, a.phone].filter(Boolean).join(' · ')}
-                </Text>
-              </div>
-            ))}
-          </Stack>
-          {org.description && (
-            <>
-              <Title order={5} mt="lg" mb={4}>
-                Description
-              </Title>
-              <Text size="sm">{org.description}</Text>
-            </>
-          )}
-        </Card>
-        <Card withBorder radius="lg">
-          <Title order={4} mb="sm">
-            Branches ({org.branches.length})
-          </Title>
-          <List spacing={4} size="sm">
-            {org.branches.map((b) => (
-              <List.Item key={b.id}>
-                <b>{b.name}</b>
-                {b.city ? ` · ${b.city}` : ''}
-                {b.parentId ? ` · sous ${branchName(b.parentId)}` : ' · église mère'}
-                {!b.isActive && ' · désactivée'}
-              </List.Item>
-            ))}
-          </List>
-        </Card>
-      </SimpleGrid>
 
       <Modal opened={decision !== null} onClose={() => setDecision(null)} title={decision === 'REJECTED' ? 'Refuser le ministère' : 'Suspendre le ministère'}>
         <Stack>
-          <Textarea label="Motif (communiqué au ministère)" required minRows={3} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
+          <Text size="sm">
+            {decision === 'SUSPENDED'
+              ? 'Ses prédications ne seront plus visibles dans l’app. Vous pourrez le réactiver à tout moment.'
+              : 'Le ministère sera informé du motif et pourra corriger son dossier.'}
+          </Text>
+          <Textarea label="Motif (communiqué au ministère)" required minRows={3} maxLength={500} value={note} onChange={(e) => setNote(e.currentTarget.value)} data-autofocus />
           <Button
-            color="red"
+            color={decision === 'SUSPENDED' ? 'orange' : 'red'}
             disabled={note.trim().length < 3}
             loading={setVerification.isPending}
             onClick={() => decision && setVerification.mutate({ status: decision, note: note.trim() })}
           >
-            Confirmer
+            {decision === 'SUSPENDED' ? 'Suspendre le ministère' : 'Refuser le ministère'}
           </Button>
         </Stack>
       </Modal>
@@ -169,48 +414,31 @@ export function AdminOrganizationDetailPage() {
   );
 }
 
-/** Sigle du ministère, modifiable par le Super Admin. */
-function AcronymCard({ org }: { org: AdminOrganizationDetail }) {
-  const queryClient = useQueryClient();
-  const [value, setValue] = useState(org.acronym ?? '');
-  const suggestion = suggestAcronym(org.name);
-  const invalid = value !== '' && !ACRONYM_PATTERN.test(value);
-  const save = useMutation({
-    mutationFn: () => api.patch(`/admin/organizations/${org.id}`, { acronym: value || null }),
-    onSuccess: async () => {
-      notifySuccess(value ? 'Sigle enregistré.' : 'Sigle retiré.');
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'organizations'] });
-    },
-    onError: notifyError,
-  });
+/** Squelette de la page entière pendant le premier chargement. */
+function PageSkeleton() {
   return (
-    <Card withBorder radius="lg" mb="lg">
-      <Group align="flex-end" wrap="wrap">
-        <TextInput
-          label="Sigle"
-          description={
-            suggestion && suggestion !== value ? (
-              <>
-                Suggestion :{' '}
-                <Anchor component="button" type="button" size="xs" onClick={() => setValue(suggestion)}>
-                  {suggestion}
-                </Anchor>
-              </>
-            ) : (
-              'Affiché à la place du nom quand celui-ci est trop long'
-            )
-          }
-          placeholder={suggestion || 'Ex : MPV'}
-          maxLength={12}
-          w={240}
-          value={value}
-          error={invalid ? 'Lettres, chiffres, points ou tirets.' : undefined}
-          onChange={(e) => setValue(normalizeAcronym(e.currentTarget.value))}
-        />
-        <Button variant="light" disabled={invalid || value === (org.acronym ?? '')} loading={save.isPending} onClick={() => save.mutate()}>
-          Enregistrer
-        </Button>
-      </Group>
-    </Card>
+    <>
+      <BackLink />
+      <Card mb="lg" mt="xs" p="xl">
+        <Group gap="lg" wrap="nowrap">
+          <Skeleton height={80} width={80} radius={18} />
+          <Stack gap={10} style={{ flex: 1 }}>
+            <Skeleton height={28} width="45%" />
+            <Skeleton height={20} width={140} radius="xl" />
+            <Skeleton height={14} width="60%" />
+          </Stack>
+        </Group>
+      </Card>
+      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md" mb="xl">
+        {Array.from({ length: 10 }, (_, i) => (
+          <KpiTileSkeleton key={i} />
+        ))}
+      </SimpleGrid>
+      <Skeleton height={36} mb="lg" />
+      <SimpleGrid cols={{ base: 1, lg: 3 }} spacing="lg">
+        <Skeleton height={260} radius="lg" style={{ gridColumn: 'span 2' }} />
+        <Skeleton height={260} radius="lg" />
+      </SimpleGrid>
+    </>
   );
 }
