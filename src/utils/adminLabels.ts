@@ -105,6 +105,14 @@ export function describeAudit(e: AdminAuditEntry): string {
     'series.update': `${who} a modifié la série ${target}`,
     'series.delete': `${who} a supprimé une série`,
     'series.reorder': `${who} a réordonné les épisodes de ${target}`,
+    'live.create': `${who} a ajouté le live ${target}`,
+    'live.update': `${who} a modifié le live ${target}`,
+    'live.start': `${who} a lancé le live ${target}`,
+    'live.end': `${who} a terminé le live ${target}`,
+    'live.delete': `${who} a retiré un live`,
+    'live.admin_end': `${who} a terminé le live ${target} (Eclesify)`,
+    'live.admin_hide': `${who} a masqué le live ${target} dans l’app`,
+    'live.admin_unhide': `${who} a réaffiché le live ${target} dans l’app`,
     'comment.hide': `${who} a masqué un commentaire`,
     'comment.unhide': `${who} a réaffiché un commentaire`,
     'comment.pin': `${who} a épinglé un commentaire`,
@@ -158,6 +166,7 @@ export const auditActionFamilies = [
   { value: 'organization_document', label: 'Pièces justificatives' },
   { value: 'teaching', label: 'Enseignements' },
   { value: 'series', label: 'Séries' },
+  { value: 'live', label: 'Lives' },
   { value: 'comment', label: 'Commentaires' },
   { value: 'branch', label: 'Branches' },
   { value: 'branch_role', label: 'Équipes' },
@@ -181,6 +190,8 @@ export function auditTargetLink(e: AdminAuditEntry): string | null {
       return `/admin/users/${e.entityId}`;
     case 'teaching':
       return `/admin/teachings?open=${e.entityId}`;
+    case 'live':
+      return e.organization ? `/admin/organizations/${e.organization.id}?tab=lives` : null;
     case 'comment':
       return '/admin/comments';
     case 'featured_collection':

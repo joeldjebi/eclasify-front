@@ -5,7 +5,7 @@ import type { OrgRole } from '@/api/admin';
 import { orgRoleLabels } from '@/utils/adminLabels';
 
 /** Onglets de la fiche d'un ministère (paramètre d'URL ?tab=). */
-export type OrgTab = 'overview' | 'branches' | 'team' | 'preachers' | 'teachings' | 'series' | 'finances' | 'moderation' | 'verification' | 'journal';
+export type OrgTab = 'overview' | 'branches' | 'team' | 'preachers' | 'teachings' | 'series' | 'lives' | 'finances' | 'moderation' | 'verification' | 'journal';
 
 /** Ouvre un onglet, éventuellement avec des filtres de tableau (paramètres d'URL). */
 export type OpenTab = (tab: OrgTab, params?: Record<string, string>) => void;

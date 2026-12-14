@@ -104,6 +104,10 @@ export interface Organization {
   _count: { branches: number };
   mainBranchId: string;
   isOrgAdmin: boolean;
+  /** Chaînes de diffusion des lives (paramètres du ministère) */
+  youtubeChannelUrl?: string | null;
+  facebookPageUrl?: string | null;
+  tiktokUsername?: string | null;
 }
 
 export interface Branch {
@@ -435,4 +439,42 @@ export interface OrgPreacher {
   avatarUrl: string | null;
   bio: string | null;
   roles: { role: BranchRole; branch: { id: string; name: string } }[];
+}
+
+// ── Lives (YouTube, Facebook, TikTok relayés sur Eclesify) ──
+
+export type LivePlatform = 'YOUTUBE' | 'FACEBOOK' | 'TIKTOK';
+export type LiveStatus = 'SCHEDULED' | 'LIVE' | 'ENDED';
+
+/** Live vu par l'équipe de l'église ou le Super Admin. */
+export interface LiveManaged {
+  id: string;
+  organizationId: string;
+  /** null : live de tout le ministère */
+  branchId: string | null;
+  platform: LivePlatform;
+  url: string;
+  /** Lecteur intégrable (YouTube, Facebook) ; null pour TikTok */
+  embedUrl: string | null;
+  title: string;
+  description: string | null;
+  status: LiveStatus;
+  scheduledAt: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  hiddenByAdmin: boolean;
+  adminHiddenReason: string | null;
+  adminHiddenAt: string | null;
+  org: { id: string; name: string; sigle?: string | null; acronym: string | null; slug: string; logoUrl: string | null };
+  branch: { id: string; name: string } | null;
+}
+
+/** Résultat de POST /live-streams/detect. */
+export interface LiveDetection {
+  platform: LivePlatform;
+  url: string;
+  videoId: string | null;
+  embedUrl: string | null;
 }

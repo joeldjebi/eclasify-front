@@ -1,6 +1,7 @@
 import { Alert, Anchor, Badge, Button, Card, Group, Menu, Modal, ScrollArea, SimpleGrid, Skeleton, Stack, Tabs, Text, Textarea, Title } from '@mantine/core';
 import {
   IconArrowLeft,
+  IconBroadcast,
   IconBuildingChurch,
   IconCalendar,
   IconCheck,
@@ -42,19 +43,20 @@ import { verificationLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { BranchesTab } from './organization/BranchesTab';
 import { SeriesTab, TeachingsTab } from './organization/ContentTabs';
+import { LivesTab } from './organization/LivesTab';
 import { FinancesTab, JournalTab, ModerationTab, VerificationTab } from './organization/OtherTabs';
 import { OverviewTab } from './organization/OverviewTab';
 import { PreachersTab, TeamTab } from './organization/PeopleTabs';
 import { KpiTile, KpiTileSkeleton, type OpenTab, type OrgTab } from './organization/shared';
 
-const TABS: OrgTab[] = ['overview', 'branches', 'team', 'preachers', 'teachings', 'series', 'finances', 'moderation', 'verification', 'journal'];
+const TABS: OrgTab[] = ['overview', 'branches', 'team', 'preachers', 'teachings', 'series', 'lives', 'finances', 'moderation', 'verification', 'journal'];
 
 /** « +12 sur 30 jours » ou « rien sur 30 jours ». */
 const recent = (n: number) => (n > 0 ? `+${formatNumber(n)} sur 30 jours` : 'rien de nouveau sur 30 jours');
 
 /**
  * Fiche d'un ministère (Super Admin) : en-tête et décisions, indicateurs clés, puis onglets
- * (vue d'ensemble, branches, équipe, pasteurs, prédications, séries, semences, modération,
+ * (vue d'ensemble, branches, équipe, pasteurs, prédications, séries, lives, semences, modération,
  * vérification, journal). L'onglet et les filtres des tableaux sont gardés dans l'URL.
  */
 export function AdminOrganizationDetailPage() {
@@ -200,6 +202,7 @@ export function AdminOrganizationDetailPage() {
             <Tabs.Tab value="preachers">{tabLabel('Pasteurs', <IconMicrophone size={16} />, o?.structure.preachers)}</Tabs.Tab>
             <Tabs.Tab value="teachings">{tabLabel('Prédications', <IconHeadphones size={16} />, o?.teachings.total)}</Tabs.Tab>
             <Tabs.Tab value="series">{tabLabel('Séries', <IconPlaylist size={16} />, o?.structure.series)}</Tabs.Tab>
+            <Tabs.Tab value="lives">{tabLabel('Lives', <IconBroadcast size={16} />)}</Tabs.Tab>
             <Tabs.Tab value="finances">{tabLabel('Semences', <IconSeeding size={16} />, o?.seeds.count)}</Tabs.Tab>
             <Tabs.Tab value="moderation">{tabLabel('Modération', <IconFlag size={16} />, reports, true)}</Tabs.Tab>
             <Tabs.Tab value="verification">
@@ -226,6 +229,9 @@ export function AdminOrganizationDetailPage() {
         </Tabs.Panel>
         <Tabs.Panel value="series">
           <SeriesTab orgId={org.id} openTab={openTab} />
+        </Tabs.Panel>
+        <Tabs.Panel value="lives">
+          <LivesTab orgId={org.id} />
         </Tabs.Panel>
         <Tabs.Panel value="finances">
           <FinancesTab orgId={org.id} overview={o} />

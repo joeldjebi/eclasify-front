@@ -1,5 +1,6 @@
 import { Alert, Menu } from '@mantine/core';
 import {
+  IconBroadcast,
   IconChartBar,
   IconCheck,
   IconChecklist,
@@ -38,6 +39,10 @@ export function BackofficeLayout() {
     enabled: Boolean(org.data?.isOrgAdmin),
   });
   // Modération des commentaires : rôles qui peuvent publier (ORG_ADMIN, BRANCH_ADMIN, PREACHER)
+  // Lives : administrateur du ministère ou responsable de branche
+  const canManageLives = Boolean(
+    mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN'),
+  );
   const canModerate = Boolean(
     mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role !== 'TREASURER'),
   );
@@ -67,6 +72,7 @@ export function BackofficeLayout() {
         { to: base, label: 'Tableau de bord', icon: IconLayoutDashboard, exact: true },
         { to: `${base}/teachings`, label: 'Enseignements', icon: IconMicrophone },
         { to: `${base}/series`, label: 'Séries et podcasts', icon: IconPlaylist },
+        ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: 'Lives', icon: IconBroadcast }] : []),
         { to: `${base}/audience`, label: 'Audience', icon: IconChartBar },
         ...(canModerate
           ? [{ to: `${base}/comments`, label: 'Commentaires', icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]

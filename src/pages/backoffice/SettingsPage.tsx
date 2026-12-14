@@ -1,4 +1,5 @@
-import { Anchor, Button, Card, Group, Radio, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core';
+import { Anchor, Button, Card, Group, Radio, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { IconAt } from '@tabler/icons-react';
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
@@ -8,6 +9,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { useOrg } from '@/layouts/OrgContext';
 import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acronym';
 import { financialModeLabels } from '@/utils/labels';
+import { normalizeTiktokUsername, TIKTOK_USERNAME_PATTERN } from '@/utils/lives';
+import { PlatformIcon } from '@/components/Live';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { OrganizationLogoCard } from './OrganizationLogoCard';
 
@@ -21,8 +24,19 @@ export function SettingsPage() {
       description: org.description ?? '',
       requireContentApproval: org.requireContentApproval,
       financialMode: org.financialMode,
+      youtubeChannelUrl: org.youtubeChannelUrl ?? '',
+      facebookPageUrl: org.facebookPageUrl ?? '',
+      tiktokUsername: org.tiktokUsername ?? '',
     },
     validate: {
+      youtubeChannelUrl: (v) =>
+        channelLinkError(v, /(^|\.)(youtube\.com|youtu\.be)$/i, 'YouTube', 'https://www.youtube.com/@monEglise'),
+      facebookPageUrl: (v) =>
+        channelLinkError(v, /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i, 'Facebook', 'https://www.facebook.com/monEglise'),
+      tiktokUsername: (v) =>
+        !v.trim() || TIKTOK_USERNAME_PATTERN.test(normalizeTiktokUsername(v))
+          ? null
+          : 'Saisissez seulement votre nom d’utilisateur TikTok (lettres, chiffres, points ou tirets bas), par exemple monEglise.',
       acronym: (v) =>
         !v || ACRONYM_PATTERN.test(v) ? null : '12 caractères maximum : lettres, chiffres, points ou tirets.',
     },
@@ -34,6 +48,10 @@ export function SettingsPage() {
         ...v,
         acronym: v.acronym || null,
         description: v.description.trim() || undefined,
+        // Chaînes de diffusion : null retire le lien
+        youtubeChannelUrl: withHttps(v.youtubeChannelUrl) || null,
+        facebookPageUrl: withHttps(v.facebookPageUrl) || null,
+        tiktokUsername: normalizeTiktokUsername(v.tiktokUsername) || null,
       }),
     onSuccess: async () => {
       notifySuccess('Paramètres enregistrés.');
@@ -79,6 +97,37 @@ export function SettingsPage() {
             </Stack>
           </Card>
           <Card withBorder radius="lg">
+            <Stack>
+              <div>
+                <Title order={4}>Chaînes de diffusion</Title>
+                <Text size="sm" c="dimmed">
+                  Les comptes où vous diffusez vos lives. Ils s’affichent sur la page de votre ministère dans l’application. Laissez vide ce que vous n’utilisez pas.
+                </Text>
+              </div>
+              <TextInput
+                label="Chaîne YouTube"
+                placeholder="https://www.youtube.com/@monEglise"
+                leftSection={<PlatformIcon platform="YOUTUBE" size={20} />}
+                {...form.getInputProps('youtubeChannelUrl')}
+              />
+              <TextInput
+                label="Page Facebook"
+                placeholder="https://www.facebook.com/monEglise"
+                leftSection={<PlatformIcon platform="FACEBOOK" size={20} />}
+                {...form.getInputProps('facebookPageUrl')}
+              />
+              <TextInput
+                label="Nom d’utilisateur TikTok"
+                placeholder="monEglise"
+                description="Sans le @ ; vous pouvez aussi coller le lien de votre profil."
+                leftSection={<PlatformIcon platform="TIKTOK" size={20} />}
+                rightSection={<IconAt size={16} color="var(--app-text-secondary)" />}
+                {...form.getInputProps('tiktokUsername')}
+                onBlur={(e) => form.setFieldValue('tiktokUsername', normalizeTiktokUsername(e.currentTarget.value))}
+              />
+            </Stack>
+          </Card>
+          <Card withBorder radius="lg">
             <Switch
               label="Valider les enseignements des branches avant publication"
               description="Les enseignements publiés par les prédicateurs et responsables de branche attendront l’accord d’un administrateur."
@@ -106,4 +155,23 @@ export function SettingsPage() {
       </form>
     </>
   );
+}
+
+/** Ajoute https:// si l'adresse a été saisie sans (« youtube.com/@eglise »). */
+function withHttps(value: string): string {
+  const v = value.trim();
+  if (!v) return '';
+  return /^https?:\/\//i.test(v) ? v.replace(/^http:\/\//i, 'https://') : `https://${v}`;
+}
+
+/** Vérifie qu'un lien de chaîne pointe bien vers la plateforme attendue. */
+function channelLinkError(value: string, host: RegExp, platform: string, example: string): string | null {
+  const v = withHttps(value);
+  if (!v) return null;
+  try {
+    const url = new URL(v);
+    return host.test(url.hostname) ? null : `Ce lien ne semble pas être un lien ${platform}. Exemple : ${example}`;
+  } catch {
+    return `Collez l’adresse complète, par exemple ${example}`;
+  }
 }

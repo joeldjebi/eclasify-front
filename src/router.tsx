@@ -23,6 +23,7 @@ import { BranchesPage } from '@/pages/backoffice/BranchesPage';
 import { CommentsPage } from '@/pages/backoffice/CommentsPage';
 import { DashboardPage } from '@/pages/backoffice/DashboardPage';
 import { HomeRedirect } from '@/pages/backoffice/HomeRedirect';
+import { LivesPage } from '@/pages/backoffice/LivesPage';
 import { MediaLibraryPage } from '@/pages/backoffice/MediaLibraryPage';
 import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
@@ -62,6 +63,7 @@ export const router = createBrowserRouter([
           { path: 'teachings/new', element: <TeachingEditPage /> },
           { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
           { path: 'series', element: <SeriesPage /> },
+          { path: 'lives', element: <LivesPage /> },
           { path: 'audience', element: <AudiencePage /> },
           { path: 'media', element: <MediaLibraryPage /> },
           { path: 'team', element: <TeamPage /> },

@@ -139,3 +139,20 @@ html:root[data-mantine-color-scheme='light'] {
 html:root[data-mantine-color-scheme='dark'] {
   --mantine-color-error: #f5c46b;
 }
+
+/* Point clignotant du badge « En direct » (lives) */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}

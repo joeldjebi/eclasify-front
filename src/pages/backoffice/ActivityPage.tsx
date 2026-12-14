@@ -33,6 +33,14 @@ const ACTION_LABELS: Record<string, string> = {
   'series.update': 'a modifié la série',
   'series.delete': 'a supprimé la série',
   'series.reorder': 'a réordonné les épisodes de',
+  'live.create': 'a ajouté le live',
+  'live.update': 'a modifié le live',
+  'live.start': 'a lancé le live',
+  'live.end': 'a terminé le live',
+  'live.delete': 'a retiré le live',
+  'live.admin_end': 'a terminé le live (Eclesify)',
+  'live.admin_hide': 'a masqué le live (Eclesify)',
+  'live.admin_unhide': 'a réaffiché le live (Eclesify)',
   'comment.hide': 'a masqué un commentaire',
   'comment.unhide': 'a réaffiché un commentaire',
   'comment.pin': 'a épinglé un commentaire',
@@ -44,6 +52,9 @@ const ACTION_LABELS: Record<string, string> = {
   'media.retry': 'a relancé la préparation du fichier',
   'media.delete': 'a supprimé le fichier',
 };
+
+/** Champs des chaînes de diffusion (lives) dans une modification du ministère. */
+const CHANNEL_KEYS = ['youtubeChannelUrl', 'facebookPageUrl', 'tiktokUsername'];
 
 const DEFAULT_FILTERS = { entityType: '' };
 
@@ -68,6 +79,12 @@ export function ActivityPage() {
 
   const target = (e: ActivityEntry) => {
     if (!e.entityLabel) return e.entityType === 'organization' ? null : <Text span c="dimmed">(élément supprimé)</Text>;
+    if (e.entityType === 'live' && !e.action.endsWith('.delete'))
+      return (
+        <Anchor component={Link} to={`${base}/lives`} onClick={(ev) => ev.stopPropagation()}>
+          {e.entityLabel}
+        </Anchor>
+      );
     if (e.entityType === 'teaching' && e.entityId)
       return (
         <Anchor component={Link} to={`${base}/teachings/${e.entityId}`} onClick={(ev) => ev.stopPropagation()}>
@@ -84,6 +101,8 @@ export function ActivityPage() {
     if (typeof d.reason === 'string') return `Motif : ${d.reason}`;
     if (typeof d.title === 'string' && e.action.endsWith('.delete')) return `« ${d.title} »`;
     if (typeof d.originalName === 'string') return d.originalName;
+    if (e.action === 'organization.update' && CHANNEL_KEYS.some((k) => k in d || (Array.isArray(d.fields) && d.fields.includes(k))))
+      return 'Chaînes de diffusion (YouTube, Facebook, TikTok)';
     return null;
   };
 
@@ -128,6 +147,7 @@ export function ActivityPage() {
             data={[
               { value: 'teaching', label: 'Enseignements' },
               { value: 'series', label: 'Séries' },
+              { value: 'live', label: 'Lives' },
               { value: 'branch', label: 'Branches et équipe' },
               { value: 'comment', label: 'Commentaires' },
               { value: 'media', label: 'Fichiers' },
