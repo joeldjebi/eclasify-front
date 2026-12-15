@@ -113,6 +113,10 @@ export function describeAudit(e: AdminAuditEntry): string {
     'live.admin_end': `${who} a terminé le live ${target} (Eclesify)`,
     'live.admin_hide': `${who} a masqué le live ${target} dans l’app`,
     'live.admin_unhide': `${who} a réaffiché le live ${target} dans l’app`,
+    'live.approve': `${who} a validé le live ${target}`,
+    'live.reject': `${who} a refusé le live ${target}`,
+    'organization.live_trust_grant': `${who} a autorisé ${target} à publier ses lives sans validation`,
+    'organization.live_trust_revoke': `${who} a rétabli la validation des lives de ${target}`,
     'comment.hide': `${who} a masqué un commentaire`,
     'comment.unhide': `${who} a réaffiché un commentaire`,
     'comment.pin': `${who} a épinglé un commentaire`,
@@ -120,6 +124,11 @@ export function describeAudit(e: AdminAuditEntry): string {
     'comment.dismiss': `${who} a ignoré les signalements d’un commentaire`,
     'comment.delete': `${who} a supprimé un commentaire`,
     'comment.auto_hide': 'Un commentaire a été masqué automatiquement après plusieurs signalements',
+    'testimony.approve': `${who} a publié un témoignage`,
+    'testimony.reject': `${who} a refusé un témoignage`,
+    'testimony.admin_hide': `${who} a masqué un témoignage dans l’app`,
+    'testimony.admin_unhide': `${who} a réaffiché un témoignage dans l’app`,
+    'testimony.auto_hide': 'Un témoignage a été masqué automatiquement après plusieurs signalements',
     'media.delete': `${who} a supprimé le fichier ${target}`,
     'media.retry': `${who} a relancé la préparation de ${target}`,
     'country.create': `${who} a ajouté le pays ${target}`,
@@ -168,6 +177,7 @@ export const auditActionFamilies = [
   { value: 'series', label: 'Séries' },
   { value: 'live', label: 'Lives' },
   { value: 'comment', label: 'Commentaires' },
+  { value: 'testimony', label: 'Témoignages' },
   { value: 'branch', label: 'Branches' },
   { value: 'branch_role', label: 'Équipes' },
   { value: 'user', label: 'Comptes (Super Admin)' },
@@ -194,6 +204,8 @@ export function auditTargetLink(e: AdminAuditEntry): string | null {
       return e.organization ? `/admin/organizations/${e.organization.id}?tab=lives` : null;
     case 'comment':
       return '/admin/comments';
+    case 'testimony':
+      return e.organization ? `/admin/organizations/${e.organization.id}?tab=testimonies` : '/admin/testimonies';
     case 'featured_collection':
       return '/admin/featured';
     case 'country':

@@ -8,6 +8,8 @@ import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminFeaturedPage } from '@/pages/admin/AdminFeaturedPage';
 import { AdminTeachingsPage } from '@/pages/admin/AdminTeachingsPage';
+import { AdminTestimoniesPage } from '@/pages/admin/AdminTestimoniesPage';
+import { AdminLivesReviewPage } from '@/pages/admin/AdminLivesReviewPage';
 import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminCountriesPage } from '@/pages/admin/AdminCountriesPage';
@@ -30,8 +32,10 @@ import { PendingPage } from '@/pages/backoffice/PendingPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
 import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
+import { NewTeachingPage } from '@/pages/backoffice/NewTeachingPage';
 import { TeachingsPage } from '@/pages/backoffice/TeachingsPage';
 import { TeamPage } from '@/pages/backoffice/TeamPage';
+import { TestimoniesPage } from '@/pages/backoffice/TestimoniesPage';
 import { VerificationPage } from '@/pages/backoffice/VerificationPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -60,7 +64,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'teachings', element: <TeachingsPage /> },
-          { path: 'teachings/new', element: <TeachingEditPage /> },
+          { path: 'teachings/new', element: <NewTeachingPage /> },
           { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
           { path: 'series', element: <SeriesPage /> },
           { path: 'lives', element: <LivesPage /> },
@@ -69,6 +73,7 @@ export const router = createBrowserRouter([
           { path: 'team', element: <TeamPage /> },
           { path: 'activity', element: <ActivityPage /> },
           { path: 'comments', element: <CommentsPage /> },
+          { path: 'testimonies', element: <TestimoniesPage /> },
           { path: 'pending', element: <PendingPage /> },
           { path: 'branches', element: <BranchesPage /> },
           { path: 'settings', element: <SettingsPage /> },
@@ -97,6 +102,8 @@ export const router = createBrowserRouter([
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
               { path: 'themes', element: <AdminThemesPage /> },
               { path: 'comments', element: <AdminCommentsPage /> },
+              { path: 'testimonies', element: <AdminTestimoniesPage /> },
+              { path: 'lives', element: <AdminLivesReviewPage /> },
               { path: 'profile', element: <ProfilePage /> },
             ],
           },

@@ -3,11 +3,13 @@ import { modals } from '@mantine/modals';
 import { IconBroadcast, IconExternalLink, IconEye, IconEyeOff, IconPlayerStop } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '@/api/client';
 import type { LiveManaged, Paginated } from '@/api/types';
 import { DataTable, type DataTableColumn, useTableState } from '@/components/DataTable';
 import { LiveStatusBadge, PlatformIcon } from '@/components/Live';
 import { StatusBadge } from '@/components/StatusBadge';
+import { LiveTrustSwitch } from '@/components/lives/LiveTrustSwitch';
 import { formatDateTime, formatShortDate } from '@/utils/format';
 import { livePlatforms, liveStatusLabels } from '@/utils/lives';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -77,9 +79,26 @@ export function LivesTab({ orgId }: { orgId: string }) {
     {
       key: 'hidden',
       header: 'Visibilité',
-      value: (l) => (l.hiddenByAdmin ? `Masqué : ${l.adminHiddenReason ?? ''}` : 'Visible'),
+      value: (l) =>
+        l.reviewStatus === 'PENDING'
+          ? 'À valider'
+          : l.reviewStatus === 'REJECTED'
+            ? `Refusé : ${l.reviewReason ?? ''}`
+            : l.hiddenByAdmin
+              ? `Masqué : ${l.adminHiddenReason ?? ''}`
+              : 'Visible',
       render: (l) =>
-        l.hiddenByAdmin ? (
+        l.reviewStatus === 'PENDING' ? (
+          <Anchor component={Link} to="/admin/lives" size="sm" onClick={(e) => e.stopPropagation()}>
+            <StatusBadge value={{ label: 'À valider', color: 'blue' }} />
+          </Anchor>
+        ) : l.reviewStatus === 'REJECTED' ? (
+          <Tooltip label={l.reviewReason ?? 'Sans motif'} multiline w={280}>
+            <span>
+              <StatusBadge value={{ label: 'Refusé', color: 'gray' }} />
+            </span>
+          </Tooltip>
+        ) : l.hiddenByAdmin ? (
           <Tooltip label={`${l.adminHiddenReason ?? 'Sans motif'}${l.adminHiddenAt ? ` (le ${formatDateTime(l.adminHiddenAt)})` : ''}`} multiline w={280}>
             <span>
               <StatusBadge value={{ label: 'Masqué', color: 'orange' }} />
@@ -109,6 +128,7 @@ export function LivesTab({ orgId }: { orgId: string }) {
 
   return (
     <>
+      <LiveTrustSwitch orgId={orgId} />
       <DataTable
         columns={columns}
         data={query.data?.items}

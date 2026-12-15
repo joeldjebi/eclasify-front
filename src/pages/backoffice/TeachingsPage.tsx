@@ -27,6 +27,7 @@ import { formatDate, formatDateTime, formatDuration, formatShortDate, fullName }
 import { isScheduled, teachingDisplayStatus } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { branchOptions } from '@/utils/tree';
+import { DraftResumeBanner } from './series-batch/DraftResumeBanner';
 
 const TABS: { value: TeachingTab; label: string }[] = [
   { value: 'ALL', label: 'Tous' },
@@ -213,6 +214,11 @@ export function TeachingsPage() {
             Nouvel enseignement
           </Button>
         }
+      />
+      <DraftResumeBanner
+        orgId={org.id}
+        title="Brouillons en cours : séries et podcasts"
+        onResume={(seriesId) => navigate(`${base}/teachings/new?mode=serie&serie=${seriesId}`)}
       />
       <Group mb="md">
         <FilterChips

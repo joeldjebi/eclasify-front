@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconChecklist,
   IconFolder,
+  IconHeartHandshake,
   IconHistory,
   IconLayoutDashboard,
   IconMessageCircle,
@@ -20,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { useMyOrganizations, useOrganization } from '@/api/hooks';
+import { usePendingTestimonies } from '@/api/testimonies';
 import type { CommentModerationPage, Teaching } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { OrgLogo } from '@/components/OrgLogo';
@@ -53,6 +55,8 @@ export function BackofficeLayout() {
     enabled: canModerate,
     refetchInterval: 5 * 60_000,
   });
+  // Témoignages à relire avant publication (mêmes rôles que la modération des commentaires)
+  const pendingTestimonies = usePendingTestimonies(orgId, canModerate);
 
   if (org.isLoading || mine.isLoading) return <LoadingState />;
   if (org.error) {
@@ -76,6 +80,9 @@ export function BackofficeLayout() {
         { to: `${base}/audience`, label: 'Audience', icon: IconChartBar },
         ...(canModerate
           ? [{ to: `${base}/comments`, label: 'Commentaires', icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
+          : []),
+        ...(canModerate
+          ? [{ to: `${base}/testimonies`, label: 'Témoignages', icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
           : []),
         ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: 'À valider', icon: IconChecklist, count: pending.data?.length }] : []),
       ],

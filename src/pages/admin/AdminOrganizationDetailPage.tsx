@@ -11,6 +11,7 @@ import {
   IconFlag,
   IconHeadphones,
   IconHeart,
+  IconHeartHandshake,
   IconHistory,
   IconInfoCircle,
   IconMapPin,
@@ -38,6 +39,7 @@ import type { AdminOrganizationDetail, VerificationStatus } from '@/api/types';
 import { ErrorState } from '@/components/LoadingState';
 import { OrgLogo } from '@/components/OrgLogo';
 import { StatusBadge } from '@/components/StatusBadge';
+import { AdminTestimoniesList } from '@/components/testimonies/AdminTestimoniesList';
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/utils/format';
 import { verificationLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -49,7 +51,7 @@ import { OverviewTab } from './organization/OverviewTab';
 import { PreachersTab, TeamTab } from './organization/PeopleTabs';
 import { KpiTile, KpiTileSkeleton, type OpenTab, type OrgTab } from './organization/shared';
 
-const TABS: OrgTab[] = ['overview', 'branches', 'team', 'preachers', 'teachings', 'series', 'lives', 'finances', 'moderation', 'verification', 'journal'];
+const TABS: OrgTab[] = ['overview', 'branches', 'team', 'preachers', 'teachings', 'series', 'lives', 'finances', 'moderation', 'testimonies', 'verification', 'journal'];
 
 /** « +12 sur 30 jours » ou « rien sur 30 jours ». */
 const recent = (n: number) => (n > 0 ? `+${formatNumber(n)} sur 30 jours` : 'rien de nouveau sur 30 jours');
@@ -205,6 +207,7 @@ export function AdminOrganizationDetailPage() {
             <Tabs.Tab value="lives">{tabLabel('Lives', <IconBroadcast size={16} />)}</Tabs.Tab>
             <Tabs.Tab value="finances">{tabLabel('Semences', <IconSeeding size={16} />, o?.seeds.count)}</Tabs.Tab>
             <Tabs.Tab value="moderation">{tabLabel('Modération', <IconFlag size={16} />, reports, true)}</Tabs.Tab>
+            <Tabs.Tab value="testimonies">{tabLabel('Témoignages', <IconHeartHandshake size={16} />)}</Tabs.Tab>
             <Tabs.Tab value="verification">
               {tabLabel('Vérification', <IconFileCertificate size={16} />, org.verificationStatus === 'PENDING' ? 1 : undefined, true)}
             </Tabs.Tab>
@@ -238,6 +241,9 @@ export function AdminOrganizationDetailPage() {
         </Tabs.Panel>
         <Tabs.Panel value="moderation">
           <ModerationTab orgId={org.id} />
+        </Tabs.Panel>
+        <Tabs.Panel value="testimonies">
+          <AdminTestimoniesList organizationId={org.id} />
         </Tabs.Panel>
         <Tabs.Panel value="verification">
           <VerificationTab org={org} />

@@ -1,6 +1,6 @@
-import { Button, Group, Text, Tooltip } from '@mantine/core';
+import { Alert, Button, Group, Text, Tooltip } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconBroadcast, IconExternalLink, IconPencil, IconPlayerPlay, IconPlayerStop, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconBroadcast, IconExternalLink, IconInfoCircle, IconPencil, IconPlayerPlay, IconPlayerStop, IconPlus, IconTrash } from '@tabler/icons-react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router';
@@ -66,7 +66,7 @@ export function LivesPage() {
   const lives = useQuery({
     queryKey: [...queryKey, status, table.page, table.limit],
     queryFn: () =>
-      api.get<Paginated<LiveManaged>>(`/organizations/${org.id}/live-streams`, {
+      api.get<Paginated<LiveManaged> & { liveTrusted?: boolean }>(`/organizations/${org.id}/live-streams`, {
         status: status || undefined,
         page: table.page,
         limit: table.limit,
@@ -138,6 +138,20 @@ export function LivesPage() {
               <Text fw={600} lineClamp={1}>
                 {l.title}
               </Text>
+              {l.reviewStatus === 'PENDING' && (
+                <Tooltip multiline w={280} label="L’équipe Eclesify relit ce live : il sera visible des fidèles dès sa validation, généralement dans la journée.">
+                  <span>
+                    <StatusBadge value={{ label: 'En attente de validation Eclesify', color: 'blue' }} />
+                  </span>
+                </Tooltip>
+              )}
+              {l.reviewStatus === 'REJECTED' && (
+                <Tooltip multiline w={280} label={`Refusé par l’équipe Eclesify${l.reviewReason ? ` : ${l.reviewReason}` : '.'} Modifiez le lien pour le soumettre à nouveau.`}>
+                  <span>
+                    <StatusBadge value={{ label: 'Refusé', color: 'orange' }} />
+                  </span>
+                </Tooltip>
+              )}
               {l.hiddenByAdmin && (
                 <Tooltip multiline w={280} label={`L’équipe Eclesify a masqué ce live${l.adminHiddenReason ? ` : ${l.adminHiddenReason}` : '.'}`}>
                   <span>
@@ -146,10 +160,16 @@ export function LivesPage() {
                 </Tooltip>
               )}
             </Group>
-            {l.description && (
-              <Text size="xs" c="dimmed" lineClamp={1}>
-                {l.description}
+            {l.reviewStatus === 'REJECTED' && l.reviewReason ? (
+              <Text size="xs" c="orange.8" lineClamp={2}>
+                Refusé : {l.reviewReason}
               </Text>
+            ) : (
+              l.description && (
+                <Text size="xs" c="dimmed" lineClamp={1}>
+                  {l.description}
+                </Text>
+              )
             )}
           </div>
         </Group>
@@ -213,6 +233,11 @@ export function LivesPage() {
           </Button>
         }
       />
+      {lives.data && lives.data.liveTrusted === false && (
+        <Alert variant="light" color="blue" radius="lg" mb="md" icon={<IconInfoCircle size={18} />}>
+          Vos lives sont relus par l’équipe Eclesify avant d’apparaître aux fidèles. Vous pouvez les préparer et les « Passer en direct » normalement : ils deviennent visibles dès leur validation.
+        </Alert>
+      )}
       <DataTable
         columns={columns}
         data={lives.data?.items}
@@ -260,7 +285,7 @@ export function LivesPage() {
         ]}
         exportName="lives"
       />
-      <LiveFormModal editing={editing} onClose={() => setEditing(null)} branchOptions={formBranches} />
+      <LiveFormModal editing={editing} onClose={() => setEditing(null)} branchOptions={formBranches} needsReview={lives.data?.liveTrusted === false} />
     </>
   );
 }

@@ -171,8 +171,89 @@ export interface Series extends Partial<ResolvedCover> {
   title: string;
   description: string | null;
   coverId: string | null;
+  /** Préparée par l'envoi groupé et pas encore envoyée : invisible dans l'app */
+  isDraft?: boolean;
   createdAt: string;
   _count?: { teachings: number };
+}
+
+/** Choix de publication de l'envoi groupé (repris à la reprise du brouillon). */
+export interface SeriesDraftPlan {
+  mode: 'NOW' | 'SCHEDULE' | 'DRAFT';
+  rhythm?: 'DAILY' | 'WEEKLY' | 'SAME_DAY';
+  startDate?: string;
+  time?: string;
+}
+
+export interface SeriesDraftDefaults {
+  format?: 'AUDIO' | 'VIDEO';
+  preacherId?: string;
+  themeIds?: string[];
+}
+
+/** Envoi groupé en cours (GET /organizations/:orgId/series-drafts). */
+export interface SeriesDraftSummary {
+  id: string;
+  seriesId: string;
+  seriesTitle: string;
+  seriesType: SeriesType;
+  seriesIsDraft: boolean;
+  branch: { id: string; name: string };
+  createdSeries: boolean;
+  episodeCount: number;
+  updatedAt: string;
+}
+
+export interface SeriesDraftEpisode {
+  id: string;
+  key?: string | null;
+  title: string;
+  description: string | null;
+  episodeNumber: number | null;
+  preacherId: string;
+  mediaId: string | null;
+  scheduledAt: string | null;
+  themeIds: string[];
+  media: {
+    id: string;
+    kind: MediaKind;
+    status: MediaStatus;
+    originalName: string | null;
+    sizeBytes: number;
+    durationSec: number | null;
+    error: string | null;
+    previewUrl: string;
+  } | null;
+}
+
+/** Brouillon d'envoi groupé enregistré sur le serveur (GET/PUT /series/:id/draft). */
+export interface SeriesDraft {
+  id: string;
+  createdSeries: boolean;
+  plan: SeriesDraftPlan | null;
+  defaults: SeriesDraftDefaults | null;
+  updatedAt: string;
+  series: { id: string; title: string; description: string | null; type: SeriesType; coverId: string | null; isDraft: boolean; branchId: string; branchName: string };
+  episodes: SeriesDraftEpisode[];
+}
+
+/** Résultat de l'envoi final (POST /series/:id/draft/publish). */
+export interface SeriesDraftPublishResult {
+  seriesId: string;
+  seriesTitle: string;
+  seriesType: SeriesType;
+  status: 'PUBLISHED' | 'PENDING_APPROVAL';
+  count: number;
+  scheduledCount: number;
+  episodes: {
+    id: string;
+    title: string;
+    episodeNumber: number | null;
+    status: TeachingStatus;
+    scheduledAt: string | null;
+    publishedAt: string | null;
+    media: { id: string; kind: MediaKind; status: MediaStatus; durationSec: number | null } | null;
+  }[];
 }
 
 export interface Teaching extends Partial<ResolvedCover> {
@@ -445,6 +526,7 @@ export interface OrgPreacher {
 
 export type LivePlatform = 'YOUTUBE' | 'FACEBOOK' | 'TIKTOK';
 export type LiveStatus = 'SCHEDULED' | 'LIVE' | 'ENDED';
+export type LiveReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 /** Live vu par l'équipe de l'église ou le Super Admin. */
 export interface LiveManaged {
@@ -467,6 +549,11 @@ export interface LiveManaged {
   hiddenByAdmin: boolean;
   adminHiddenReason: string | null;
   adminHiddenAt: string | null;
+  /** Validation Eclesify (églises non autorisées) : invisible des fidèles tant que ce n'est pas APPROVED */
+  reviewStatus?: LiveReviewStatus;
+  /** Motif du refus, communiqué à l'église */
+  reviewReason?: string | null;
+  reviewedAt?: string | null;
   org: { id: string; name: string; sigle?: string | null; acronym: string | null; slug: string; logoUrl: string | null };
   branch: { id: string; name: string } | null;
 }

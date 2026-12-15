@@ -40,9 +40,12 @@ export function LiveFormModal({
   editing,
   onClose,
   branchOptions,
+  needsReview = false,
 }: {
   editing: LiveEditing;
   onClose: () => void;
+  /** Église non autorisée : le live sera relu par l'équipe Eclesify avant d'être visible */
+  needsReview?: boolean;
   /** Branches que l'utilisateur peut choisir (avec « Tout le ministère » pour l'administrateur) */
   branchOptions: { value: string | null; label: string }[];
 }) {
@@ -185,6 +188,15 @@ export function LiveFormModal({
             </Alert>
           )}
 
+          {needsReview && (!existing || existing.reviewStatus !== 'APPROVED') && (
+            <Alert variant="light" color="blue" radius="md" icon={<IconInfoCircle size={18} />}>
+              <Text size="sm">
+                {existing
+                  ? 'Ce live attend la validation de l’équipe Eclesify. Si vous changez le lien, il sera relu à nouveau.'
+                  : 'Votre live sera relu par l’équipe Eclesify avant d’apparaître aux fidèles (une vérification simple du lien, généralement dans la journée). Vous pouvez déjà le programmer ou le passer en direct.'}
+              </Text>
+            </Alert>
+          )}
           <Accordion variant="contained" radius="md">
             <Accordion.Item value="help">
               <Accordion.Control icon={<IconHelpCircle size={18} />}>

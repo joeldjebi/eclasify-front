@@ -11,6 +11,8 @@ export interface PendingCounts {
   documents: number;
   reportedComments: number;
   failedMedia: number;
+  /** Lives d'églises non autorisées en attente de validation */
+  pendingLives?: number;
 }
 
 export interface OrgMini {

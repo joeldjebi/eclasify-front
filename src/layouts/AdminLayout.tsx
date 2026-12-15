@@ -1,5 +1,7 @@
 import {
+  IconBroadcast,
   IconBuildingChurch,
+  IconHeartHandshake,
   IconHistory,
   IconLayoutDashboard,
   IconMessageReport,
@@ -32,6 +34,8 @@ export function AdminLayout() {
         { to: '/admin/teachings', label: 'Prédications', icon: IconMicrophone },
         { to: '/admin/featured', label: 'Mise en avant', icon: IconStar },
         { to: '/admin/comments', label: 'Commentaires', icon: IconMessageReport, count: p ? p.reportedComments : undefined },
+        { to: '/admin/testimonies', label: 'Témoignages', icon: IconHeartHandshake },
+        { to: '/admin/lives', label: 'Lives à valider', icon: IconBroadcast, count: p ? p.pendingLives : undefined },
       ],
     },
     {

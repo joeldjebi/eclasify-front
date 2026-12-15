@@ -28,6 +28,8 @@ import {
   SaveIndicator,
   StatsCard,
 } from './teaching-editor/sections';
+import { titleFromFileName } from './series-batch/filename';
+import { ImpactCard } from '@/components/testimonies/ImpactCard';
 import { statusSentence } from './teaching-editor/status';
 import { useTeachingEditor } from './teaching-editor/useTeachingEditor';
 
@@ -45,7 +47,7 @@ const STEPS = [
  * toujours visible) d'un enseignement. Pensé pour des pasteurs et secrétaires peu habitués à
  * l'informatique, souvent sur téléphone : gros boutons, phrases simples, enregistrement automatique.
  */
-export function TeachingEditPage() {
+export function TeachingEditPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { org } = useOrg();
   const { user } = useAuth();
   const { teachingId } = useParams();
@@ -180,8 +182,31 @@ export function TeachingEditPage() {
     }
   };
 
-  /** Étape suivante : le brouillon est créé dès que le titre est saisi. */
+  /**
+   * Étape suivante : le brouillon est enregistré sur le serveur à chaque « Continuer ».
+   * Dès que le fichier est envoyé, le titre est pré-rempli d'après son nom pour créer le brouillon.
+   */
   const next = async () => {
+    if (step === 0 && isNew && form.values.mediaId) {
+      if (form.values.title.trim().length < 2) {
+        const guess = titleFromFileName(media.data?.originalName ?? '').title;
+        if (guess.length >= 2) form.setFieldValue('title', guess.slice(0, 150));
+        else {
+          goStep(1);
+          return;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 0));
+      const saved = await editor.save();
+      if (!saved) return goStep(1);
+      notifySuccess('Brouillon enregistré.');
+      editor.allowLeave();
+      navigate(`${base}/teachings/${saved.id}?etape=1`, { replace: true });
+      return;
+    }
+    if (step === 0 && t) {
+      if (!(await editor.save())) return;
+    }
     if (step === 1) {
       const saved = await editor.save();
       if (!saved) return;
@@ -238,10 +263,10 @@ export function TeachingEditPage() {
   if (wizard) {
     return (
       <div className={classes.editor} style={{ maxWidth: 920 }}>
-        {backLink}
+        {!embedded && backLink}
         <Group justify="space-between" align="flex-end" mb="lg" wrap="wrap">
           <div>
-            <Title order={1}>{isNew ? 'Nouvel enseignement' : form.values.title || 'Brouillon'}</Title>
+            <Title order={embedded ? 2 : 1}>{isNew ? 'Une prédication' : form.values.title || 'Brouillon'}</Title>
             <Text c="dimmed" mt={4}>
               Suivez les étapes : vous pouvez revenir en arrière à tout moment. {t ? 'Vos changements sont enregistrés automatiquement.' : ''}
             </Text>
@@ -409,6 +434,7 @@ export function TeachingEditPage() {
               {preview}
             </Card>
             <StatsCard teaching={t} orgId={org.id} />
+            {t.status === 'PUBLISHED' && <ImpactCard teachingId={t.id} orgId={org.id} />}
             <CommentsCard teaching={t} orgId={org.id} />
           </Stack>
         </Grid.Col>
