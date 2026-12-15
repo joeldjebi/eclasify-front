@@ -2,7 +2,7 @@
 
 export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
 export type FinancialMode = 'CENTRALIZED' | 'DECENTRALIZED' | 'SHARED';
-export type BranchRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER';
+export type BranchRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER' | 'PRAYER_TEAM';
 export type TeachingStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'PUBLISHED' | 'ARCHIVED';
 export type MediaStatus = 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED';
 export type MediaKind = 'AUDIO' | 'VIDEO' | 'IMAGE' | 'DOCUMENT';
@@ -77,6 +77,8 @@ export interface Country {
   minAmount: string;
   maxAmount: string;
   commissionRate: string | null;
+  /** Numéros d'aide affichés en cas de détresse (aucun par défaut) */
+  helpLines?: { label: string; labelEn?: string; phone: string }[] | null;
   isActive: boolean;
   paymentMethods: PaymentMethod[];
 }

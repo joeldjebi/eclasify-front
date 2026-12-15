@@ -17,6 +17,7 @@ export const roleLabels: Record<BranchRole, string> = translatedLabels('labels.r
   'BRANCH_ADMIN',
   'PREACHER',
   'TREASURER',
+  'PRAYER_TEAM',
 ]);
 
 export const verificationLabels: Record<VerificationStatus, { label: string; color: string }> = translatedBadges(

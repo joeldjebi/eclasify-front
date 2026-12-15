@@ -9,6 +9,7 @@ import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminFeaturedPage } from '@/pages/admin/AdminFeaturedPage';
 import { AdminTeachingsPage } from '@/pages/admin/AdminTeachingsPage';
 import { AdminTestimoniesPage } from '@/pages/admin/AdminTestimoniesPage';
+import { AdminPrayerWallPage } from '@/pages/admin/AdminPrayerWallPage';
 import { AdminLivesReviewPage } from '@/pages/admin/AdminLivesReviewPage';
 import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
@@ -29,6 +30,7 @@ import { HomeRedirect } from '@/pages/backoffice/HomeRedirect';
 import { LivesPage } from '@/pages/backoffice/LivesPage';
 import { MediaLibraryPage } from '@/pages/backoffice/MediaLibraryPage';
 import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
+import { PrayersPage } from '@/pages/backoffice/PrayersPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
@@ -75,6 +77,7 @@ export const router = createBrowserRouter([
           { path: 'activity', element: <ActivityPage /> },
           { path: 'comments', element: <CommentsPage /> },
           { path: 'testimonies', element: <TestimoniesPage /> },
+          { path: 'prayers', element: <PrayersPage /> },
           { path: 'pending', element: <PendingPage /> },
           { path: 'branches', element: <BranchesPage /> },
           { path: 'settings', element: <SettingsPage /> },
@@ -105,6 +108,7 @@ export const router = createBrowserRouter([
               { path: 'needs', element: <AdminNeedsPage /> },
               { path: 'comments', element: <AdminCommentsPage /> },
               { path: 'testimonies', element: <AdminTestimoniesPage /> },
+              { path: 'prayer-wall', element: <AdminPrayerWallPage /> },
               { path: 'lives', element: <AdminLivesReviewPage /> },
               { path: 'profile', element: <ProfilePage /> },
             ],

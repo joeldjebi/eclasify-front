@@ -22,6 +22,7 @@ import {
   IconHeart,
   IconMessageCircle,
   IconMicrophone,
+  IconPray,
   IconPlus,
   IconProgressCheck,
   IconShare3,
@@ -35,6 +36,8 @@ import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { api } from "@/api/client";
 import type { Dashboard, RankedTeaching } from "@/api/types";
+import { useMyOrganizations } from "@/api/hooks";
+import { usePrayerSummary } from "@/api/prayer";
 import { useAuth } from "@/auth/AuthContext";
 import { ErrorState, LoadingState } from "@/components/LoadingState";
 import { PageHeader } from "@/components/PageHeader";
@@ -67,6 +70,11 @@ export function DashboardPage() {
       api.get<Dashboard>(`/organizations/${org.id}/dashboard`, { days }),
     placeholderData: keepPreviousData,
   });
+  const mine = useMyOrganizations();
+  const canPray = Boolean(
+    mine.data?.find((m) => m.id === org.id)?.roles.some((r) => r.role === "ORG_ADMIN" || r.role === "BRANCH_ADMIN"),
+  );
+  const prayers = usePrayerSummary(org.id, canPray);
   const d = query.data;
   const tc = d?.teachings;
   const totalTeachings = tc
@@ -120,6 +128,18 @@ export function DashboardPage() {
             {t("dashboard.profileLink")}
           </Anchor>
         </Alert>
+      )}
+
+      {canPray && prayers.data && (
+        <Group gap="xs" mb="lg" wrap="nowrap">
+          <IconPray size={18} color="var(--app-text-secondary)" />
+          <Text size="sm" c="dimmed">
+            {t("prayers.dashboard.week", { count: prayers.data.weekReceived, received: prayers.data.weekReceived, prayed: prayers.data.weekPrayed })}{" "}
+            <Anchor component={Link} to={`${base}/prayers`} size="sm">
+              {t("prayers.dashboard.open")}
+            </Anchor>
+          </Text>
+        </Group>
       )}
 
       {query.isLoading ? (

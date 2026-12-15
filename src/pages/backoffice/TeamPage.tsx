@@ -112,7 +112,7 @@ export function TeamPage() {
           onChange={(v) => table.setFilter('role', v)}
           options={[
             { value: '', label: t('common.all'), count: team.data?.length },
-            ...(['ORG_ADMIN', 'BRANCH_ADMIN', 'PREACHER', 'TREASURER'] as BranchRole[]).map((r) => ({ value: r, label: roleLabels[r], count: team.data ? count(r) : undefined })),
+            ...(['ORG_ADMIN', 'BRANCH_ADMIN', 'PREACHER', 'TREASURER', 'PRAYER_TEAM'] as BranchRole[]).map((r) => ({ value: r, label: roleLabels[r], count: team.data ? count(r) : undefined })),
           ]}
         />
       </Group>
@@ -237,7 +237,7 @@ function InviteModal({ opened, onClose }: { opened: boolean; onClose: () => void
     },
     onError: notifyError,
   });
-  const roles: BranchRole[] = [...(form.values.branchId === org.mainBranchId ? (['ORG_ADMIN'] as BranchRole[]) : []), 'BRANCH_ADMIN', 'PREACHER', 'TREASURER'];
+  const roles: BranchRole[] = [...(form.values.branchId === org.mainBranchId ? (['ORG_ADMIN'] as BranchRole[]) : []), 'BRANCH_ADMIN', 'PREACHER', 'TREASURER', 'PRAYER_TEAM'];
   return (
     <Modal opened={opened} onClose={onClose} title={<Text fw={700}>{t('team.addMember')}</Text>} size="lg">
       <form onSubmit={form.onSubmit((v) => add.mutate(v))}>

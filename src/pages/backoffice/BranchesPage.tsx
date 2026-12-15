@@ -284,6 +284,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
     'BRANCH_ADMIN',
     'PREACHER',
     'TREASURER',
+    'PRAYER_TEAM',
   ];
   const form = useForm({
     initialValues: { country: org.country.iso2, phone: '', role: 'PREACHER' as BranchRole, firstName: '', lastName: '' },

@@ -115,7 +115,7 @@ export interface AdminUserDetail extends AdminUser {
   hasPassword: boolean;
   branchRoles: {
     id: string;
-    role: 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER';
+    role: 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER' | 'PRAYER_TEAM';
     createdAt: string;
     branch: { id: string; name: string; city: string | null; isMain: boolean };
     organization: OrgMini & { verificationStatus: VerificationStatus };
@@ -350,7 +350,7 @@ export interface AdminOrgOverview {
   }[];
 }
 
-export type OrgRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER';
+export type OrgRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER' | 'PRAYER_TEAM';
 
 export interface AdminOrgBranch {
   id: string;

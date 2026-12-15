@@ -230,5 +230,6 @@ export const orgRoleLabels: Record<import('@/api/admin').OrgRole, { label: strin
   BRANCH_ADMIN: { label: 'Responsable de branche', color: 'teal' },
   PREACHER: { label: 'Prédicateur', color: 'violet' },
   TREASURER: { label: 'Trésorier', color: 'yellow' },
+  PRAYER_TEAM: { label: 'Équipe de prière', color: 'pink' },
 };
 

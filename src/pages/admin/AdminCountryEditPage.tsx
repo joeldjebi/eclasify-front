@@ -11,6 +11,7 @@ import {
   Switch,
   Table,
   TagsInput,
+  Text,
   TextInput,
   Title,
 } from '@mantine/core';
@@ -43,6 +44,7 @@ interface CountryForm {
   minAmount: number;
   maxAmount: number;
   commissionRate: number | '';
+  helpLines: { label: string; labelEn: string; phone: string }[];
   isActive: boolean;
 }
 
@@ -63,6 +65,7 @@ const empty: CountryForm = {
   minAmount: 100,
   maxAmount: 1_000_000,
   commissionRate: '',
+  helpLines: [],
   isActive: false,
 };
 
@@ -107,6 +110,7 @@ export function AdminCountryEditPage() {
         minAmount: Number(c.minAmount),
         maxAmount: Number(c.maxAmount),
         commissionRate: c.commissionRate === null ? '' : Number(c.commissionRate),
+        helpLines: (c.helpLines ?? []).map((l) => ({ label: l.label, labelEn: l.labelEn ?? '', phone: l.phone })),
       });
       form.resetDirty();
     }
@@ -122,6 +126,9 @@ export function AdminCountryEditPage() {
         flag: rest.flag || undefined,
         suggestedAmounts: rest.suggestedAmounts.map(Number),
         commissionRate: rest.commissionRate === '' ? undefined : rest.commissionRate,
+        helpLines: rest.helpLines
+          .filter((l) => l.label.trim() && l.phone.trim())
+          .map((l) => ({ label: l.label.trim(), labelEn: l.labelEn.trim() || undefined, phone: l.phone.trim() })),
       };
       return isNew
         ? api.post<Country>('/admin/countries', { ...body, iso2 })
@@ -180,6 +187,27 @@ export function AdminCountryEditPage() {
               <NumberInput label="Montant minimum" min={1} thousandSeparator=" " {...form.getInputProps('minAmount')} />
               <NumberInput label="Montant maximum" min={1} thousandSeparator=" " {...form.getInputProps('maxAmount')} />
             </SimpleGrid>
+            <Stack gap="xs">
+              <Title order={5}>Numéros d’aide (détresse)</Title>
+              <Text size="sm" c="dimmed">
+                Affichés avec douceur quand une demande de prière évoque une grande détresse. Saisissez uniquement des numéros que vous avez vérifiés pour ce pays ; sans numéro, l’application conseille d’appeler les urgences locales ou une personne de confiance.
+              </Text>
+              {form.values.helpLines.map((_, i) => (
+                <Group key={i} align="flex-end" wrap="wrap">
+                  <TextInput label="Nom du service" placeholder="Ex. : ligne d’écoute" style={{ flex: 2, minWidth: 180 }} {...form.getInputProps(`helpLines.${i}.label`)} />
+                  <TextInput label="Nom en anglais" placeholder="Facultatif" style={{ flex: 2, minWidth: 180 }} {...form.getInputProps(`helpLines.${i}.labelEn`)} />
+                  <TextInput label="Numéro" style={{ flex: 1, minWidth: 140 }} {...form.getInputProps(`helpLines.${i}.phone`)} />
+                  <Button variant="subtle" color="gray" onClick={() => form.removeListItem('helpLines', i)}>
+                    Retirer
+                  </Button>
+                </Group>
+              ))}
+              <Group>
+                <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} disabled={form.values.helpLines.length >= 6} onClick={() => form.insertListItem('helpLines', { label: '', labelEn: '', phone: '' })}>
+                  Ajouter un numéro
+                </Button>
+              </Group>
+            </Stack>
             <Group justify="flex-end">
               <Button type="submit" loading={save.isPending}>
                 Enregistrer

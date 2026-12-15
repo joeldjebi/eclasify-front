@@ -76,7 +76,8 @@
       "ORG_ADMIN": "Organization administrator",
       "BRANCH_ADMIN": "Branch leader",
       "PREACHER": "Preacher",
-      "TREASURER": "Treasurer"
+      "TREASURER": "Treasurer",
+      "PRAYER_TEAM": "Prayer team"
     },
     "verification": {
       "PENDING": "Awaiting verification",
@@ -158,7 +159,8 @@
     "verificationPending": "The Eclesify team is verifying your ministry. You can already set up your branches, your team and your messages; publishing will open once verification is complete.",
     "verificationAction": "One more step before publishing: complete the requested items and the Eclesify team will resume the verification.",
     "verificationNote": "Note from the team: {note}",
-    "verificationLink": "Send or track my documents"
+    "verificationLink": "Send or track my documents",
+    "prayers": "Prayers"
   },
   "activity": {
     "actions": {
@@ -1875,6 +1877,102 @@
         "label": "Other document",
         "help": "Any other useful paper: certificate, official letter, letter of recommendation…"
       }
+    }
+  },
+  "prayers": {
+    "page": {
+      "description": "Your members’ prayer requests. Only authorized people can read them, and every read is logged.",
+      "privacy": "These requests are confidential: please don’t share them outside the prayer team.",
+      "tabRequests": "Requests",
+      "tabWall": "Prayer wall",
+      "allNeeds": "All topics",
+      "other": "Other",
+      "needFilter": "Topic",
+      "statusFilter": "Status",
+      "all": "All",
+      "showMore": "Show more",
+      "selectOne": "Choose a request to read it.",
+      "emptyTitle": "No requests yet",
+      "emptyHint": "When a member entrusts you with a prayer request, it will appear here.",
+      "emptyFiltered": "No requests match these filters."
+    },
+    "status": {
+      "RECEIVED": "Received",
+      "PRAYED": "Prayed for",
+      "ANSWERED": "Answered",
+      "CLOSED": "Closed"
+    },
+    "visibility": {
+      "PASTOR_ONLY": "Pastor and administrators",
+      "PRAYER_TEAM": "Prayer team"
+    },
+    "list": {
+      "newBadge": "New",
+      "prayedTimes_one": "Prayed {count} time",
+      "prayedTimes_other": "Prayed {count} times",
+      "reported": "Reported",
+      "assigned": "Assigned to {name}"
+    },
+    "detail": {
+      "from": "From",
+      "contact": "May be contacted",
+      "contactCall": "by phone call",
+      "contactWhatsapp": "on WhatsApp",
+      "noContact": "This person didn’t ask to be contacted.",
+      "anonymousNote": "This person chose to stay anonymous.",
+      "prayedCount_zero": "Not prayed for yet",
+      "prayedCount_one": "Prayed for {count} time",
+      "prayedCount_other": "Prayed for {count} times",
+      "lastPrayed": "Last time: {date}",
+      "prayedButton": "We have prayed",
+      "prayedHint": "The member will be told that your church prayed for them. You can do it as many times as you like.",
+      "prayedDone": "The member has been notified. Thank you for carrying this prayer.",
+      "note": "Internal note",
+      "noteHint": "Visible only to the authorized team, never to the member.",
+      "noteSave": "Save note",
+      "noteSaved": "Note saved.",
+      "assign": "Assign to…",
+      "assignNone": "No one",
+      "assigned": "Request assigned.",
+      "report": "Report",
+      "reportTitle": "Report this request?",
+      "reportText": "Use this for an abusive or inappropriate request. It will be counted in the platform statistics, without its content being shared.",
+      "reportConfirm": "Report",
+      "reported": "Request reported.",
+      "close": "Close",
+      "closeTitle": "Close this request?",
+      "closeText": "It will no longer be suggested for prayer. You can still read it.",
+      "closeConfirm": "Close",
+      "closed": "Request closed.",
+      "cancel": "Cancel",
+      "finished": "This request is finished.",
+      "wallStatus": "Prayer wall: {status}"
+    },
+    "wall": {
+      "description": "Members who wish to can share a public version of their request. Approve it before it appears on the wall.",
+      "tabs": {
+        "PENDING": "To approve",
+        "APPROVED": "Published",
+        "REJECTED": "Declined"
+      },
+      "approve": "Approve",
+      "reject": "Decline",
+      "approved": "Post approved.",
+      "rejected": "Post declined.",
+      "rejectTitle": "Decline this post",
+      "rejectDescription": "The reason is shared with its author.",
+      "empty": {
+        "PENDING": "No posts to approve",
+        "APPROVED": "No posts",
+        "REJECTED": "No declined posts"
+      },
+      "prayCount": "{count} 🙏",
+      "hiddenBadge": "Hidden"
+    },
+    "dashboard": {
+      "week_one": "{received} request this week, {prayed} lifted in prayer",
+      "week_other": "{received} requests this week, {prayed} lifted in prayer",
+      "open": "Open prayers"
     }
   }
 }

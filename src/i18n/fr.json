@@ -76,7 +76,8 @@
       "ORG_ADMIN": "Administrateur de l'organisation",
       "BRANCH_ADMIN": "Responsable de branche",
       "PREACHER": "Prédicateur",
-      "TREASURER": "Trésorier"
+      "TREASURER": "Trésorier",
+      "PRAYER_TEAM": "Équipe de prière"
     },
     "verification": {
       "PENDING": "En attente de vérification",
@@ -158,7 +159,8 @@
     "verificationPending": "L'équipe Eclesify vérifie votre ministère. Vous pouvez déjà préparer vos branches, votre équipe et vos enseignements ; la publication sera possible après la vérification.",
     "verificationAction": "Encore une étape avant de publier : complétez les éléments demandés et l’équipe Eclesify reprendra la vérification.",
     "verificationNote": "Note de l’équipe : {note}",
-    "verificationLink": "Envoyer ou suivre mes documents"
+    "verificationLink": "Envoyer ou suivre mes documents",
+    "prayers": "Prières"
   },
   "activity": {
     "actions": {
@@ -1875,6 +1877,102 @@
         "label": "Autre document",
         "help": "Tout autre papier utile : attestation, courrier officiel, lettre de recommandation…"
       }
+    }
+  },
+  "prayers": {
+    "page": {
+      "description": "Les demandes de prière de vos fidèles. Seules les personnes autorisées les lisent ; chaque lecture est consignée.",
+      "privacy": "Ces demandes sont confidentielles : ne les partagez pas en dehors de l’équipe de prière.",
+      "tabRequests": "Demandes",
+      "tabWall": "Mur de prière",
+      "allNeeds": "Tous les sujets",
+      "other": "Autre",
+      "needFilter": "Sujet",
+      "statusFilter": "Statut",
+      "all": "Toutes",
+      "showMore": "Voir plus",
+      "selectOne": "Choisissez une demande pour la lire.",
+      "emptyTitle": "Aucune demande pour le moment",
+      "emptyHint": "Quand un fidèle vous confiera une demande de prière, elle apparaîtra ici.",
+      "emptyFiltered": "Aucune demande pour ces filtres."
+    },
+    "status": {
+      "RECEIVED": "Reçue",
+      "PRAYED": "Priée",
+      "ANSWERED": "Exaucée",
+      "CLOSED": "Close"
+    },
+    "visibility": {
+      "PASTOR_ONLY": "Pasteur et administrateurs",
+      "PRAYER_TEAM": "Équipe de prière"
+    },
+    "list": {
+      "newBadge": "Nouvelle",
+      "prayedTimes_one": "Priée {count} fois",
+      "prayedTimes_other": "Priée {count} fois",
+      "reported": "Signalée",
+      "assigned": "Confiée à {name}"
+    },
+    "detail": {
+      "from": "De la part de",
+      "contact": "Peut être recontacté(e)",
+      "contactCall": "par appel",
+      "contactWhatsapp": "par WhatsApp",
+      "noContact": "Cette personne n’a pas demandé à être recontactée.",
+      "anonymousNote": "Cette personne a choisi de rester anonyme.",
+      "prayedCount_zero": "Pas encore portée en prière",
+      "prayedCount_one": "Portée en prière {count} fois",
+      "prayedCount_other": "Portée en prière {count} fois",
+      "lastPrayed": "Dernière fois : {date}",
+      "prayedButton": "Nous avons prié",
+      "prayedHint": "Le fidèle sera prévenu que votre église a prié pour lui. Vous pouvez le refaire autant de fois que vous le souhaitez.",
+      "prayedDone": "Le fidèle a été prévenu. Merci de porter cette prière.",
+      "note": "Note interne",
+      "noteHint": "Visible uniquement par l’équipe autorisée, jamais par le fidèle.",
+      "noteSave": "Enregistrer la note",
+      "noteSaved": "Note enregistrée.",
+      "assign": "Confier à…",
+      "assignNone": "Personne",
+      "assigned": "Demande confiée.",
+      "report": "Signaler",
+      "reportTitle": "Signaler cette demande ?",
+      "reportText": "Utilisez ce bouton pour une demande abusive ou inappropriée. Elle sera comptée dans les statistiques de la plateforme, sans que son contenu soit transmis.",
+      "reportConfirm": "Signaler",
+      "reported": "Demande signalée.",
+      "close": "Clore",
+      "closeTitle": "Clore cette demande ?",
+      "closeText": "Elle ne sera plus proposée à la prière. Vous pourrez toujours la relire.",
+      "closeConfirm": "Clore",
+      "closed": "Demande close.",
+      "cancel": "Annuler",
+      "finished": "Cette demande est terminée.",
+      "wallStatus": "Mur de prière : {status}"
+    },
+    "wall": {
+      "description": "Les fidèles qui le souhaitent partagent une version publique de leur demande. Validez-la avant qu’elle n’apparaisse sur le mur.",
+      "tabs": {
+        "PENDING": "À valider",
+        "APPROVED": "Publiées",
+        "REJECTED": "Refusées"
+      },
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "approved": "Publication approuvée.",
+      "rejected": "Publication refusée.",
+      "rejectTitle": "Refuser cette publication",
+      "rejectDescription": "Le motif est communiqué à son auteur.",
+      "empty": {
+        "PENDING": "Aucune publication à valider",
+        "APPROVED": "Aucune publication",
+        "REJECTED": "Aucune publication refusée"
+      },
+      "prayCount": "{count} 🙏",
+      "hiddenBadge": "Masquée"
+    },
+    "dashboard": {
+      "week_one": "{received} demande cette semaine, {prayed} portées en prière",
+      "week_other": "{received} demandes cette semaine, {prayed} portées en prière",
+      "open": "Ouvrir les prières"
     }
   }
 }

@@ -6,6 +6,7 @@ import {
   IconChecklist,
   IconFolder,
   IconHeartHandshake,
+  IconPray,
   IconHistory,
   IconLayoutDashboard,
   IconMessageCircle,
@@ -18,9 +19,10 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { useMyOrganizations, useOrganization } from '@/api/hooks';
+import { usePendingWall, usePrayerSummary } from '@/api/prayer';
 import { usePendingTestimonies } from '@/api/testimonies';
 import type { CommentModerationPage, Teaching } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
@@ -34,6 +36,7 @@ import type { OrgContext } from './OrgContext';
 export function BackofficeLayout() {
   const { orgId = '' } = useParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { t } = useT();
   const mine = useMyOrganizations();
   const org = useOrganization(orgId);
@@ -48,8 +51,15 @@ export function BackofficeLayout() {
     mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN'),
   );
   const canModerate = Boolean(
-    mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role !== 'TREASURER'),
+    mine.data?.find((m) => m.id === orgId)?.roles.some((r) => r.role !== 'TREASURER' && r.role !== 'PRAYER_TEAM'),
   );
+  // Prières : pasteur et administrateurs (tout), équipe de prière (ses demandes seulement)
+  const myRolesEarly = mine.data?.find((m) => m.id === orgId)?.roles ?? [];
+  const canPray = myRolesEarly.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN' || r.role === 'PRAYER_TEAM');
+  const prayerOnly = canPray && !myRolesEarly.some((r) => r.role !== 'PRAYER_TEAM');
+  const prayerAdmin = myRolesEarly.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN');
+  const prayerSummary = usePrayerSummary(orgId, canPray);
+  const pendingWall = usePendingWall(orgId, prayerAdmin);
   const reported = useQuery({
     queryKey: ['comments-moderation', 'reported-count', orgId],
     queryFn: () =>
@@ -68,10 +78,20 @@ export function BackofficeLayout() {
 
   const o = org.data;
   const base = `/o/${orgId}`;
+  // L'équipe de prière n'a que la boîte « Prières »
+  if (prayerOnly && pathname === base) return <Navigate to={`${base}/prayers`} replace />;
   const myRoles = mine.data?.find((m) => m.id === orgId)?.roles ?? [];
   const roleLabel = o.isOrgAdmin ? t('nav.roleAdmin') : myRoles[0] ? roleLabels[myRoles[0].role] : t('nav.roleMember');
 
-  const sections: NavSection[] = [
+  const prayerLink = {
+    to: `${base}/prayers`,
+    label: t('nav.prayers'),
+    icon: IconPray,
+    count: (prayerSummary.data?.new ?? 0) + (pendingWall.data?.pending ?? 0) || undefined,
+  };
+  const sections: NavSection[] = prayerOnly
+    ? [{ label: t('nav.sectionSteering'), links: [prayerLink] }]
+    : [
     {
       label: t('nav.sectionSteering'),
       links: [
@@ -86,6 +106,7 @@ export function BackofficeLayout() {
         ...(canModerate
           ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
           : []),
+        ...(canPray ? [prayerLink] : []),
         ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),
       ],
     },
