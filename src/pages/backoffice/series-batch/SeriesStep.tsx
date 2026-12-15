@@ -1,6 +1,7 @@
 import { Alert, Box, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import { IconInfoCircle, IconPlaylistAdd, IconPlaylist } from '@tabler/icons-react';
 import type { PublicTheme, Series } from '@/api/types';
+import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { MediaUploader } from '@/components/MediaUploader';
 import editorClasses from '../teaching-editor/editor.module.css';
 import { ThemeChipsField } from '../teaching-editor/fields';
@@ -104,7 +105,14 @@ export function SeriesStep({
             value={s.seriesId}
             onChange={(v) => {
               const chosen = seriesList.find((x) => x.id === v);
-              set({ seriesId: v, title: chosen?.title ?? '', description: chosen?.description ?? '', type: chosen?.type ?? 'SERIES', coverId: chosen?.coverId ?? null });
+              set({
+                seriesId: v,
+                title: chosen?.title ?? '',
+                description: chosen?.description ?? '',
+                type: chosen?.type ?? 'SERIES',
+                coverId: chosen?.coverId ?? null,
+                language: chosen?.language ?? 'fr',
+              });
             }}
             error={errors.seriesId}
             nothingFoundMessage="Aucune série ne correspond"
@@ -209,6 +217,13 @@ export function SeriesStep({
           </Group>
         )}
         <ThemeChipsField themes={themes} value={s.themeIds} onChange={(v) => set({ themeIds: v })} max={MAX_THEMES} />
+        <ContentLanguageField
+          id="batch-language"
+          label="Langue des épisodes"
+          description={editable ? 'Celle de la série ; un épisode peut en avoir une autre (« Plus d’options »).' : 'Par défaut, celle de la série ; un épisode peut en avoir une autre (« Plus d’options »).'}
+          value={s.language}
+          onChange={(language) => set({ language })}
+        />
       </Stack>
     </Stack>
   );

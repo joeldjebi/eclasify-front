@@ -18,7 +18,9 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useState } from 'react';
+import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { formatBytes, formatDuration } from '@/utils/format';
+import { languageLabel } from '@/utils/languages';
 import classes from './batch.module.css';
 import { PreviewPlayer } from './PreviewPlayer';
 import { formatPlanned, overrideToIso, plannedDates } from './schedule';
@@ -327,6 +329,13 @@ function EpisodeCard({
                     </ActionIcon>
                   ) : null
                 }
+              />
+              <ContentLanguageField
+                id={`episode-language-${e.key}`}
+                label="Langue de l’épisode"
+                description={`Par défaut, celle de la série (${languageLabel(batch.series.language)}).`}
+                value={e.language ?? batch.series.language}
+                onChange={(language) => set({ language: language === batch.series.language ? null : language })}
               />
             </Stack>
           </Collapse>

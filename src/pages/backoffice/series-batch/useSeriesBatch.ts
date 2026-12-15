@@ -2,7 +2,7 @@ import { useWindowEvent } from '@mantine/hooks';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { friendlyError } from '@/api/errors';
-import type { Media, MediaStatus, SeriesDraft, SeriesDraftPlan, SeriesType } from '@/api/types';
+import type { ContentLanguage, Media, MediaStatus, SeriesDraft, SeriesDraftPlan, SeriesType } from '@/api/types';
 import { splitFileDate } from '../teaching-form/kinds';
 import { naturalCompare, titleFromFileName } from './filename';
 import { readLocalDuration } from './media';
@@ -35,6 +35,8 @@ export interface Episode {
   description: string;
   /** null : le prédicateur de la série */
   preacherId: string | null;
+  /** null ou absent : la langue de la série */
+  language?: ContentLanguage | null;
   /** Date particulière « AAAA-MM-JJTHH:mm » (heure du ministère) ; null : selon le calendrier */
   dateOverride: string | null;
   mediaId: string | null;
@@ -55,6 +57,8 @@ export interface SeriesForm {
   branchId: string | null;
   preacherId: string | null;
   themeIds: string[];
+  /** Langue de la série (nouvelle) et, par défaut, de ses épisodes */
+  language: ContentLanguage;
 }
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'error'; at: Date | null; error?: string };
@@ -71,6 +75,7 @@ const EMPTY_SERIES: SeriesForm = {
   branchId: null,
   preacherId: null,
   themeIds: [],
+  language: 'fr',
 };
 
 const DEFAULT_PLAN: SeriesDraftPlan = { mode: 'NOW', rhythm: 'WEEKLY', time: '08:00' };
@@ -290,6 +295,8 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
           description: e.description.trim() || undefined,
           mediaId: e.mediaId,
           ...(e.preacherId ? { preacherId: e.preacherId } : {}),
+          // Langue de l'épisode, sinon celle choisie pour la série
+          language: e.language ?? s.language,
           scheduledAt: overrideToIso(e.dateOverride, tz) ?? planned[i],
         })),
     };
@@ -377,7 +384,9 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
       branchId: draft.series.branchId,
       preacherId: draft.defaults?.preacherId ?? sameSeries?.series.preacherId ?? null,
       themeIds: draft.defaults?.themeIds ?? sameSeries?.series.themeIds ?? [],
+      language: sameSeries?.series.language ?? draft.series.language ?? 'fr',
     });
+    const seriesLanguage = sameSeries?.series.language ?? draft.series.language ?? 'fr';
     if (draft.plan) setPlan({ ...DEFAULT_PLAN, ...draft.plan });
     const planned = plannedDates({ ...DEFAULT_PLAN, ...draft.plan }, draft.episodes.length, tz);
     const fromServer: Episode[] = draft.episodes.map((x, i) => {
@@ -395,6 +404,7 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
         title: mine?.title ?? x.title,
         description: mine?.description ?? x.description ?? '',
         preacherId: mine ? mine.preacherId : x.preacherId === (draft.defaults?.preacherId ?? userId) ? null : x.preacherId,
+        language: mine ? (mine.language ?? null) : x.language && x.language !== seriesLanguage ? x.language : null,
         dateOverride: mine?.dateOverride ?? scheduled,
         mediaId: x.mediaId,
         mediaStatus: x.media?.status,
@@ -413,7 +423,8 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
 
   /** Reprend une saisie locale qui n'a pas encore atteint le serveur (série pas encore créée). */
   const restoreFromLocal = (local: Stored) => {
-    setSeries(local.series);
+    // Saisie enregistrée avant l'ajout de la langue : français par défaut
+    setSeries({ ...local.series, language: local.series.language ?? 'fr' });
     setPlan(local.plan);
     setStep(0);
     setRestored('local');

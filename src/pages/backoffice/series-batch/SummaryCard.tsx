@@ -2,6 +2,7 @@ import { Anchor, Card, Divider, Group, Progress, Stack, Text, Title } from '@man
 import { IconAlertCircle, IconCheck, IconCloudUpload } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { formatDuration } from '@/utils/format';
+import { languageLabel } from '@/utils/languages';
 import classes from './batch.module.css';
 import type { SaveStatus, SeriesBatch } from './useSeriesBatch';
 
@@ -57,6 +58,7 @@ export function SummaryCard({ batch, branchName, needsApproval }: { batch: Serie
         <Row label="Épisodes" value={String(episodes.length)} />
         {episodes.length > 0 && <Row label="Avec description" value={`${episodes.filter((e) => e.description.trim()).length} / ${episodes.length}`} />}
         <Row label="Durée totale" value={total ? formatDuration(total) : '—'} />
+        <Row label="Langue" value={languageLabel(series.language)} />
         <Row label="Publication" value={plan.mode === 'NOW' && needsApproval ? 'Envoi pour validation' : PLAN_LABEL[plan.mode]} />
         {episodes.length > 0 && (
           <>

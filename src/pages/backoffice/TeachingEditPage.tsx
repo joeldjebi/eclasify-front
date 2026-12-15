@@ -26,6 +26,7 @@ import { ImpactCard } from '@/components/testimonies/ImpactCard';
 import { useOrg } from '@/layouts/OrgContext';
 import { formatDateTime, formatDuration, fullName } from '@/utils/format';
 import { teachingDisplayStatus } from '@/utils/labels';
+import { languageLabel } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { AppPreview } from './teaching-editor/AppPreview';
 import editorClasses from './teaching-editor/editor.module.css';
@@ -175,7 +176,9 @@ export function TeachingEditPage() {
     : media.data
       ? `${media.data.originalName ?? 'Fichier'}${media.data.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}`
       : 'Aucun fichier';
-  const infoText = [v.title.trim() || 'Sans titre', preacherLabel, v.preachedOn ? dayjs(v.preachedOn).format('D MMM YYYY') : null].filter(Boolean).join(' · ');
+  const infoText = [v.title.trim() || 'Sans titre', preacherLabel, v.preachedOn ? dayjs(v.preachedOn).format('D MMM YYYY') : null, languageLabel(v.language)]
+    .filter(Boolean)
+    .join(' · ');
 
   const section = (value: string, SectionIcon: Icon, title: string, summary: string, content: ReactNode) => (
     <Accordion.Item value={value} className={formClasses.section}>

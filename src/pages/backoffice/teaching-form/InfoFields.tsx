@@ -4,6 +4,7 @@ import { IconChevronDown } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import type { PublicTheme, Teaching } from '@/api/types';
+import { ContentLanguageField } from '@/components/ContentLanguageField';
 import editorClasses from '../teaching-editor/editor.module.css';
 import { BibleReferencesField, ThemeChipsField } from '../teaching-editor/fields';
 import { ImageSection } from '../teaching-editor/sections';
@@ -15,7 +16,7 @@ type Form = UseFormReturnType<TeachingForm>;
 /**
  * Informations du message. Message seul : tout est visible. Épisode d'une série ou d'un podcast :
  * le titre et une petite description sont mis en avant ; le reste (prédicateur, date, versets,
- * thèmes, image) est repris de la série et rangé dans « Plus d'options ».
+ * thèmes, image, langue) est repris de la série et rangé dans « Plus d'options ».
  */
 export function InfoFields({
   form,
@@ -143,6 +144,12 @@ export function InfoFields({
         </Text>
         <ImageSection form={form} branchId={branchId} teaching={teaching} />
       </div>
+      <ContentLanguageField
+        id="teaching-language"
+        value={v.language}
+        onChange={(x) => form.setFieldValue('language', x)}
+        description={episode ? 'Par défaut, celle de la série. Les fidèles peuvent filtrer les messages par langue.' : 'Français par défaut. Les fidèles peuvent filtrer les messages par langue.'}
+      />
       <Switch
         id="teaching-comments"
         size="md"
@@ -178,7 +185,8 @@ export function InfoFields({
           <Text size="sm">
             Le reste est repris {seriesLabel ?? 'de la série'} : prédicateur <b>{preacherLabel.replace(' (moi)', '')}</b>
             {v.themeIds.length ? `, ${v.themeIds.length} thème${v.themeIds.length > 1 ? 's' : ''}` : ''}
-            {v.preachedOn ? `, message du ${dayjs(v.preachedOn).format('D MMMM YYYY')}` : ''}.
+            {v.preachedOn ? `, message du ${dayjs(v.preachedOn).format('D MMMM YYYY')}` : ''}
+            {v.language === 'en' ? ', en anglais' : ''}.
           </Text>
           <Button
             variant="subtle"

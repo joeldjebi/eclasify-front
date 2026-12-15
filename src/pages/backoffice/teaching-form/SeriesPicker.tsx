@@ -2,6 +2,7 @@ import { Alert, Badge, Box, Button, Group, NumberInput, Skeleton, Stack, Text, T
 import { IconCheck, IconInfoCircle, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { Series } from '@/api/types';
+import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { MediaUploader } from '@/components/MediaUploader';
 import { coverBackground } from '@/utils/covers';
 import { formatShortDate } from '@/utils/format';
@@ -250,6 +251,13 @@ export function SeriesPicker({
                 </Text>
                 <MediaUploader branchId={branchId} kind="IMAGE" mediaId={newSeries.coverId} onUploaded={(m) => setNew({ coverId: m.id })} compact />
               </div>
+              <ContentLanguageField
+                id="teaching-new-series-language"
+                label="Langue"
+                description="Proposée par défaut pour chaque épisode."
+                value={newSeries.language}
+                onChange={(language) => setNew({ language })}
+              />
               <Group justify="flex-end" gap="sm">
                 <Button variant="default" size="md" onClick={() => onNewSeriesChange(EMPTY_NEW_SERIES)}>
                   Annuler

@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { api } from '@/api/client';
-import type { Teaching } from '@/api/types';
+import type { ContentLanguage, Teaching } from '@/api/types';
 import { notifyError } from '@/utils/notify';
 
 export interface TeachingForm {
@@ -21,6 +21,8 @@ export interface TeachingForm {
   /** Jour où le message a été prêché, « AAAA-MM-JJ » ('' : non précisé) */
   preachedOn: string;
   commentsEnabled: boolean;
+  /** Langue dans laquelle le message a été prêché (fr par défaut, celle de la série pour un épisode) */
+  language: ContentLanguage;
 }
 
 export const MAX_THEMES = 3;
@@ -39,6 +41,7 @@ const EMPTY: TeachingForm = {
   themeIds: [],
   preachedOn: '',
   commentsEnabled: true,
+  language: 'fr',
 };
 
 /** Formulaire vide, avec des valeurs de départ (ex : date du jour). */
@@ -56,6 +59,7 @@ const fromTeaching = (t: Teaching): TeachingForm => ({
   themeIds: (t.themes ?? []).map((th) => th.id),
   preachedOn: t.preachedOn ? t.preachedOn.slice(0, 10) : '',
   commentsEnabled: t.commentsEnabled,
+  language: t.language ?? 'fr',
 });
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -122,6 +126,7 @@ export function useTeachingEditor({
       themeIds: v.themeIds,
       preachedOn: v.preachedOn || empty,
       commentsEnabled: v.commentsEnabled,
+      language: v.language,
     };
   };
 

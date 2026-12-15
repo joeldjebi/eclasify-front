@@ -11,6 +11,7 @@ import type { LibraryMedia, Media, Series, Teaching } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { useOrg } from '@/layouts/OrgContext';
 import { formatDuration, fullName } from '@/utils/format';
+import { languageLabel } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { titleFromFileName } from '../series-batch/filename';
 import { PLAY_EVENT, PreviewPlayer } from '../series-batch/PreviewPlayer';
@@ -43,7 +44,7 @@ const STEPS = [
 const LAST = STEPS.length - 1;
 
 /** Champs rangés dans « Plus d'options » pour un épisode */
-const MORE_FIELDS = ['teaching-preacher', 'teaching-date', 'teaching-comments'];
+const MORE_FIELDS = ['teaching-preacher', 'teaching-date', 'teaching-comments', 'teaching-language'];
 
 const pauseAll = () => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: '' }));
 
@@ -249,10 +250,14 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     }
   };
 
-  /** Série choisie : le prédicateur et les thèmes du dernier épisode servent de point de départ. */
+  /**
+   * Série choisie : sa langue, puis le prédicateur et les thèmes du dernier épisode servent de
+   * point de départ.
+   */
   const selectSeries = (s: Series | null) => {
     form.setFieldValue('seriesId', s?.id ?? null);
     setErrors((e) => ({ ...e, series: undefined }));
+    if (s?.language) form.setFieldValue('language', s.language);
     const last = s?.lastEpisode;
     if (!last) return;
     const cur = form.getValues();
@@ -464,6 +469,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     { label: 'Versets', value: v.bibleReferences.join(' · ') || '—', step: 2 },
     { label: 'Thèmes', value: themeNames.join(', ') || '—', step: 2 },
     { label: 'Image', value: coverText, step: 2 },
+    { label: 'Langue', value: languageLabel(v.language), step: 2, field: 'teaching-language' },
     { label: 'Commentaires', value: v.commentsEnabled ? 'Autorisés' : 'Désactivés', step: 2, field: 'teaching-comments' },
     ...(publishable.length > 1 && branchName ? [{ label: 'Branche', value: branchName, step: 0, field: 'teaching-branch' }] : []),
     { label: 'Publication', value: planText, step: 3, field: 'teaching-publish' },

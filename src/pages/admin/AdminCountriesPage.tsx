@@ -18,6 +18,7 @@ export function AdminCountriesPage() {
 
   const columns: DataTableColumn<Country>[] = [
     { key: 'name', header: 'Pays', sortable: true, card: 'title', value: (c) => c.name, render: (c) => <Text fw={500}>{`${c.flag ?? ''} ${c.name}`.trim()}</Text> },
+    { key: 'nameEn', header: 'En anglais', visibleFrom: 'md', value: (c) => c.nameEn ?? '', render: (c) => <Text size="sm" c={c.nameEn ? undefined : 'dimmed'}>{c.nameEn ?? 'À traduire'}</Text> },
     { key: 'phoneCode', header: 'Indicatif', sortable: true, value: (c) => c.phoneCode },
     { key: 'currency', header: 'Devise', sortable: true, value: (c) => `${c.currencyCode} (${c.currencySymbol})` },
     {
@@ -71,7 +72,7 @@ export function AdminCountriesPage() {
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
-        search={{ placeholder: 'Rechercher un pays…', text: (c) => `${c.name} ${c.iso2} ${c.currencyCode}` }}
+        search={{ placeholder: 'Rechercher un pays…', text: (c) => `${c.name} ${c.nameEn ?? ''} ${c.iso2} ${c.currencyCode}` }}
         empty={{
           icon: IconWorld,
           title: 'Aucun pays',

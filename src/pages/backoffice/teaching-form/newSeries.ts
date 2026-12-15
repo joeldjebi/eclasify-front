@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import type { Series } from '@/api/types';
+import type { ContentLanguage, Series } from '@/api/types';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { kindToSeriesType, type TeachingKind } from './kinds';
 
@@ -10,9 +10,11 @@ export interface NewSeriesDraft {
   title: string;
   description: string;
   coverId: string | null;
+  /** Langue de la série (proposée à ses épisodes) */
+  language: ContentLanguage;
 }
 
-export const EMPTY_NEW_SERIES: NewSeriesDraft = { open: false, title: '', description: '', coverId: null };
+export const EMPTY_NEW_SERIES: NewSeriesDraft = { open: false, title: '', description: '', coverId: null, language: 'fr' };
 
 /** Création d'une série ou d'un podcast depuis le formulaire (responsables de la branche). */
 export function useCreateSeries(branchId: string | null) {
@@ -24,6 +26,7 @@ export function useCreateSeries(branchId: string | null) {
         description: draft.description.trim() || undefined,
         type: kindToSeriesType(kind) ?? 'SERIES',
         coverId: draft.coverId ?? undefined,
+        language: draft.language,
       }),
     onSuccess: async (s) => {
       notifySuccess(`${s.type === 'PODCAST' ? 'Podcast' : 'Série'} « ${s.title} » créé${s.type === 'PODCAST' ? '' : 'e'}.`);

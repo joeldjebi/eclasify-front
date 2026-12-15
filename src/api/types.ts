@@ -53,11 +53,16 @@ export interface PaymentMethod {
   isActive: boolean;
 }
 
+/** Langue d'un message ou d'une série (le contenu n'est jamais traduit). */
+export type ContentLanguage = 'fr' | 'en';
+
 export interface Country {
   id: string;
   iso2: string;
   iso3: string;
   name: string;
+  /** Nom anglais (app en anglais) ; null : le nom français est utilisé */
+  nameEn: string | null;
   phoneCode: string;
   phoneLength: number;
   currencyCode: string;
@@ -170,6 +175,8 @@ export interface Series extends Partial<ResolvedCover> {
   type: SeriesType;
   title: string;
   description: string | null;
+  /** Langue de la série, proposée par défaut à ses épisodes */
+  language?: ContentLanguage;
   coverId: string | null;
   /** Préparée par l'envoi groupé et pas encore envoyée : invisible dans l'app */
   isDraft?: boolean;
@@ -239,6 +246,7 @@ export interface SeriesDraftEpisode {
   mediaId: string | null;
   scheduledAt: string | null;
   themeIds: string[];
+  language?: ContentLanguage;
   media: {
     id: string;
     kind: MediaKind;
@@ -258,7 +266,17 @@ export interface SeriesDraft {
   plan: SeriesDraftPlan | null;
   defaults: SeriesDraftDefaults | null;
   updatedAt: string;
-  series: { id: string; title: string; description: string | null; type: SeriesType; coverId: string | null; isDraft: boolean; branchId: string; branchName: string };
+  series: {
+    id: string;
+    title: string;
+    description: string | null;
+    type: SeriesType;
+    language?: ContentLanguage;
+    coverId: string | null;
+    isDraft: boolean;
+    branchId: string;
+    branchName: string;
+  };
   episodes: SeriesDraftEpisode[];
 }
 
@@ -289,6 +307,8 @@ export interface Teaching extends Partial<ResolvedCover> {
   episodeNumber: number | null;
   title: string;
   description: string | null;
+  /** Langue dans laquelle le message a été prêché */
+  language?: ContentLanguage;
   /** Jour où le message a été prêché (ISO, minuit UTC) */
   preachedOn?: string | null;
   bibleReferences: string[];
@@ -342,6 +362,8 @@ export interface PublicTheme extends ThemeSummary {
 
 /** Thème vu par le Super Admin (GET /admin/themes). */
 export interface AdminTheme extends ThemeSummary {
+  /** Nom anglais (app en anglais) ; null : le nom français est utilisé */
+  nameEn: string | null;
   sortOrder: number;
   isActive: boolean;
   teachingCount: number;

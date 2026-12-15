@@ -231,7 +231,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       let seriesIdNow = s.seriesId;
       try {
         if (s.choice === 'new') {
-          const body = { title: s.title.trim(), description: s.description.trim() || undefined, type: s.type, coverId: s.coverId ?? undefined };
+          const body = { title: s.title.trim(), description: s.description.trim() || undefined, type: s.type, language: s.language, coverId: s.coverId ?? undefined };
           if (!s.seriesId) {
             const created = await api.post<Series>(`/branches/${branchId}/series`, { ...body, draft: true });
             batch.setSeries((cur) => ({ ...cur, seriesId: created.id, createdSeries: true }));

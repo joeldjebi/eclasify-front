@@ -29,6 +29,8 @@ interface CountryForm {
   iso2: string;
   iso3: string;
   name: string;
+  /** Nom anglais (app en anglais) ; vide : le nom français est utilisé */
+  nameEn: string;
   phoneCode: string;
   phoneLength: number;
   currencyCode: string;
@@ -48,6 +50,7 @@ const empty: CountryForm = {
   iso2: '',
   iso3: '',
   name: '',
+  nameEn: '',
   phoneCode: '+',
   phoneLength: 10,
   currencyCode: 'XOF',
@@ -94,8 +97,11 @@ export function AdminCountryEditPage() {
   useEffect(() => {
     if (query.data) {
       const c = query.data;
+      // Seulement les champs du formulaire (l'API refuse les champs inconnus : id, dates…)
+      const known = Object.fromEntries(Object.keys(empty).map((k) => [k, c[k as keyof Country]])) as unknown as CountryForm;
       form.setValues({
-        ...c,
+        ...known,
+        nameEn: c.nameEn ?? '',
         flag: c.flag ?? '',
         suggestedAmounts: c.suggestedAmounts.map((a) => String(Number(a))),
         minAmount: Number(c.minAmount),
@@ -112,6 +118,7 @@ export function AdminCountryEditPage() {
       const { iso2, ...rest } = values;
       const body = {
         ...rest,
+        nameEn: rest.nameEn.trim() || null,
         flag: rest.flag || undefined,
         suggestedAmounts: rest.suggestedAmounts.map(Number),
         commissionRate: rest.commissionRate === '' ? undefined : rest.commissionRate,
@@ -149,8 +156,9 @@ export function AdminCountryEditPage() {
         <Card withBorder radius="lg" mb="lg">
           <Stack>
             <Switch label="Pays actif (ouvert aux inscriptions et aux paiements)" {...form.getInputProps('isActive', { type: 'checkbox' })} />
-            <SimpleGrid cols={{ base: 1, sm: 4 }}>
+            <SimpleGrid cols={{ base: 1, sm: 5 }}>
               <TextInput label="Nom" {...form.getInputProps('name')} />
+              <TextInput label="Nom en anglais" placeholder="Vide : nom français" {...form.getInputProps('nameEn')} />
               <TextInput label="Code ISO (2)" disabled={!isNew} {...form.getInputProps('iso2')} />
               <TextInput label="Code ISO (3)" {...form.getInputProps('iso3')} />
               <TextInput label="Drapeau (emoji)" {...form.getInputProps('flag')} />

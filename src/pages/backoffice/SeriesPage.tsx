@@ -15,7 +15,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '@/api/client';
-import type { Branch, Media, Series, SeriesType, TeachingListPage } from '@/api/types';
+import type { Branch, ContentLanguage, Media, Series, SeriesType, TeachingListPage } from '@/api/types';
+import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { BranchPicker } from '@/components/BranchPicker';
 import { CoverPreview } from '@/components/CoverPreview';
 import { DataTable, type DataTableColumn, FilterChips, useTableState } from '@/components/DataTable';
@@ -290,7 +291,7 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
   const queryClient = useQueryClient();
   const existing = editing !== 'new' ? editing : null;
   const form = useForm({
-    initialValues: { title: '', description: '', type: 'SERIES' as SeriesType, coverId: null as string | null },
+    initialValues: { title: '', description: '', type: 'SERIES' as SeriesType, coverId: null as string | null, language: 'fr' as ContentLanguage },
     validate: { title: (v) => (v.trim().length >= 2 ? null : 'Titre requis') },
   });
   const [openedFor, setOpenedFor] = useState<typeof editing>(null);
@@ -298,8 +299,8 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
     setOpenedFor(editing);
     form.setValues(
       existing
-        ? { title: existing.title, description: existing.description ?? '', type: existing.type, coverId: existing.coverId }
-        : { title: '', description: '', type: 'SERIES', coverId: null },
+        ? { title: existing.title, description: existing.description ?? '', type: existing.type, coverId: existing.coverId, language: existing.language ?? 'fr' }
+        : { title: '', description: '', type: 'SERIES', coverId: null, language: 'fr' },
     );
   }
 
@@ -338,6 +339,13 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
           />
           <TextInput label="Titre" {...form.getInputProps('title')} />
           <Textarea label="Description" minRows={3} {...form.getInputProps('description')} />
+          <ContentLanguageField
+            id="series-language"
+            label="Langue"
+            description={existing ? 'Proposée par défaut pour les prochains épisodes (les épisodes déjà envoyés gardent la leur).' : 'Proposée par défaut pour chaque épisode.'}
+            value={form.values.language}
+            onChange={(language) => form.setFieldValue('language', language)}
+          />
           <Text fw={600} size="sm">
             Image d’illustration (pochette)
           </Text>

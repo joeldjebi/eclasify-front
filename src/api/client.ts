@@ -76,13 +76,19 @@ async function toError(res: Response): Promise<ApiError> {
 // Un seul renouvellement à la fois, partagé par les requêtes concurrentes
 let refreshing: Promise<boolean> | null = null;
 
+/**
+ * Le back-office est en français : l'API répond en français (messages d'erreur, noms des
+ * thèmes et des pays), quelle que soit la langue du navigateur.
+ */
+const LANGUAGE_HEADER = { 'Accept-Language': 'fr' } as const;
+
 function refreshSession(): Promise<boolean> {
   refreshing ??= (async () => {
     const tokens = tokenStore.get();
     if (!tokens) return false;
     const res = await fetch(buildUrl('/auth/refresh'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...LANGUAGE_HEADER, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: tokens.refreshToken }),
     });
     if (!res.ok) return false;
@@ -100,7 +106,7 @@ async function request<T>(
   options: RequestOptions = {},
   retried = false,
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...LANGUAGE_HEADER };
   const tokens = tokenStore.get();
   if (options.auth !== false && tokens) {
     headers.Authorization = `Bearer ${tokens.accessToken}`;
@@ -155,6 +161,7 @@ function uploadWithProgress<T>(
     const xhr = new XMLHttpRequest();
     const started = Date.now();
     xhr.open('POST', buildUrl(path));
+    xhr.setRequestHeader('Accept-Language', LANGUAGE_HEADER['Accept-Language']);
     const tokens = tokenStore.get();
     if (tokens) xhr.setRequestHeader('Authorization', `Bearer ${tokens.accessToken}`);
     xhr.upload.onprogress = (e) => {

@@ -15,6 +15,8 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 interface ThemeForm {
   name: string;
+  /** Nom anglais (app en anglais) ; vide : le nom français est utilisé */
+  nameEn: string;
   slug: string;
   iconKey: string;
   sortOrder: number | '';
@@ -74,6 +76,20 @@ export function AdminThemesPage() {
   const columns: DataTableColumn<AdminTheme>[] = [
     { key: 'sortOrder', header: 'Ordre', numeric: true, sortable: true, width: 80, value: (t) => t.sortOrder },
     { key: 'name', header: 'Thème', sortable: true, card: 'title', value: (t) => t.name, render: (t) => <Text fw={500}>{t.name}</Text> },
+    {
+      key: 'nameEn',
+      header: 'En anglais',
+      visibleFrom: 'sm',
+      value: (t) => t.nameEn ?? '',
+      render: (t) =>
+        t.nameEn ? (
+          <Text size="sm">{t.nameEn}</Text>
+        ) : (
+          <Text size="sm" c="dimmed">
+            À traduire
+          </Text>
+        ),
+    },
     { key: 'slug', header: 'Identifiant', visibleFrom: 'sm', value: (t) => t.slug, render: (t) => <Text size="sm" ff="monospace">{t.slug}</Text> },
     { key: 'iconKey', header: 'Icône', visibleFrom: 'md', value: (t) => t.iconKey, render: (t) => <Text size="sm" ff="monospace">{t.iconKey}</Text> },
     { key: 'teachingCount', header: 'Enseignements', numeric: true, sortable: true, value: (t) => t.teachingCount },
@@ -115,7 +131,7 @@ export function AdminThemesPage() {
         loading={query.isLoading}
         error={query.error}
         onRetry={() => void query.refetch()}
-        search={{ placeholder: 'Rechercher un thème…', text: (t) => `${t.name} ${t.slug}` }}
+        search={{ placeholder: 'Rechercher un thème…', text: (t) => `${t.name} ${t.nameEn ?? ''} ${t.slug}` }}
         empty={{
           icon: IconTags,
           title: 'Aucun thème',
@@ -152,6 +168,7 @@ function ThemeModal({ theme, nextOrder, onClose, onSaved }: { theme: AdminTheme 
   const form = useForm<ThemeForm>({
     initialValues: {
       name: theme?.name ?? '',
+      nameEn: theme?.nameEn ?? '',
       slug: theme?.slug ?? '',
       iconKey: theme?.iconKey ?? '',
       sortOrder: theme?.sortOrder ?? nextOrder,
@@ -165,7 +182,7 @@ function ThemeModal({ theme, nextOrder, onClose, onSaved }: { theme: AdminTheme 
   });
   const save = useMutation({
     mutationFn: (v: ThemeForm) => {
-      const body = { ...v, name: v.name.trim(), sortOrder: v.sortOrder === '' ? undefined : v.sortOrder };
+      const body = { ...v, name: v.name.trim(), nameEn: v.nameEn.trim() || null, sortOrder: v.sortOrder === '' ? undefined : v.sortOrder };
       return theme ? api.patch<AdminTheme>(`/admin/themes/${theme.id}`, body) : api.post<AdminTheme>('/admin/themes', body);
     },
     onSuccess: async () => {
@@ -189,6 +206,13 @@ function ThemeModal({ theme, nextOrder, onClose, onSaved }: { theme: AdminTheme 
               form.setFieldValue('name', name);
               if (!slugTouched) form.setFieldValue('slug', toSlug(name));
             }}
+          />
+          <TextInput
+            label="Nom en anglais"
+            description="Affiché quand l’app est en anglais. Laissé vide, le nom français est utilisé."
+            placeholder="Family & Marriage"
+            maxLength={60}
+            {...form.getInputProps('nameEn')}
           />
           <TextInput
             label="Identifiant (slug)"
