@@ -6,10 +6,12 @@ import { api } from '@/api/client';
 import type { Teaching } from '@/api/types';
 import { CommentModeration } from '@/components/CommentModeration';
 import { PageHeader } from '@/components/PageHeader';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 
 /** Modération des commentaires des fidèles (branches où l'on peut publier). */
 export function CommentsPage() {
+  const { t } = useT();
   const { org } = useOrg();
   const [params, setParams] = useSearchParams();
   const teachingId = params.get('teaching') ?? undefined;
@@ -22,19 +24,19 @@ export function CommentsPage() {
   return (
     <>
       <PageHeader
-        title="Commentaires"
-        description="Les commentaires des fidèles sur vos enseignements. Trois signalements masquent automatiquement un commentaire en attendant votre décision."
+        title={t('nav.comments')}
+        description={t('comments.pageDescription')}
       />
       {teachingId && (
         <Group gap="xs" mb="md">
           <Text size="sm" c="dimmed">
-            Enseignement :
+            {t('comments.teachingFilter')}
           </Text>
           <Text size="sm" fw={600}>
             {teaching.data?.title ?? '…'}
           </Text>
           <Button size="xs" variant="subtle" color="gray" leftSection={<IconX size={14} />} onClick={() => setParams({})}>
-            Tous les enseignements
+            {t('comments.allTeachings')}
           </Button>
         </Group>
       )}

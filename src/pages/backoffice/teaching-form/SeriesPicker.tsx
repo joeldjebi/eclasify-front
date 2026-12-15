@@ -4,20 +4,26 @@ import { useState } from 'react';
 import type { Series } from '@/api/types';
 import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { MediaUploader } from '@/components/MediaUploader';
+import { t as translate, useT } from '@/i18n';
 import { coverBackground } from '@/utils/covers';
 import { formatShortDate } from '@/utils/format';
 import editorClasses from '../teaching-editor/editor.module.css';
 import classes from './form.module.css';
 import { kindToSeriesType, kindWords, type TeachingKind } from './kinds';
-import { EMPTY_NEW_SERIES, type NewSeriesDraft, useCreateSeries } from './newSeries';
+import { emptyNewSeries, type NewSeriesDraft, useCreateSeries } from './newSeries';
 
-const episodes = (n: number) => (n === 0 ? 'aucun épisode' : n === 1 ? '1 épisode' : `${n} épisodes`);
+const episodes = (n: number) => translate('teachingForm.series.episodes', { count: n });
+const lastLabel = (last: { episodeNumber: number | null; title: string }) =>
+  translate('teachingForm.series.last', {
+    number: last.episodeNumber ? translate('teachingForm.series.lastNumber', { n: last.episodeNumber }) : '',
+    title: last.title,
+  });
 
 /** Petite pochette carrée (image de la série, sinon couleur générée avec l'initiale). */
 export function SeriesCover({ series, size = 56 }: { series: Pick<Series, 'id' | 'title' | 'coverUrl'>; size?: number }) {
   return (
     <span className={classes.cover} style={{ width: size, height: size, background: coverBackground(series.id) }} aria-hidden>
-      {series.coverUrl ? <img src={series.coverUrl} alt="" /> : <Text fw={700} c="white">{series.title.charAt(0).toLocaleUpperCase('fr')}</Text>}
+      {series.coverUrl ? <img src={series.coverUrl} alt="" /> : <Text fw={700} c="white">{series.title.charAt(0).toLocaleUpperCase()}</Text>}
     </span>
   );
 }
@@ -57,6 +63,7 @@ export function SeriesPicker({
   onNewSeriesChange: (d: NewSeriesDraft) => void;
   error?: string;
 }) {
+  const { t } = useT();
   const w = kindWords(kind);
   const type = kindToSeriesType(kind);
   const [search, setSearch] = useState('');
@@ -64,8 +71,8 @@ export function SeriesPicker({
   const create = useCreateSeries(branchId);
   const ofType = seriesList.filter((s) => s.type === type);
   const otherCount = seriesList.length - ofType.length;
-  const words = search.trim().toLocaleLowerCase('fr').split(/\s+/).filter(Boolean);
-  const shown = ofType.filter((s) => words.every((x) => `${s.title} ${s.description ?? ''}`.toLocaleLowerCase('fr').includes(x)));
+  const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const shown = ofType.filter((s) => words.every((x) => `${s.title} ${s.description ?? ''}`.toLocaleLowerCase().includes(x)));
   const selected = seriesList.find((s) => s.id === seriesId) ?? null;
   const setNew = (patch: Partial<NewSeriesDraft>) => onNewSeriesChange({ ...newSeries, ...patch });
 
@@ -75,12 +82,12 @@ export function SeriesPicker({
     if (!s) return;
     onSelect(s);
     onEpisodeChange(1);
-    onNewSeriesChange(EMPTY_NEW_SERIES);
+    onNewSeriesChange(emptyNewSeries());
   };
 
   if (loading) {
     return (
-      <Stack gap="sm" aria-busy="true" aria-label="Chargement des séries">
+      <Stack gap="sm" aria-busy="true" aria-label={t('teachingForm.series.loading')}>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} height={80} radius="lg" />
         ))}
@@ -107,17 +114,17 @@ export function SeriesPicker({
             </Group>
             <Text size="sm" c="dimmed">
               {episodes(selected._count?.teachings ?? 0)}
-              {last ? ` · dernier : ${last.episodeNumber ? `n° ${last.episodeNumber} ` : ''}« ${last.title} »` : ''}
+              {last ? lastLabel(last) : ''}
             </Text>
           </Box>
           <Button variant="subtle" onClick={() => setBrowsing(true)}>
-            Changer
+            {t('common.change')}
           </Button>
         </div>
         <Group align="flex-end" gap="md" wrap="wrap">
           <NumberInput
             id="teaching-episode"
-            label="Numéro de l’épisode"
+            label={t('teachingForm.series.episodeNumber')}
             min={1}
             max={9999}
             allowDecimal={false}
@@ -128,10 +135,12 @@ export function SeriesPicker({
           />
           <Text size="sm" c="dimmed" style={{ flex: '1 1 240px' }} pb={10}>
             {already
-              ? `Changez ce numéro seulement si cet épisode se place ailleurs dans ${w.the}.`
+              ? t('teachingForm.series.keepNumber', { the: w.the })
               : episodeNumber === proposed
-              ? `Proposé automatiquement : ce sera l’épisode qui suit ${last ? `« ${last.title} »` : 'les précédents'}.`
-              : `Numéro proposé : ${proposed}. Changez-le seulement si cet épisode se place ailleurs dans ${w.the}.`}
+                ? last
+                  ? t('teachingForm.series.proposedAfter', { title: last.title })
+                  : t('teachingForm.series.proposedAfterPrevious')
+                : t('teachingForm.series.proposedNumber', { n: proposed, the: w.the })}
           </Text>
         </Group>
       </Stack>
@@ -143,8 +152,8 @@ export function SeriesPicker({
     <Stack gap="md">
       {(ofType.length > 4 || search) && (
         <TextInput
-          aria-label={`Rechercher ${w.a}`}
-          placeholder={`Rechercher ${w.a} par son nom`}
+          aria-label={t('teachingForm.series.search', { a: w.a })}
+          placeholder={t('teachingForm.series.searchPlaceholder', { a: w.a })}
           leftSection={<IconSearch size={18} />}
           size="md"
           value={search}
@@ -154,14 +163,18 @@ export function SeriesPicker({
 
       {ofType.length === 0 && !newSeries.open && (
         <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-          {kind === 'podcast' ? 'Cette branche n’a pas encore de podcast.' : 'Cette branche n’a pas encore de série.'}{' '}
-          {isManager ? `Créez-${kind === 'podcast' ? 'le' : 'la'} ci-dessous en quelques secondes.` : `Demandez à un responsable de ${kind === 'podcast' ? 'le' : 'la'} créer, ou choisissez « Un message seul ».`}
-          {otherCount > 0 ? ` (Vous avez ${otherCount} ${kind === 'podcast' ? 'série(s)' : 'podcast(s)'} : changez de réponse ci-dessus si besoin.)` : ''}
+          {kind === 'podcast' ? t('teachingForm.series.noPodcast') : t('teachingForm.series.noSeries')}{' '}
+          {isManager
+            ? t(kind === 'podcast' ? 'teachingForm.series.createPodcastBelow' : 'teachingForm.series.createSeriesBelow')
+            : t(kind === 'podcast' ? 'teachingForm.series.askPodcast' : 'teachingForm.series.askSeries')}
+          {otherCount > 0
+            ? t(kind === 'podcast' ? 'teachingForm.series.otherSeries' : 'teachingForm.series.otherPodcasts', { count: otherCount })
+            : ''}
         </Alert>
       )}
 
       {shown.length > 0 && (
-        <Stack gap="xs" role="radiogroup" aria-label={`Choisissez ${w.the}`} aria-describedby={error ? 'teaching-series-error' : undefined}>
+        <Stack gap="xs" role="radiogroup" aria-label={t('teachingForm.series.choose', { the: w.the })} aria-describedby={error ? 'teaching-series-error' : undefined}>
           {shown.map((s, i) => {
             const n = s._count?.teachings ?? 0;
             const last = s.lastEpisode;
@@ -178,7 +191,7 @@ export function SeriesPicker({
                   onSelect(s);
                   onEpisodeChange(s.nextEpisodeNumber ?? n + 1);
                   setBrowsing(false);
-                  if (newSeries.open) onNewSeriesChange(EMPTY_NEW_SERIES);
+                  if (newSeries.open) onNewSeriesChange(emptyNewSeries());
                 }}
               >
                 <SeriesCover series={s} />
@@ -189,19 +202,17 @@ export function SeriesPicker({
                     </Text>
                     {s.isDraft && (
                       <Badge size="sm" variant="light" color="gray" style={{ flexShrink: 0 }}>
-                        en préparation
+                        {t('teachingForm.series.preparing')}
                       </Badge>
                     )}
                   </Group>
                   <Text size="sm" c="dimmed" lineClamp={1}>
                     {episodes(n)}
-                    {last
-                      ? ` · dernier : ${last.episodeNumber ? `n° ${last.episodeNumber} ` : ''}« ${last.title} »${last.publishedAt ? `, ${formatShortDate(last.publishedAt)}` : ''}`
-                      : ''}
+                    {last ? `${lastLabel(last)}${last.publishedAt ? `, ${formatShortDate(last.publishedAt)}` : ''}` : ''}
                   </Text>
                 </Box>
                 <Text size="sm" fw={600} c="var(--app-accent-text)" style={{ flexShrink: 0 }} visibleFrom="xs">
-                  Épisode {s.nextEpisodeNumber ?? n + 1}
+                  {t('teachingForm.series.episode', { n: s.nextEpisodeNumber ?? n + 1 })}
                 </Text>
               </UnstyledButton>
             );
@@ -210,7 +221,7 @@ export function SeriesPicker({
       )}
       {search && shown.length === 0 && ofType.length > 0 && (
         <Text size="sm" c="dimmed">
-          Aucun nom ne correspond à « {search} ».
+          {t('teachingForm.series.noMatch', { search })}
         </Text>
       )}
 
@@ -224,8 +235,8 @@ export function SeriesPicker({
               <TextInput
                 id="teaching-new-series"
                 label={w.name}
-                description="Le nom que les fidèles verront dans l’application."
-                placeholder={kind === 'podcast' ? 'Ex. : Grâce du matin' : 'Ex. : La foi en 5 étapes'}
+                description={t('teachingForm.series.nameHelp')}
+                placeholder={kind === 'podcast' ? t('teachingForm.series.podcastPlaceholder') : t('teachingForm.series.seriesPlaceholder')}
                 withAsterisk
                 size="md"
                 maxLength={150}
@@ -234,8 +245,8 @@ export function SeriesPicker({
                 data-autofocus
               />
               <Textarea
-                label="Présentation"
-                description={`Facultatif. En une ou deux phrases, de quoi parle ${w.the} ?`}
+                label={t('teachingForm.series.presentation')}
+                description={t('teachingForm.series.presentationHelp', { the: w.the })}
                 autosize
                 minRows={2}
                 maxRows={5}
@@ -245,22 +256,22 @@ export function SeriesPicker({
                 onChange={(e) => setNew({ description: e.currentTarget.value })}
               />
               <div>
-                <Text className={editorClasses.label}>Pochette</Text>
+                <Text className={editorClasses.label}>{t('teachingForm.series.cover')}</Text>
                 <Text size="sm" c="dimmed" mb="xs">
-                  Facultatif. Une image carrée, reprise par les épisodes qui n’ont pas la leur.
+                  {t('teachingForm.series.coverHelp')}
                 </Text>
                 <MediaUploader branchId={branchId} kind="IMAGE" mediaId={newSeries.coverId} onUploaded={(m) => setNew({ coverId: m.id })} compact />
               </div>
               <ContentLanguageField
                 id="teaching-new-series-language"
-                label="Langue"
-                description="Proposée par défaut pour chaque épisode."
+                label={t('teachingForm.series.language')}
+                description={t('teachingForm.series.languageHelp')}
                 value={newSeries.language}
                 onChange={(language) => setNew({ language })}
               />
               <Group justify="flex-end" gap="sm">
-                <Button variant="default" size="md" onClick={() => onNewSeriesChange(EMPTY_NEW_SERIES)}>
-                  Annuler
+                <Button variant="default" size="md" onClick={() => onNewSeriesChange(emptyNewSeries())}>
+                  {t('common.cancel')}
                 </Button>
                 <Button size="md" loading={create.isPending} disabled={newSeries.title.trim().length < 2} onClick={() => void createNow()}>
                   {w.create}
@@ -282,22 +293,22 @@ export function SeriesPicker({
               <IconPlus size={26} />
             </span>
             <Box>
-              <Text fw={700}>{kind === 'podcast' ? 'Créer un nouveau podcast' : 'Créer une nouvelle série'}</Text>
+              <Text fw={700}>{kind === 'podcast' ? t('teachingForm.series.createPodcast') : t('teachingForm.series.createSeries')}</Text>
               <Text size="sm" c="dimmed">
-                Nom, présentation et pochette, sans quitter cette page.
+                {t('teachingForm.series.createHint')}
               </Text>
             </Box>
           </UnstyledButton>
         ))}
       {!isManager && ofType.length > 0 && (
         <Text size="sm" c="dimmed">
-          {kind === 'podcast' ? 'Pour créer un nouveau podcast' : 'Pour créer une nouvelle série'}, demandez à un responsable de votre branche.
+          {kind === 'podcast' ? t('teachingForm.series.askLeaderPodcast') : t('teachingForm.series.askLeaderSeries')}
         </Text>
       )}
 
       {selected && browsing && (
         <Button variant="subtle" style={{ alignSelf: 'flex-start' }} onClick={() => setBrowsing(false)}>
-          Garder « {selected.title} »
+          {t('teachingForm.series.keep', { title: selected.title })}
         </Button>
       )}
 

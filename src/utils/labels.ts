@@ -8,53 +8,44 @@ import type {
   TeachingStatus,
   VerificationStatus,
 } from '@/api/types';
+import { translatedBadges, translatedLabels } from '@/i18n';
 
-export const roleLabels: Record<BranchRole, string> = {
-  ORG_ADMIN: "Administrateur de l'organisation",
-  BRANCH_ADMIN: 'Responsable de branche',
-  PREACHER: 'Prédicateur',
-  TREASURER: 'Trésorier',
-};
+// Libellés traduits à la lecture (langue de l'interface ; français dans la console).
 
-export const verificationLabels: Record<VerificationStatus, { label: string; color: string }> = {
-  PENDING: { label: 'En attente de vérification', color: 'yellow' },
-  VERIFIED: { label: 'Vérifié', color: 'green' },
-  REJECTED: { label: 'Refusé', color: 'red' },
-  SUSPENDED: { label: 'Suspendu', color: 'gray' },
-};
+export const roleLabels: Record<BranchRole, string> = translatedLabels('labels.role', [
+  'ORG_ADMIN',
+  'BRANCH_ADMIN',
+  'PREACHER',
+  'TREASURER',
+]);
 
-export const teachingStatusLabels: Record<TeachingStatus, { label: string; color: string }> = {
-  DRAFT: { label: 'Brouillon', color: 'gray' },
-  PENDING_APPROVAL: { label: 'En attente de validation', color: 'yellow' },
-  PUBLISHED: { label: 'Publié', color: 'green' },
-  ARCHIVED: { label: 'Archivé', color: 'dark' },
-};
+export const verificationLabels: Record<VerificationStatus, { label: string; color: string }> = translatedBadges(
+  'labels.verification',
+  { PENDING: 'yellow', VERIFIED: 'green', REJECTED: 'red', SUSPENDED: 'gray' },
+);
 
-export const mediaStatusLabels: Record<MediaStatus, { label: string; color: string }> = {
-  UPLOADED: { label: 'Envoyé', color: 'blue' },
-  PROCESSING: { label: 'En cours de traitement', color: 'blue' },
-  READY: { label: 'Prêt', color: 'green' },
-  FAILED: { label: 'Échec', color: 'red' },
-};
+export const teachingStatusLabels: Record<TeachingStatus, { label: string; color: string }> = translatedBadges(
+  'labels.teachingStatus',
+  { DRAFT: 'gray', PENDING_APPROVAL: 'yellow', PUBLISHED: 'green', ARCHIVED: 'dark' },
+);
 
-export const financialModeLabels: Record<FinancialMode, string> = {
-  CENTRALIZED: "Centralisé : tout va à l'église mère",
-  DECENTRALIZED: 'Décentralisé : chaque branche garde son argent',
-  SHARED: 'Partagé (bientôt disponible)',
-};
+export const mediaStatusLabels: Record<MediaStatus, { label: string; color: string }> = translatedBadges(
+  'labels.mediaStatus',
+  { UPLOADED: 'blue', PROCESSING: 'blue', READY: 'green', FAILED: 'red' },
+);
 
-export const seriesTypeLabels: Record<SeriesType, string> = {
-  SERIES: 'Série de prédications',
-  PODCAST: 'Podcast',
-};
+export const financialModeLabels: Record<FinancialMode, string> = translatedLabels('labels.financialMode', [
+  'CENTRALIZED',
+  'DECENTRALIZED',
+  'SHARED',
+]);
 
-export const commentReportReasonLabels: Record<CommentReportReason, string> = {
-  SPAM: 'Spam ou publicité',
-  ABUSE: 'Insulte ou harcèlement',
-  HATE: 'Propos haineux',
-  OFF_TOPIC: 'Hors sujet',
-  OTHER: 'Autre',
-};
+export const seriesTypeLabels: Record<SeriesType, string> = translatedLabels('labels.seriesType', ['SERIES', 'PODCAST']);
+
+export const commentReportReasonLabels: Record<CommentReportReason, string> = translatedLabels(
+  'labels.commentReportReason',
+  ['SPAM', 'ABUSE', 'HATE', 'OFF_TOPIC', 'OTHER'],
+);
 
 /** Publié à une date future : visible dans l'app seulement à partir de cette date. */
 export const isScheduled = (t: { status: TeachingStatus; publishedAt: string | null }) =>
@@ -62,12 +53,13 @@ export const isScheduled = (t: { status: TeachingStatus; publishedAt: string | n
 
 /** Statut affiché d'un enseignement, « Programmé » compris. */
 export function teachingDisplayStatus(t: { status: TeachingStatus; publishedAt: string | null }) {
-  return isScheduled(t) ? { label: 'Programmé', color: 'blue' } : teachingStatusLabels[t.status];
+  return isScheduled(t) ? scheduledBadge.SCHEDULED : teachingStatusLabels[t.status];
 }
+const scheduledBadge = translatedBadges('labels.teachingStatus', { SCHEDULED: 'blue' });
 
-export const mediaKindLabels: Record<MediaKind, string> = {
-  AUDIO: 'Audio',
-  VIDEO: 'Vidéo',
-  IMAGE: 'Image',
-  DOCUMENT: 'Document',
-};
+export const mediaKindLabels: Record<MediaKind, string> = translatedLabels('labels.mediaKind', [
+  'AUDIO',
+  'VIDEO',
+  'IMAGE',
+  'DOCUMENT',
+]);

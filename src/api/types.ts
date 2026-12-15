@@ -33,6 +33,8 @@ export interface Me {
   /** Suppression du compte programmée à cette date (ISO), sinon null ; se reconnecter l'annule */
   deletionScheduledAt?: string | null;
   country: { iso2: string; name: string; currencyCode: string } | null;
+  /** Langue de l'interface choisie (fr | en), null si jamais choisie */
+  locale?: string | null;
 }
 
 export interface PublicCountry {
@@ -613,4 +615,36 @@ export interface LiveDetection {
   url: string;
   videoId: string | null;
   embedUrl: string | null;
+}
+
+/** Besoin « Pour ce que vous vivez » vu par le Super Admin (GET /admin/needs). */
+export interface AdminNeed {
+  id: string;
+  slug: string;
+  /** Phrase complète, ex : « Je traverse un deuil » */
+  label: string;
+  /** null : à traduire (le français est montré en anglais) */
+  labelEn: string | null;
+  /** Libellé court de la pastille, ex : « Deuil » */
+  shortLabel: string;
+  shortLabelEn: string | null;
+  iconKey: string;
+  themeId: string;
+  sortOrder: number;
+  isActive: boolean;
+  theme: { id: string; slug: string; name: string; isActive: boolean };
+  /** Messages visibles du thème lié : à 0, la pastille n'apparaît pas chez les fidèles */
+  teachingCount: number;
+}
+
+/** Corps de POST /admin/needs et PATCH /admin/needs/:id. */
+export interface AdminNeedInput {
+  slug?: string;
+  label: string;
+  labelEn: string | null;
+  shortLabel: string;
+  shortLabelEn: string | null;
+  iconKey: string;
+  themeId: string;
+  isActive: boolean;
 }

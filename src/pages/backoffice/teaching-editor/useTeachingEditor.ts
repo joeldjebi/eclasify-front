@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { api } from '@/api/client';
 import type { ContentLanguage, Teaching } from '@/api/types';
+import { t } from '@/i18n';
+import { defaultContentLanguage } from '@/utils/languages';
 import { notifyError } from '@/utils/notify';
 
 export interface TeachingForm {
@@ -21,7 +23,7 @@ export interface TeachingForm {
   /** Jour où le message a été prêché, « AAAA-MM-JJ » ('' : non précisé) */
   preachedOn: string;
   commentsEnabled: boolean;
-  /** Langue dans laquelle le message a été prêché (fr par défaut, celle de la série pour un épisode) */
+  /** Langue dans laquelle le message a été prêché (celle de l'interface par défaut, celle de la série pour un épisode) */
   language: ContentLanguage;
 }
 
@@ -44,22 +46,30 @@ const EMPTY: TeachingForm = {
   language: 'fr',
 };
 
-/** Formulaire vide, avec des valeurs de départ (ex : date du jour). */
-export const emptyTeachingForm = (patch: Partial<TeachingForm> = {}): TeachingForm => ({ ...EMPTY, ...patch });
+/**
+ * Formulaire vide, avec des valeurs de départ (ex : date du jour). La langue du contenu proposée
+ * est celle de l'interface (toujours modifiable).
+ */
+export const emptyTeachingForm = (patch: Partial<TeachingForm> = {}): TeachingForm => ({
+  ...EMPTY,
+  language: defaultContentLanguage(),
+  ...patch,
+});
 
-const fromTeaching = (t: Teaching): TeachingForm => ({
-  title: t.title,
-  description: t.description ?? '',
-  bibleReferences: t.bibleReferences,
-  seriesId: t.seriesId,
-  episodeNumber: t.episodeNumber ?? '',
-  preacherId: t.preacherId,
-  mediaId: t.mediaId,
-  coverId: t.coverId,
-  themeIds: (t.themes ?? []).map((th) => th.id),
-  preachedOn: t.preachedOn ? t.preachedOn.slice(0, 10) : '',
-  commentsEnabled: t.commentsEnabled,
-  language: t.language ?? 'fr',
+// Un message enregistré sans langue date d'avant le choix de la langue : il est en français
+const fromTeaching = (item: Teaching): TeachingForm => ({
+  title: item.title,
+  description: item.description ?? '',
+  bibleReferences: item.bibleReferences,
+  seriesId: item.seriesId,
+  episodeNumber: item.episodeNumber ?? '',
+  preacherId: item.preacherId,
+  mediaId: item.mediaId,
+  coverId: item.coverId,
+  themeIds: (item.themes ?? []).map((th) => th.id),
+  preachedOn: item.preachedOn ? item.preachedOn.slice(0, 10) : '',
+  commentsEnabled: item.commentsEnabled,
+  language: item.language ?? 'fr',
 });
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -76,7 +86,7 @@ export function useTeachingEditor({
   branchId,
   autosave = true,
   uploading = false,
-  initialValues = EMPTY,
+  initialValues,
 }: {
   teaching: Teaching | undefined;
   branchId: string | null;
@@ -88,11 +98,11 @@ export function useTeachingEditor({
 }) {
   const queryClient = useQueryClient();
   const form = useForm<TeachingForm>({
-    initialValues,
+    initialValues: initialValues ?? emptyTeachingForm(),
     validate: {
-      title: (v) => (v.trim().length >= 2 ? null : 'Donnez un titre à ce message (au moins 2 lettres).'),
-      episodeNumber: (v, values) => (values.seriesId && v !== '' && v < 1 ? 'Le numéro d’épisode commence à 1.' : null),
-      preachedOn: (v) => (v && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'Choisissez le jour dans le calendrier.' : null),
+      title: (v) => (v.trim().length >= 2 ? null : t('teachingEdit.validation.title')),
+      episodeNumber: (v, values) => (values.seriesId && v !== '' && v < 1 ? t('teachingEdit.validation.episode') : null),
+      preachedOn: (v) => (v && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? t('teachingEdit.validation.preachedOn') : null),
     },
   });
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -139,18 +149,18 @@ export function useTeachingEditor({
       return id ? api.patch<Teaching>(`/teachings/${id}`, body(v, false)) : api.post<Teaching>(`/branches/${branchId}/teachings`, body(v, true));
     },
     onMutate: () => setSaveState('saving'),
-    onSuccess: async (t, v) => {
+    onSuccess: async (saved, v) => {
       // L'enseignement tout juste créé ne doit pas recharger le formulaire (saisie en cours)
-      loadedFor.current = t.id;
-      createdId.current = t.id;
+      loadedFor.current = saved.id;
+      createdId.current = saved.id;
       // Valeurs modifiées pendant l'enregistrement : elles restent « à enregistrer »
       form.resetDirty(v);
       setSaveState('saved');
       setSavedAt(new Date());
-      queryClient.setQueryData(['teachings', t.id], (old: Teaching | undefined) => (old ? { ...old, ...t } : t));
+      queryClient.setQueryData(['teachings', saved.id], (old: Teaching | undefined) => (old ? { ...old, ...saved } : saved));
       await queryClient.invalidateQueries({ queryKey: ['organizations'], predicate: (q) => q.queryKey.includes('teachings') || q.queryKey.includes('teaching-drafts') });
       // Nombre d'épisodes et numéro suivant des séries (rattachement, détachement)
-      await queryClient.invalidateQueries({ queryKey: ['branches', t.branchId, 'series'] });
+      await queryClient.invalidateQueries({ queryKey: ['branches', saved.branchId, 'series'] });
     },
     onError: (e) => {
       setSaveState('error');
@@ -207,9 +217,9 @@ export function useTeachingEditor({
     if (blocker.state !== 'blocked') return;
     if (uploading) {
       modals.openConfirmModal({
-        title: 'Votre fichier est encore en cours d’envoi',
-        children: 'Si vous quittez maintenant, l’envoi s’arrête et il faudra le recommencer. Le reste de votre saisie est gardé dans le brouillon.',
-        labels: { confirm: 'Quitter quand même', cancel: 'Rester et attendre' },
+        title: t('teachingEdit.leave.uploadingTitle'),
+        children: t('teachingEdit.leave.uploadingText'),
+        labels: { confirm: t('teachingEdit.leave.uploadingConfirm'), cancel: t('teachingEdit.leave.uploadingCancel') },
         confirmProps: { color: 'orange' },
         onConfirm: () => {
           if (isDraft && form.isDirty() && form.values.title.trim().length >= 2) saveMutation.mutate(form.getValues());
@@ -228,9 +238,9 @@ export function useTeachingEditor({
       return;
     }
     modals.openConfirmModal({
-      title: 'Quitter sans enregistrer ?',
-      children: 'Vos dernières modifications seront perdues.',
-      labels: { confirm: 'Quitter sans enregistrer', cancel: 'Rester sur la page' },
+      title: t('teachingEdit.leave.unsavedTitle'),
+      children: t('teachingEdit.leave.unsavedText'),
+      labels: { confirm: t('teachingEdit.leave.unsavedConfirm'), cancel: t('teachingEdit.leave.unsavedCancel') },
       confirmProps: { color: 'orange' },
       onConfirm: () => blocker.proceed(),
       onCancel: () => blocker.reset(),

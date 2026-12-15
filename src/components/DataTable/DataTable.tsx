@@ -39,6 +39,7 @@ import {
 } from '@tabler/icons-react';
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { getLanguage, useT } from '@/i18n';
 import { formatNumber } from '@/utils/format';
 import { downloadCsv, toCsv } from './csv';
 import classes from './DataTable.module.css';
@@ -131,7 +132,7 @@ function compare(a: string | number | null | undefined, b: string | number | nul
   if (a === null || a === undefined) return b === null || b === undefined ? 0 : 1;
   if (b === null || b === undefined) return -1;
   if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return String(a).localeCompare(String(b), 'fr', { numeric: true, sensitivity: 'base' });
+  return String(a).localeCompare(String(b), getLanguage(), { numeric: true, sensitivity: 'base' });
 }
 
 function defaultCell<T>(col: DataTableColumn<T>, row: T): ReactNode {
@@ -172,6 +173,7 @@ export function DataTable<T>({
   minWidth = 720,
   toolbar = true,
 }: Props<T>) {
+  const { t, lang } = useT();
   const [density, setDensity] = useLocalStorage<'comfortable' | 'compact'>({
     key: 'eclesify.table.density',
     defaultValue: 'comfortable',
@@ -200,14 +202,14 @@ export function DataTable<T>({
       }
       return { rows: r, total: totalProp ?? all.length };
     }
-    const q = (state?.debouncedSearch ?? '').toLocaleLowerCase('fr');
-    let r = q && search?.text ? all.filter((row) => search.text!(row).toLocaleLowerCase('fr').includes(q)) : all;
+    const q = (state?.debouncedSearch ?? '').toLocaleLowerCase(lang);
+    let r = q && search?.text ? all.filter((row) => search.text!(row).toLocaleLowerCase(lang).includes(q)) : all;
     if (sort) {
       const col = columns.find((c) => c.key === sort.key);
       if (col?.value) r = [...r].sort((a, b) => compare(col.value!(a), col.value!(b)) * (sort.direction === 'asc' ? 1 : -1));
     }
     return { rows: r.slice((page - 1) * limit, page * limit), total: r.length };
-  }, [data, mode, sortMode, sort, columns, totalProp, state?.debouncedSearch, search, page, limit]);
+  }, [data, mode, sortMode, sort, columns, totalProp, state?.debouncedSearch, search, page, limit, lang]);
 
 
   const selectable = Boolean(bulkActions?.length);
@@ -230,7 +232,7 @@ export function DataTable<T>({
       modals.openConfirmModal({
         title: action.label,
         children: <Text size="sm">{action.confirm(selectedRows)}</Text>,
-        labels: { confirm: action.label, cancel: 'Annuler' },
+        labels: { confirm: action.label, cancel: t('common.cancel') },
         confirmProps: { color: action.color },
         onConfirm: () => void go(),
       });
@@ -274,7 +276,7 @@ export function DataTable<T>({
     return (
       <Menu position="bottom-end" withinPortal shadow="md" radius="md">
         <Menu.Target>
-          <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Actions" onClick={(e) => e.stopPropagation()}>
+          <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('dataTable.actions')} onClick={(e) => e.stopPropagation()}>
             <IconDots size={18} />
           </ActionIcon>
         </Menu.Target>
@@ -303,7 +305,7 @@ export function DataTable<T>({
             leftSection={<IconSearch size={16} />}
             rightSection={
               state.search ? (
-                <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Effacer la recherche" onClick={() => state.setSearch('')}>
+                <ActionIcon variant="subtle" color="gray" size="sm" aria-label={t('dataTable.clearSearch')} onClick={() => state.setSearch('')}>
                   <IconX size={14} />
                 </ActionIcon>
               ) : fetching ? (
@@ -320,12 +322,12 @@ export function DataTable<T>({
       <Group gap={6} wrap="nowrap">
         {toolbarActions}
         {!isPhone && (
-          <Tooltip label={density === 'compact' ? 'Lignes espacées' : 'Lignes serrées'}>
+          <Tooltip label={density === 'compact' ? t('dataTable.densityComfortable') : t('dataTable.densityCompact')}>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="lg"
-              aria-label={density === 'compact' ? 'Afficher des lignes espacées' : 'Afficher des lignes serrées'}
+              aria-label={density === 'compact' ? t('dataTable.showComfortable') : t('dataTable.showCompact')}
               onClick={() => setDensity(density === 'compact' ? 'comfortable' : 'compact')}
             >
               {density === 'compact' ? <IconLayoutRows size={18} /> : <IconLayoutList size={18} />}
@@ -333,8 +335,8 @@ export function DataTable<T>({
           </Tooltip>
         )}
         {exportName && (
-          <Tooltip label="Exporter la vue en CSV (Excel)">
-            <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Exporter en CSV" onClick={exportCsv} disabled={!rows.length}>
+          <Tooltip label={t('dataTable.exportTooltip')}>
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('dataTable.export')} onClick={exportCsv} disabled={!rows.length}>
               <IconDownload size={18} />
             </ActionIcon>
           </Tooltip>
@@ -345,9 +347,9 @@ export function DataTable<T>({
 
   // ── Barre d'actions groupées ──
   const bulkBar = selectable && selectedRows.length > 0 && (
-    <Group justify="space-between" px="md" py="xs" className={classes.bulkBar} wrap="wrap" role="region" aria-label="Actions groupées">
+    <Group justify="space-between" px="md" py="xs" className={classes.bulkBar} wrap="wrap" role="region" aria-label={t('dataTable.bulkActions')}>
       <Text size="sm" fw={600}>
-        {selectedRows.length} {selectedRows.length > 1 ? unit[1] : unit[0]} sélectionné{selectedRows.length > 1 ? 's' : ''}
+        {t('dataTable.selected', { count: selectedRows.length, unit: selectedRows.length > 1 ? unit[1] : unit[0] })}
       </Text>
       <Group gap="xs" wrap="wrap">
         {bulkActions!.map((a) => (
@@ -365,7 +367,7 @@ export function DataTable<T>({
           </Button>
         ))}
         <Button size="xs" variant="subtle" color="gray" onClick={() => setSelected([])}>
-          Annuler
+          {t('common.cancel')}
         </Button>
       </Group>
     </Group>
@@ -375,14 +377,14 @@ export function DataTable<T>({
   let body: ReactNode;
   if (error && !data) {
     body = (
-      <Alert m="md" color="orange" variant="light" radius="lg" icon={<IconAlertCircle size={18} />} title="La liste n’a pas pu s’afficher">
+      <Alert m="md" color="orange" variant="light" radius="lg" icon={<IconAlertCircle size={18} />} title={t('dataTable.loadError')}>
         <Stack gap="xs" align="flex-start">
           <Text size="sm">
-            {friendlyError(error)} Vos données ne sont pas perdues.
+            {friendlyError(error)} {t('dataTable.dataSafe')}
           </Text>
           {onRetry && (
             <Button size="sm" variant="light" color="orange" leftSection={<IconRefresh size={16} />} onClick={onRetry}>
-              Réessayer
+              {t('common.retry')}
             </Button>
           )}
         </Stack>
@@ -392,11 +394,11 @@ export function DataTable<T>({
     body = state?.isFiltered ? (
       <EmptyState
         icon={IconSearchOff}
-        title="Aucun résultat"
-        description="Aucun élément ne correspond à cette recherche ou à ces filtres."
+        title={t('dataTable.noResults')}
+        description={t('dataTable.noResultsDescription')}
         action={
           <Button variant="light" leftSection={<IconFilterOff size={16} />} onClick={state.resetFilters}>
-            Effacer les filtres
+            {t('dataTable.clearFilters')}
           </Button>
         }
       />
@@ -430,7 +432,7 @@ export function DataTable<T>({
                   <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
                     {selectable && (
                       <Checkbox
-                        aria-label="Sélectionner"
+                        aria-label={t('dataTable.select')}
                         checked={selected.includes(key)}
                         onChange={() => toggleRow(key)}
                         onClick={(e) => e.stopPropagation()}
@@ -482,7 +484,7 @@ export function DataTable<T>({
             {selectable && (
               <Table.Th w={44}>
                 <Checkbox
-                  aria-label="Tout sélectionner sur cette page"
+                  aria-label={t('dataTable.selectPage')}
                   checked={allSelected}
                   indeterminate={selectedRows.length > 0 && !allSelected}
                   onChange={() => setSelected(allSelected ? [] : rows.map(rowKey))}
@@ -505,7 +507,7 @@ export function DataTable<T>({
                       className={classes.sortButton}
                       data-active={active || undefined}
                       style={{ justifyContent: align(col) === 'right' ? 'flex-end' : 'flex-start' }}
-                      aria-label={`Trier par ${col.header}`}
+                      aria-label={t('dataTable.sortBy', { column: col.header })}
                     >
                       {col.header}
                       {active ? (
@@ -526,7 +528,7 @@ export function DataTable<T>({
             })}
             {rowActions && (
               <Table.Th w={52}>
-                <span className={classes.srOnly}>Actions</span>
+                <span className={classes.srOnly}>{t('dataTable.actions')}</span>
               </Table.Th>
             )}
           </Table.Tr>
@@ -559,7 +561,7 @@ export function DataTable<T>({
                   >
                     {selectable && (
                       <Table.Td onClick={(e) => e.stopPropagation()}>
-                        <Checkbox aria-label="Sélectionner" checked={selected.includes(key)} onChange={() => toggleRow(key)} />
+                        <Checkbox aria-label={t('dataTable.select')} checked={selected.includes(key)} onChange={() => toggleRow(key)} />
                       </Table.Td>
                     )}
                     {columns.map((col) => (
@@ -585,12 +587,12 @@ export function DataTable<T>({
     <Group justify="space-between" px="md" py="sm" className={classes.footer} wrap="wrap" gap="sm">
       <Group gap="xs" wrap="nowrap">
         <Text size="sm" c="dimmed">
-          {formatNumber(from)}–{formatNumber(to)} sur {formatNumber(total)} {total > 1 ? unit[1] : unit[0]}
+          {t('dataTable.range', { from: formatNumber(from), to: formatNumber(to), total: formatNumber(total), unit: total > 1 ? unit[1] : unit[0] })}
         </Text>
         {sortMode === 'client' && mode === 'server' && total > rows.length && sort && (
-          <Tooltip label="Le tri ne porte que sur les lignes de cette page.">
+          <Tooltip label={t('dataTable.pageSortTooltip')}>
             <Text size="xs" c="orange.8">
-              · tri de la page
+              · {t('dataTable.pageSort')}
             </Text>
           </Tooltip>
         )}
@@ -598,10 +600,10 @@ export function DataTable<T>({
       <Group gap="sm" wrap="wrap">
         {state && total > PAGE_SIZES[0] && (
           <Select
-            aria-label="Lignes par page"
+            aria-label={t('dataTable.rowsPerPage')}
             size="xs"
             w={120}
-            data={PAGE_SIZES.map((n) => ({ value: String(n), label: `${n} par page` }))}
+            data={PAGE_SIZES.map((n) => ({ value: String(n), label: t('dataTable.perPage', { n }) }))}
             value={String(limit)}
             onChange={(v) => v && state.setLimit(Number(v))}
             allowDeselect={false}
@@ -616,7 +618,7 @@ export function DataTable<T>({
             size="sm"
             siblings={isPhone ? 0 : 1}
             getControlProps={(control) => ({
-              'aria-label': control === 'previous' ? 'Page précédente' : control === 'next' ? 'Page suivante' : undefined,
+              'aria-label': control === 'previous' ? t('dataTable.previousPage') : control === 'next' ? t('dataTable.nextPage') : undefined,
             })}
           />
         )}
@@ -631,10 +633,10 @@ export function DataTable<T>({
       {Boolean(error) && data && (
         <Alert mx="md" mt="sm" color="orange" variant="light" icon={<IconAlertCircle size={16} />}>
           <Group justify="space-between" gap="xs">
-            <Text size="sm">La liste n’a pas pu être actualisée.</Text>
+            <Text size="sm">{t('dataTable.refreshError')}</Text>
             {onRetry && (
               <Button size="xs" variant="subtle" color="orange" onClick={onRetry}>
-                Réessayer
+                {t('common.retry')}
               </Button>
             )}
           </Group>

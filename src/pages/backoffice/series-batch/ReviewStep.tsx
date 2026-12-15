@@ -1,5 +1,6 @@
 import { Alert, Anchor, Group, List, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
+import { useT } from '@/i18n';
 import { formatDuration } from '@/utils/format';
 import { PreviewPlayer } from './PreviewPlayer';
 import { formatPlanned, overrideToIso, plannedDates } from './schedule';
@@ -12,6 +13,8 @@ export interface Blocker {
   step?: number;
   /** Champ de l'épisode à mettre au premier plan (titre par défaut) */
   focus?: 'description';
+  /** Point lié à la vérification du ministère (sans objet pour un brouillon) */
+  kind?: 'verification';
 }
 
 /** Étape 4 « Vérifier et envoyer » : récapitulatif lisible, écoute, et ce qui manque encore. */
@@ -33,28 +36,31 @@ export function ReviewStep({
   onGo: (b: Blocker) => void;
 }) {
   const { series, episodes, plan } = batch;
+  const { t } = useT();
   const planned = plannedDates(plan, episodes.length, tz);
   const total = episodes.reduce((sum, e) => sum + (e.durationSec ?? 0), 0);
   const when =
     plan.mode === 'DRAFT'
-      ? 'Rien n’est publié pour l’instant : l’envoi reste en brouillon.'
+      ? t('seriesBatch.review.whenDraft')
       : plan.mode === 'SCHEDULE'
-        ? `Programmé : ${plan.rhythm === 'DAILY' ? 'un épisode par jour' : plan.rhythm === 'SAME_DAY' ? 'tous le même jour' : 'un épisode par semaine'}${planned[0] ? `, à partir du ${formatPlanned(planned[0], tz)}` : ''}.`
+        ? planned[0]
+          ? t('seriesBatch.review.scheduledFrom', { rhythm: t(`seriesBatch.review.rhythm.${plan.rhythm ?? 'WEEKLY'}`), date: formatPlanned(planned[0], tz) })
+          : t('seriesBatch.review.scheduled', { rhythm: t(`seriesBatch.review.rhythm.${plan.rhythm ?? 'WEEKLY'}`) })
         : needsApproval
-          ? 'Envoyés à votre responsable pour validation, puis publiés.'
-          : 'Publiés dès l’envoi.';
+          ? t('seriesBatch.review.whenApproval')
+          : t('seriesBatch.review.whenNow');
 
   return (
     <Stack gap="lg">
       {blockers.length > 0 ? (
-        <Alert color="orange" radius="lg" icon={<IconAlertTriangle size={20} />} title="Encore quelques points avant d’envoyer">
+        <Alert color="orange" radius="lg" icon={<IconAlertTriangle size={20} />} title={t('seriesBatch.review.blockersTitle')}>
           <List size="sm" spacing={6}>
             {blockers.map((b) => (
               <List.Item key={b.text}>
                 {b.text}{' '}
                 {(b.episodeKey || b.step !== undefined) && (
                   <Anchor component="button" type="button" size="sm" fw={600} onClick={() => onGo(b)}>
-                    {b.episodeKey ? 'Aller à l’épisode' : 'Corriger'}
+                    {b.episodeKey ? t('seriesBatch.review.goEpisode') : t('seriesBatch.review.fix')}
                   </Anchor>
                 )}
               </List.Item>
@@ -63,17 +69,17 @@ export function ReviewStep({
         </Alert>
       ) : (
         <Alert color="green" radius="lg" icon={<IconCircleCheck size={20} />}>
-          Tout est prêt. Relisez le récapitulatif puis cliquez sur le bouton en bas de la page.
+          {t('seriesBatch.review.allReady')}
         </Alert>
       )}
 
       <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
-        <Stat label={series.type === 'PODCAST' ? 'Podcast' : 'Série'} value={series.title || '—'} />
-        <Stat label="Épisodes" value={String(episodes.length)} />
-        <Stat label="Durée totale" value={total ? formatDuration(total) : '—'} />
+        <Stat label={series.type === 'PODCAST' ? t('labels.seriesType.PODCAST') : t('seriesBatch.series')} value={series.title || '—'} />
+        <Stat label={t('seriesBatch.review.episodes')} value={String(episodes.length)} />
+        <Stat label={t('seriesBatch.review.totalDuration')} value={total ? formatDuration(total) : '—'} />
       </SimpleGrid>
       <Text size="sm">
-        {branchName ? `Branche : ${branchName}. ` : ''}
+        {branchName ? `${t('seriesBatch.review.branch', { name: branchName })} ` : ''}
         {when}
       </Text>
 
@@ -96,14 +102,14 @@ export function ReviewStep({
                 </Text>
               ) : (
                 <Text size="sm" c="dimmed" fs="italic" mb={6}>
-                  Pas de description (facultative).{' '}
+                  {t('seriesBatch.review.noDescription')}{' '}
                   <Anchor component="button" type="button" size="sm" onClick={() => onGo({ text: '', episodeKey: e.key, focus: 'description' })}>
-                    En ajouter une
+                    {t('seriesBatch.review.addOne')}
                   </Anchor>
                 </Text>
               )}
               <Text size="sm" c="dimmed" mb="xs">
-                {preacherName(e.preacherId)} · {plan.mode === 'DRAFT' ? 'brouillon' : iso ? formatPlanned(iso, tz) : needsApproval ? 'dès la validation' : 'dès l’envoi'}
+                {preacherName(e.preacherId)} · {plan.mode === 'DRAFT' ? t('seriesBatch.publish.whenDraft') : iso ? formatPlanned(iso, tz) : needsApproval ? t('seriesBatch.publish.whenApproval') : t('seriesBatch.publish.whenSent')}
               </Text>
               {e.previewUrl && <PreviewPlayer id={`review-${e.key}`} src={e.previewUrl} kind={e.kind} label={safeTitle(e, i)} />}
             </Paper>

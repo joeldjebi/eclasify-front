@@ -1,6 +1,7 @@
 import { Button, Center, Loader, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconCloudOff, IconRefresh, IconSparkles } from '@tabler/icons-react';
-import { friendlyError, OFFLINE_MESSAGE, technicalDetails } from '@/api/errors';
+import { friendlyError, offlineMessage, technicalDetails } from '@/api/errors';
+import { useT } from '@/i18n';
 
 export function LoadingState() {
   return (
@@ -15,8 +16,9 @@ export function LoadingState() {
  * recharge la page). Jamais de rouge ni de détail technique (sauf « Détails » en développement).
  */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const { t } = useT();
   const message = friendlyError(error);
-  const offline = message === OFFLINE_MESSAGE;
+  const offline = message === offlineMessage();
   const details = technicalDetails(error);
   return (
     <Center py="xl">
@@ -24,7 +26,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <ThemeIcon size={48} radius="xl" variant="light" color={offline ? 'gray' : 'blue'}>
           {offline ? <IconCloudOff size={24} /> : <IconSparkles size={24} />}
         </ThemeIcon>
-        <Text fw={600}>{offline ? 'Pas de connexion pour le moment' : 'Un petit instant'}</Text>
+        <Text fw={600}>{offline ? t('errors.offlineTitle') : t('errors.softTitle')}</Text>
         <Text c="dimmed" size="sm">
           {message}
         </Text>
@@ -35,11 +37,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
           leftSection={<IconRefresh size={14} />}
           onClick={onRetry ?? (() => window.location.reload())}
         >
-          Réessayer
+          {t('common.retry')}
         </Button>
         {details && (
           <Text size="xs" c="dimmed" ff="monospace">
-            Détails : {details}
+            {t('common.details', { details })}
           </Text>
         )}
       </Stack>

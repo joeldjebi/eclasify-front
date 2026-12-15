@@ -1,33 +1,30 @@
 // « Ce message m'a aidé » et témoignages validés par l'église : types, libellés et requêtes.
 
 import { useQuery } from '@tanstack/react-query';
+import { t, translatedLabels } from '@/i18n';
 import { api } from './client';
 
 export type ImpactReason = 'CONSOLED' | 'STRENGTHENED' | 'FREED' | 'MOVED_FORWARD' | 'ANSWERED';
 export type TestimonyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
-export const impactReasonLabels: Record<ImpactReason, string> = {
-  CONSOLED: 'M’a consolé',
-  STRENGTHENED: 'M’a fortifié',
-  FREED: 'M’a libéré',
-  MOVED_FORWARD: 'M’a fait avancer',
-  ANSWERED: 'A répondu à ma question',
-};
+export const IMPACT_REASON_KEYS = ['CONSOLED', 'STRENGTHENED', 'FREED', 'MOVED_FORWARD', 'ANSWERED'] as const;
 
-export const IMPACT_REASONS = Object.keys(impactReasonLabels) as ImpactReason[];
+export const impactReasonLabels: Record<ImpactReason, string> = translatedLabels('testimonies.impactReason', IMPACT_REASON_KEYS);
 
-export const testimonyStatusLabels: Record<TestimonyStatus, string> = {
-  PENDING: 'À valider',
-  APPROVED: 'Publié',
-  REJECTED: 'Refusé',
-};
+export const IMPACT_REASONS: ImpactReason[] = [...IMPACT_REASON_KEYS];
 
-/** Motifs de refus proposés (le fidèle voit le motif choisi). */
-export const REJECTION_REASONS = [
-  'Contient une promesse médicale',
-  'Contient des informations personnelles',
-  'Hors sujet',
-] as const;
+export const testimonyStatusLabels: Record<TestimonyStatus, string> = translatedLabels('testimonies.status', [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+]);
+
+/** Motifs de refus proposés, dans la langue de l'interface (le fidèle voit le motif choisi). */
+export const rejectionReasons = (): string[] => [
+  t('testimonies.rejection.medical'),
+  t('testimonies.rejection.personal'),
+  t('testimonies.rejection.offTopic'),
+];
 
 /** Témoignage tel que la modération le voit (back-office et Super Admin). */
 export interface ModeratedTestimony {

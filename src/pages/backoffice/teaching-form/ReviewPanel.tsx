@@ -1,6 +1,7 @@
 import { Alert, Anchor, Grid, List, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { useT } from '@/i18n';
 import classes from './form.module.css';
 
 /** Ce qui empêche encore l'envoi, avec un lien direct vers le champ à compléter. */
@@ -32,17 +33,18 @@ export function ReviewPanel({
   preview: ReactNode;
   onGo: (step: number, field?: string) => void;
 }) {
+  const { t } = useT();
   return (
     <Stack gap="lg">
       {blockers.length > 0 ? (
-        <Alert color="orange" radius="lg" icon={<IconAlertTriangle size={20} />} title="Encore un petit effort avant d’envoyer">
+        <Alert color="orange" radius="lg" icon={<IconAlertTriangle size={20} />} title={t('teachingForm.review.blockersTitle')}>
           <List size="sm" spacing={6}>
             {blockers.map((b) => (
               <List.Item key={b.text}>
                 {b.text}{' '}
                 {b.step !== undefined && (
                   <Anchor component="button" type="button" size="sm" fw={600} onClick={() => onGo(b.step!, b.field)}>
-                    Compléter
+                    {t('teachingForm.review.complete')}
                   </Anchor>
                 )}
               </List.Item>
@@ -51,7 +53,7 @@ export function ReviewPanel({
         </Alert>
       ) : (
         <Alert color="green" radius="lg" icon={<IconCircleCheck size={20} />}>
-          Tout est prêt. Relisez le récapitulatif, puis cliquez sur le bouton en bas de la page.
+          {t('teachingForm.review.allReady')}
         </Alert>
       )}
 
@@ -59,7 +61,7 @@ export function ReviewPanel({
 
       <Grid gap="xl">
         <Grid.Col span={{ base: 12, lg: 7 }}>
-          <div role="list" aria-label="Récapitulatif">
+          <div role="list" aria-label={t('teachingForm.review.recap')}>
             {rows.map((r) => (
               <div key={r.label} className={classes.recapRow} role="listitem">
                 <Text size="sm" c="dimmed">
@@ -68,8 +70,8 @@ export function ReviewPanel({
                 <Text size="sm" fw={500} style={{ minWidth: 0, overflowWrap: 'anywhere' }} component="div">
                   {r.value}
                 </Text>
-                <Anchor component="button" type="button" size="sm" onClick={() => onGo(r.step, r.field)} aria-label={`Modifier : ${r.label}`}>
-                  Modifier
+                <Anchor component="button" type="button" size="sm" onClick={() => onGo(r.step, r.field)} aria-label={t('teachingForm.review.editRow', { label: r.label })}>
+                  {t('common.edit')}
                 </Anchor>
               </div>
             ))}
@@ -77,7 +79,7 @@ export function ReviewPanel({
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 5 }}>
           <Text size="sm" fw={600} mb="xs">
-            Dans l’application
+            {t('teachingForm.review.inApp')}
           </Text>
           {preview}
         </Grid.Col>

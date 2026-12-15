@@ -14,7 +14,6 @@ import {
   type Icon,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, type UploadProgress } from '@/api/client';
@@ -24,7 +23,8 @@ import { ErrorState } from '@/components/LoadingState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ImpactCard } from '@/components/testimonies/ImpactCard';
 import { useOrg } from '@/layouts/OrgContext';
-import { formatDateTime, formatDuration, fullName } from '@/utils/format';
+import { useT } from '@/i18n';
+import { formatDate, formatDateTime, formatDuration, fullName } from '@/utils/format';
 import { teachingDisplayStatus } from '@/utils/labels';
 import { languageLabel } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -58,13 +58,14 @@ export function TeachingEditPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useT();
   const base = `/o/${org.id}`;
   const tz = org.country.timezone;
 
   const teaching = useQuery({ queryKey: ['teachings', teachingId], queryFn: () => api.get<Teaching>(`/teachings/${teachingId}`) });
-  const t = teaching.data;
-  const branchId = t?.branchId ?? null;
-  const data = useTeachingData(branchId, t);
+  const item = teaching.data;
+  const branchId = item?.branchId ?? null;
+  const data = useTeachingData(branchId, item);
   const seriesList = data.series.data ?? [];
 
   const [local, setLocal] = useState<LocalFile | null>(null);
@@ -75,7 +76,7 @@ export function TeachingEditPage() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
 
-  const editor = useTeachingEditor({ teaching: t, branchId, uploading: Boolean(upload) });
+  const editor = useTeachingEditor({ teaching: item, branchId, uploading: Boolean(upload) });
   const { form } = editor;
   const v = form.values;
   const media = useMedia(v.mediaId);
@@ -83,17 +84,17 @@ export function TeachingEditPage() {
   // Type affiché d'après la série de l'enseignement (une fois chargé)
   const kindFor = useRef<string | null>(null);
   useEffect(() => {
-    if (t && kindFor.current !== t.id) {
-      kindFor.current = t.id;
-      setKind(seriesTypeToKind(t.series?.type));
+    if (item && kindFor.current !== item.id) {
+      kindFor.current = item.id;
+      setKind(seriesTypeToKind(item.series?.type));
     }
-  }, [t]);
+  }, [item]);
   useEffect(() => () => (local ? URL.revokeObjectURL(local.url) : undefined), [local]);
 
   const action = useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: unknown; success: string }) => api.post<Teaching>(`/teachings/${t?.id}/${path}`, body ?? {}),
+    mutationFn: ({ path, body }: { path: string; body?: unknown; success: string }) => api.post<Teaching>(`/teachings/${item?.id}/${path}`, body ?? {}),
     onSuccess: async (updated, vars) => {
-      notifySuccess(updated.status === 'PENDING_APPROVAL' && vars.path === 'publish' ? 'Envoyé à votre responsable pour validation.' : vars.success);
+      notifySuccess(updated.status === 'PENDING_APPROVAL' && vars.path === 'publish' ? t('teachingEdit.sentToLeader') : vars.success);
       setPublishOpen(false);
       setRejectOpen(false);
       queryClient.setQueryData(['teachings', updated.id], (old: Teaching | undefined) => (old ? { ...old, ...updated } : updated));
@@ -105,42 +106,42 @@ export function TeachingEditPage() {
 
   // Ancien lien de reprise d'un brouillon (?etape=…) : l'assistant « Nouvel enseignement »
   const legacyStep = params.get('etape');
-  if (t && t.status === 'DRAFT' && legacyStep !== null) {
+  if (item && item.status === 'DRAFT' && legacyStep !== null) {
     // Anciennes étapes : message, informations, image, vérifier → fichier, informations, informations, vérifier
     const mapped = [1, 2, 2, 4][Number(legacyStep)] ?? 2;
-    return <Navigate to={`${base}/teachings/new?brouillon=${t.id}&etape=${mapped}`} replace />;
+    return <Navigate to={`${base}/teachings/new?brouillon=${item.id}&etape=${mapped}`} replace />;
   }
   if (teaching.error) return <ErrorState error={teaching.error} />;
-  if (!t || !branchId) return <FormSkeleton steps={0} />;
+  if (!item || !branchId) return <FormSkeleton steps={0} />;
 
-  const canPublish = t.status === 'DRAFT' || t.status === 'ARCHIVED';
-  const canReview = t.status === 'PENDING_APPROVAL' && org.isOrgAdmin;
-  const archived = t.status === 'ARCHIVED';
-  const sentence = statusSentence(t);
+  const canPublish = item.status === 'DRAFT' || item.status === 'ARCHIVED';
+  const canReview = item.status === 'PENDING_APPROVAL' && org.isOrgAdmin;
+  const archived = item.status === 'ARCHIVED';
+  const sentence = statusSentence(item);
   const needsApproval = org.requireContentApproval && !org.isOrgAdmin;
   const isEpisode = kind === 'series' || kind === 'podcast';
   const w = kindWords(kind ?? 'series');
   const selectedSeries = seriesList.find((s) => s.id === v.seriesId) ?? null;
-  const preacherLabel = (data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))?.label ?? fullName(t.preacher)).replace(' (moi)', '');
+  const preacherLabel = (data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))?.label ?? fullName(item.preacher)).replace(/ \((moi|me)\)$/, '');
   const themeNames = [...(data.themes.data ?? []), ...data.extraThemes].filter((th) => v.themeIds.includes(th.id)).map((th) => th.name);
 
   const blockers = [
-    ...(org.verificationStatus !== 'VERIFIED' ? ['Votre ministère doit d’abord être vérifié par l’équipe Eclesify.'] : []),
-    ...(upload ? [`Le fichier est encore en cours d’envoi (${upload.percent} %).`] : []),
-    ...(!v.mediaId && !upload ? ['Ajoutez l’audio ou la vidéo du message (section « Fichier »).'] : []),
+    ...(org.verificationStatus !== 'VERIFIED' ? [t('teachingEdit.blockers.unverified')] : []),
+    ...(upload ? [t('teachingEdit.blockers.uploading', { percent: upload.percent })] : []),
+    ...(!v.mediaId && !upload ? [t('teachingEdit.blockers.noFile')] : []),
     ...(media.data && (media.data.status === 'PROCESSING' || media.data.status === 'UPLOADED')
-      ? ['Le fichier est encore en préparation : patientez quelques minutes, le bouton s’activera tout seul.']
+      ? [t('teachingEdit.blockers.processing')]
       : []),
-    ...(media.data?.status === 'FAILED' ? ['Le fichier n’a pas pu être lu : envoyez-en un autre.'] : []),
-    ...(v.title.trim().length < 2 ? ['Donnez un titre au message.'] : []),
-    ...(isEpisode && !v.seriesId ? [`Choisissez ${w.the} (section « Type de message »), ou choisissez « Un message seul ».`] : []),
+    ...(media.data?.status === 'FAILED' ? [t('teachingEdit.blockers.failed')] : []),
+    ...(v.title.trim().length < 2 ? [t('teachingEdit.blockers.noTitle')] : []),
+    ...(isEpisode && !v.seriesId ? [t('teachingEdit.blockers.noSeries', { the: w.the })] : []),
   ];
 
   /** Enregistre puis publie (ou programme). */
   const publish = async (scheduledAt?: string) => {
     const saved = await editor.save();
     if (!saved) return;
-    action.mutate({ path: 'publish', body: scheduledAt ? { scheduledAt } : {}, success: scheduledAt ? 'Publication programmée.' : 'Votre message est publié : il est visible dans l’application.' });
+    action.mutate({ path: 'publish', body: scheduledAt ? { scheduledAt } : {}, success: scheduledAt ? t('teachingEdit.scheduledDone') : t('teachingEdit.publishedDone') });
   };
 
   const chooseKind = (k: TeachingKind) => {
@@ -167,16 +168,16 @@ export function TeachingEditPage() {
   // ── Résumés des sections repliées ──
   const kindText =
     kind === 'single' || !kind
-      ? 'Un message seul'
+      ? t('teachingEdit.single')
       : selectedSeries
-        ? `${w.Label} « ${selectedSeries.title} »${v.episodeNumber ? ` · épisode ${v.episodeNumber}` : ''}`
-        : `${w.Label} à choisir`;
+        ? `${t('teachingEdit.kindWithSeries', { label: w.Label, title: selectedSeries.title })}${v.episodeNumber ? ` · ${t('teachings.episode', { n: v.episodeNumber })}` : ''}`
+        : t('teachingEdit.kindToChoose', { label: w.Label });
   const fileText = upload
-    ? `Envoi en cours : ${upload.percent} %`
+    ? t('teachingEdit.uploadingSummary', { percent: upload.percent })
     : media.data
-      ? `${media.data.originalName ?? 'Fichier'}${media.data.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}`
-      : 'Aucun fichier';
-  const infoText = [v.title.trim() || 'Sans titre', preacherLabel, v.preachedOn ? dayjs(v.preachedOn).format('D MMM YYYY') : null, languageLabel(v.language)]
+      ? `${media.data.originalName ?? t('teachingEdit.sections.file')}${media.data.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}`
+      : t('teachingEdit.noFile');
+  const infoText = [v.title.trim() || t('common.untitled'), preacherLabel, v.preachedOn ? formatDate(v.preachedOn) : null, languageLabel(v.language)]
     .filter(Boolean)
     .join(' · ');
 
@@ -207,34 +208,35 @@ export function TeachingEditPage() {
   const publicationPanel = (
     <Stack gap="md">
       <Group gap="sm">
-        <StatusBadge value={teachingDisplayStatus(t)} dot />
+        <StatusBadge value={teachingDisplayStatus(item)} dot />
         <Text c={`${sentence.color}.8`} fw={500} size="sm" style={{ flex: 1 }}>
           {sentence.text}
         </Text>
       </Group>
-      {t.reviewNote && (
-        <Alert color="orange" radius="lg" title="Message de votre responsable">
-          {t.reviewNote}
+      {item.reviewNote && (
+        <Alert color="orange" radius="lg" title={t('teachingEdit.reviewNoteTitle')}>
+          {item.reviewNote}
         </Alert>
       )}
-      {t.status === 'PENDING_APPROVAL' && !org.isOrgAdmin && (
+      {item.status === 'PENDING_APPROVAL' && !org.isOrgAdmin && (
         <Text size="sm" c="dimmed">
-          {t.scheduledAt ? `Prévu pour le ${formatDateTime(t.scheduledAt)} après validation. ` : ''}Vous pouvez encore corriger le message en attendant.
+          {item.scheduledAt ? `${t('teachingEdit.plannedAfterApproval', { date: formatDateTime(item.scheduledAt) })} ` : ''}
+          {t('teachingEdit.canStillEdit')}
         </Text>
       )}
       <Group gap="sm" wrap="wrap">
         {canPublish && (
           <Button size="md" leftSection={<IconSend size={18} />} onClick={() => setPublishOpen(true)}>
-            {archived ? 'Republier' : needsApproval ? 'Envoyer pour validation' : 'Publier ou programmer'}
+            {archived ? t('teachingEdit.republish') : needsApproval ? t('teachingEdit.publish.sendForApproval') : t('teachingEdit.publishOrSchedule')}
           </Button>
         )}
         {canReview && (
           <>
-            <Button size="md" color="green" leftSection={<IconCheck size={18} />} loading={action.isPending} onClick={() => action.mutate({ path: 'approve', success: 'Message validé et publié.' })}>
-              Valider
+            <Button size="md" color="green" leftSection={<IconCheck size={18} />} loading={action.isPending} onClick={() => action.mutate({ path: 'approve', success: t('teachingEdit.approvedDone') })}>
+              {t('teachingEdit.approve')}
             </Button>
             <Button size="md" color="orange" variant="light" leftSection={<IconX size={18} />} onClick={() => setRejectOpen(true)}>
-              Renvoyer pour correction
+              {t('teachingEdit.sendBack')}
             </Button>
           </>
         )}
@@ -246,15 +248,15 @@ export function TeachingEditPage() {
             leftSection={<IconArchive size={18} />}
             onClick={() =>
               modals.openConfirmModal({
-                title: 'Archiver ce message ?',
-                children: <Text size="sm">Il disparaîtra de l’application. Vous pourrez le republier plus tard.</Text>,
-                labels: { confirm: 'Archiver', cancel: 'Annuler' },
+                title: t('teachingEdit.archiveTitle'),
+                children: <Text size="sm">{t('teachingEdit.archiveText')}</Text>,
+                labels: { confirm: t('teachings.archive'), cancel: t('common.cancel') },
                 confirmProps: { color: 'orange' },
-                onConfirm: () => action.mutate({ path: 'archive', success: 'Message archivé : il n’apparaît plus dans l’application.' }),
+                onConfirm: () => action.mutate({ path: 'archive', success: t('teachingEdit.archivedDone') }),
               })
             }
           >
-            Archiver
+            {t('teachings.archive')}
           </Button>
         )}
       </Group>
@@ -264,21 +266,21 @@ export function TeachingEditPage() {
   return (
     <div className={`${editorClasses.editor} ${formClasses.form}`}>
       <Anchor component={Link} to={`${base}/teachings`} size="md" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 6 }}>
-        <IconArrowLeft size={16} /> Tous les enseignements
+        <IconArrowLeft size={16} /> {t('teachingEdit.allTeachings')}
       </Anchor>
       <Stack gap={6} mb="lg">
         <Group gap="sm" wrap="wrap">
-          <Title order={1}>{t.title}</Title>
-          <StatusBadge value={teachingDisplayStatus(t)} dot />
+          <Title order={1}>{item.title}</Title>
+          <StatusBadge value={teachingDisplayStatus(item)} dot />
         </Group>
         <Text size="sm" c="dimmed">
-          {kindText} · Branche : {t.branch.name}
+          {kindText} · {t('teachingEdit.branch', { name: item.branch.name })}
         </Text>
       </Stack>
 
       {archived && (
         <Alert color="gray" mb="lg" radius="lg">
-          Un message archivé ne peut pas être modifié. Republiez-le d’abord (section « Publication »).
+          {t('teachingEdit.archivedReadonly')}
         </Alert>
       )}
 
@@ -287,14 +289,14 @@ export function TeachingEditPage() {
           <fieldset disabled={archived} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <Group justify="flex-end" mb="xs">
               <Button variant="subtle" size="xs" onClick={() => setSections(sections.length ? [] : ALL_SECTIONS)}>
-                {sections.length ? 'Tout replier' : 'Tout déplier'}
+                {sections.length ? t('teachingEdit.collapseAll') : t('teachingEdit.expandAll')}
               </Button>
             </Group>
             <Accordion multiple value={sections} onChange={setSections} variant="unstyled" chevronPosition="right">
               {section(
                 'type',
                 IconListDetails,
-                'Type de message',
+                t('teachingEdit.sections.type'),
                 kindText,
                 <Stack gap="lg">
                   <TypeChoice value={kind} onChange={chooseKind} compact />
@@ -311,12 +313,12 @@ export function TeachingEditPage() {
                       onEpisodeChange={(n) => form.setFieldValue('episodeNumber', n)}
                       newSeries={newSeries}
                       onNewSeriesChange={setNewSeries}
-                      currentTeachingId={t.seriesId === v.seriesId ? t.id : undefined}
+                      currentTeachingId={item.seriesId === v.seriesId ? item.id : undefined}
                     />
                   )}
-                  {t.series && kind === 'single' && (
+                  {item.series && kind === 'single' && (
                     <Text size="sm" c="dimmed">
-                      Ce message sera retiré de « {t.series.title} » à l’enregistrement. Les autres épisodes ne changent pas.
+                      {t('teachingEdit.detachHint', { title: item.series.title })}
                     </Text>
                   )}
                 </Stack>,
@@ -324,7 +326,7 @@ export function TeachingEditPage() {
               {section(
                 'file',
                 IconFileMusic,
-                'Fichier',
+                t('teachingEdit.sections.file'),
                 fileText,
                 <FileSection
                   orgId={org.id}
@@ -342,13 +344,13 @@ export function TeachingEditPage() {
               {section(
                 'info',
                 IconForms,
-                'Informations',
+                t('teachingEdit.sections.info'),
                 infoText,
                 <InfoFields
                   form={form}
                   episode={false}
                   branchId={branchId}
-                  teaching={t}
+                  teaching={item}
                   themes={data.themes.data ?? []}
                   extraThemes={data.extraThemes}
                   isManager={data.isManager}
@@ -356,7 +358,7 @@ export function TeachingEditPage() {
                   today={todayIn(tz)}
                 />,
               )}
-              {section('publication', IconCalendarClock, 'Publication', sentence.text, publicationPanel)}
+              {section('publication', IconCalendarClock, t('teachingEdit.sections.publication'), sentence.text, publicationPanel)}
             </Accordion>
           </fieldset>
         </Grid.Col>
@@ -364,15 +366,15 @@ export function TeachingEditPage() {
           <Stack gap="lg">
             <Card radius="xl">
               <Title order={4} mb="sm">
-                Aperçu dans l’application
+                {t('teachingEdit.preview.aria')}
               </Title>
               <AppPreview
-                seed={t.id}
+                seed={item.id}
                 title={v.title}
                 preacherName={preacherLabel}
-                preacherTitle={t.preacher.preacherTitle}
+                preacherTitle={item.preacher.preacherTitle}
                 orgName={org.acronym ?? org.name}
-                coverUrl={v.coverId === t.coverId ? t.coverUrl : null}
+                coverUrl={v.coverId === item.coverId ? item.coverUrl : null}
                 fallbackUrl={org.logoUrl}
                 durationSec={media.data?.durationSec}
                 kind={media.data?.kind === 'VIDEO' ? 'VIDEO' : media.data ? 'AUDIO' : null}
@@ -381,9 +383,9 @@ export function TeachingEditPage() {
                 themes={themeNames}
               />
             </Card>
-            <StatsCard teaching={t} orgId={org.id} />
-            {t.status === 'PUBLISHED' && <ImpactCard teachingId={t.id} orgId={org.id} />}
-            <CommentsCard teaching={t} orgId={org.id} />
+            <StatsCard teaching={item} orgId={org.id} />
+            {item.status === 'PUBLISHED' && <ImpactCard teachingId={item.id} orgId={org.id} />}
+            <CommentsCard teaching={item} orgId={org.id} />
           </Stack>
         </Grid.Col>
       </Grid>
@@ -394,30 +396,30 @@ export function TeachingEditPage() {
         <Group gap="sm" wrap="wrap" justify="flex-end" style={{ flex: 1 }}>
           {!archived && !editor.canAutosave && (
             <Button size="md" variant={editor.dirty ? 'filled' : 'default'} leftSection={<IconDeviceFloppy size={18} />} loading={editor.saving} disabled={!editor.dirty} onClick={() => void editor.save()}>
-              Enregistrer
+              {t('common.save')}
             </Button>
           )}
           {canPublish && (
             <Button size="md" variant={editor.canAutosave || !editor.dirty ? 'filled' : 'light'} leftSection={<IconSend size={18} />} onClick={() => setPublishOpen(true)}>
-              {archived ? 'Republier' : needsApproval ? 'Envoyer pour validation' : 'Publier'}
+              {archived ? t('teachingEdit.republish') : needsApproval ? t('teachingEdit.publish.sendForApproval') : t('common.publish')}
             </Button>
           )}
-          {t.status === 'DRAFT' && (
-            <Button size="md" variant="subtle" onClick={() => navigate(`${base}/teachings/new?brouillon=${t.id}&etape=4`)}>
-              Ouvrir l’assistant
+          {item.status === 'DRAFT' && (
+            <Button size="md" variant="subtle" onClick={() => navigate(`${base}/teachings/new?brouillon=${item.id}&etape=4`)}>
+              {t('teachingEdit.openWizard')}
             </Button>
           )}
         </Group>
       </Group>
 
-      <Modal opened={publishOpen} onClose={() => setPublishOpen(false)} title={<Text fw={700}>Publier « {v.title.trim() || t.title} »</Text>} size="lg">
+      <Modal opened={publishOpen} onClose={() => setPublishOpen(false)} title={<Text fw={700}>{t('teachingEdit.publishTitle', { title: v.title.trim() || item.title })}</Text>} size="lg">
         <PublishPanel blockers={blockers} needsApproval={needsApproval} tz={tz} loading={editor.saving || action.isPending} onPublish={(at) => void publish(at)} />
       </Modal>
       <RejectModal
         opened={rejectOpen}
         onClose={() => setRejectOpen(false)}
         loading={action.isPending}
-        onReject={(note) => action.mutate({ path: 'reject', body: { note }, success: 'Message renvoyé au prédicateur avec votre commentaire.' })}
+        onReject={(note) => action.mutate({ path: 'reject', body: { note }, success: t('teachingEdit.rejectedDone') })}
       />
     </div>
   );
@@ -425,20 +427,21 @@ export function TeachingEditPage() {
 
 function RejectModal({ opened, onClose, onReject, loading }: { opened: boolean; onClose: () => void; onReject: (note: string) => void; loading: boolean }) {
   const [note, setNote] = useState('');
+  const { t } = useT();
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>Renvoyer ce message pour correction</Text>}>
+    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>{t('teachingEdit.reject.title')}</Text>}>
       <Stack>
         <Textarea
-          label="Expliquez au prédicateur ce qu’il faut changer"
-          placeholder="Ex. : le son est coupé au début, merci de renvoyer le fichier."
+          label={t('teachingEdit.reject.label')}
+          placeholder={t('teachingEdit.reject.placeholder')}
           minRows={3}
           size="md"
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
-          error={note && note.trim().length < 3 ? 'Écrivez au moins quelques mots.' : null}
+          error={note && note.trim().length < 3 ? t('teachingEdit.reject.tooShort') : null}
         />
         <Button size="md" color="orange" loading={loading} disabled={note.trim().length < 3} onClick={() => onReject(note.trim())}>
-          Renvoyer en brouillon
+          {t('teachingEdit.reject.submit')}
         </Button>
       </Stack>
     </Modal>

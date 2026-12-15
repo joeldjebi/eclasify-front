@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UploadProgress } from '@/api/client';
 import type { LibraryMedia, Media } from '@/api/types';
 import { MediaUploader } from '@/components/MediaUploader';
+import { useT } from '@/i18n';
 import { PreviewPlayer } from '../series-batch/PreviewPlayer';
 import classes from './form.module.css';
 import { MediaLibraryPicker } from './MediaLibraryPicker';
@@ -43,6 +44,7 @@ export function FileSection({
   onUploaded: (m: Media) => void;
   onPickLibrary: (m: LibraryMedia) => void;
 }) {
+  const { t } = useT();
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Écoute : le fichier local tant qu'il est là, sinon le fichier envoyé
   const src = local?.url ?? media?.previewUrl ?? null;
@@ -60,7 +62,7 @@ export function FileSection({
         buttonId="teaching-file"
         extraActions={
           <Button variant="subtle" leftSection={<IconBooks size={18} />} onClick={() => setLibraryOpen(true)}>
-            Choisir dans la médiathèque
+            {t('teachingForm.file.pickLibrary')}
           </Button>
         }
       />
@@ -69,12 +71,12 @@ export function FileSection({
         <div className={classes.panel}>
           <Group gap="xs" mb="xs">
             <IconHeadphones size={20} color="var(--app-accent-text)" />
-            <Text fw={700}>{kind === 'VIDEO' ? 'Regardez avant d’envoyer' : 'Écoutez avant d’envoyer'}</Text>
+            <Text fw={700}>{kind === 'VIDEO' ? t('teachingForm.file.watchBefore') : t('teachingForm.file.listenBefore')}</Text>
           </Group>
           <Text size="sm" c="dimmed" mb="sm">
-            Quelques secondes suffisent pour vérifier que c’est le bon fichier et que le son est clair.
+            {t('teachingForm.file.checkHint')}
           </Text>
-          <PreviewPlayer key={src} id="teaching-file-preview" src={src} kind={kind} label={title.trim() || local?.name || 'le message'} />
+          <PreviewPlayer key={src} id="teaching-file-preview" src={src} kind={kind} label={title.trim() || local?.name || t('teachingForm.file.theMessage')} />
         </div>
       )}
 

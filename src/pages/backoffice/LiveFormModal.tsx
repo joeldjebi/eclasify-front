@@ -10,6 +10,7 @@ import { friendlyError } from '@/api/errors';
 import type { LiveDetection, LiveManaged, LivePlatform } from '@/api/types';
 import { LivePreview, PlatformIcon } from '@/components/Live';
 import { useOrg } from '@/layouts/OrgContext';
+import { t as tNow, useT } from '@/i18n';
 import { livePlatforms, liveLinkHelp } from '@/utils/lives';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { localToIso, tzCity } from './teaching-editor/schedule';
@@ -50,6 +51,7 @@ export function LiveFormModal({
   branchOptions: { value: string | null; label: string }[];
 }) {
   const { org } = useOrg();
+  const { t, lang } = useT();
   const tz = org.country.timezone;
   const queryClient = useQueryClient();
   const existing = editing !== 'new' ? editing : null;
@@ -64,16 +66,16 @@ export function LiveFormModal({
   const form = useForm<Values>({
     initialValues: { url: '', title: '', description: '', branch: '', when: 'now', date: '', time: '' },
     validate: {
-      url: (v) => (v.trim() ? null : 'Collez le lien de votre live.'),
-      title: (v) => (v.trim().length >= 2 ? null : 'Donnez un titre à votre live (ex : Culte du dimanche).'),
-      branch: (v) => (v ? null : 'Choisissez la branche concernée.'),
-      date: (v, values) => (needsSchedule(values) && !v ? 'Choisissez le jour.' : null),
+      url: (v) => (v.trim() ? null : tNow('lives.form.errorUrl')),
+      title: (v) => (v.trim().length >= 2 ? null : tNow('lives.form.errorTitle')),
+      branch: (v) => (v ? null : tNow('lives.form.errorBranch')),
+      date: (v, values) => (needsSchedule(values) && !v ? tNow('lives.form.errorDate') : null),
       time: (v, values) => {
         if (!needsSchedule(values)) return null;
-        if (!v) return 'Choisissez l’heure.';
+        if (!v) return tNow('lives.form.errorTime');
         if (isOriginalSchedule(values)) return null;
         const iso = localToIso(values.date, v, tz);
-        return iso && dayjs(iso).isAfter(dayjs()) ? null : 'Choisissez une date et une heure à venir.';
+        return iso && dayjs(iso).isAfter(dayjs()) ? null : tNow('lives.form.errorFuture');
       },
     },
   });
@@ -117,7 +119,7 @@ export function LiveFormModal({
   const linkProblem =
     !typing && debouncedUrl && !unchangedUrl
       ? !looksLikeLink(debouncedUrl)
-        ? 'Ce texte ne ressemble pas à un lien. Collez l’adresse complète de votre live.'
+        ? t('lives.form.notALink')
         : detect.error
           ? friendlyError(detect.error)
           : null
@@ -148,10 +150,14 @@ export function LiveFormModal({
     onSuccess: async (live, v) => {
       notifySuccess(
         existing
-          ? 'Live enregistré.'
+          ? t('lives.form.savedToast')
           : v.when === 'now'
-            ? 'Votre live est en ligne : les fidèles peuvent le suivre sur Eclesify.'
-            : `Live programmé : il passera en direct automatiquement le ${dayjs(live.scheduledAt).tz(tz).format('D MMMM [à] HH:mm')}.`,
+            ? t('lives.form.onlineToast')
+            : t('lives.form.scheduledToast', {
+                date: dayjs(live.scheduledAt)
+                  .tz(tz)
+                  .format(lang === 'en' ? 'MMMM D [at] h:mm A' : 'D MMMM [à] HH:mm'),
+              }),
       );
       onClose();
       await queryClient.invalidateQueries({ queryKey: ['organizations', org.id, 'live-streams'] });
@@ -162,12 +168,12 @@ export function LiveFormModal({
   const submitBlocked = Boolean(linkProblem) || checking || (!detected && looksLikeLink(form.values.url) && !detect.error);
 
   return (
-    <Modal opened={editing !== null} onClose={onClose} title={existing ? 'Modifier le live' : 'Nouveau live'} size="lg">
+    <Modal opened={editing !== null} onClose={onClose} title={existing ? t('lives.form.editTitle') : t('lives.newLive')} size="lg">
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack>
           <TextInput
-            label="Lien du live"
-            description="Collez le lien de votre live YouTube, Facebook ou TikTok."
+            label={t('lives.form.urlLabel')}
+            description={t('lives.form.urlDescription')}
             placeholder="https://www.youtube.com/live/…"
             leftSection={detected ? <PlatformIcon platform={detected.platform} size={20} /> : <IconLink size={18} />}
             rightSection={checking ? <Loader size="xs" /> : null}
@@ -178,7 +184,7 @@ export function LiveFormModal({
             <Group gap={6} mt={-8}>
               <IconCircleCheck size={16} color="var(--mantine-color-green-7)" />
               <Text size="sm" c="green.8">
-                Lien {livePlatforms[detected.platform].label} reconnu
+                {t('lives.form.linkRecognized', { platform: livePlatforms[detected.platform].label })}
               </Text>
             </Group>
           )}
@@ -192,15 +198,15 @@ export function LiveFormModal({
             <Alert variant="light" color="blue" radius="md" icon={<IconInfoCircle size={18} />}>
               <Text size="sm">
                 {existing
-                  ? 'Ce live attend la validation de l’équipe Eclesify. Si vous changez le lien, il sera relu à nouveau.'
-                  : 'Votre live sera relu par l’équipe Eclesify avant d’apparaître aux fidèles (une vérification simple du lien, généralement dans la journée). Vous pouvez déjà le programmer ou le passer en direct.'}
+                  ? t('lives.form.reviewExisting')
+                  : t('lives.form.reviewNew')}
               </Text>
             </Alert>
           )}
           <Accordion variant="contained" radius="md">
             <Accordion.Item value="help">
               <Accordion.Control icon={<IconHelpCircle size={18} />}>
-                <Text size="sm">Où trouver le lien de mon live ?</Text>
+                <Text size="sm">{t('lives.form.helpTitle')}</Text>
               </Accordion.Control>
               <Accordion.Panel>
                 <Stack gap="sm">
@@ -209,7 +215,7 @@ export function LiveFormModal({
                       <PlatformIcon platform={p} size={24} />
                       <Text size="sm">
                         <Text span fw={600}>
-                          {livePlatforms[p].label} :
+                          {t('lives.form.helpPlatform', { platform: livePlatforms[p].label })}
                         </Text>{' '}
                         {liveLinkHelp[p]}
                       </Text>
@@ -220,16 +226,16 @@ export function LiveFormModal({
             </Accordion.Item>
           </Accordion>
 
-          <TextInput label="Titre" placeholder="Ex : Culte du dimanche" maxLength={200} {...form.getInputProps('title')} />
-          <Textarea label="Description (facultatif)" minRows={2} autosize maxRows={6} maxLength={2000} {...form.getInputProps('description')} />
+          <TextInput label={t('lives.form.titleLabel')} placeholder={t('lives.form.titlePlaceholder')} maxLength={200} {...form.getInputProps('title')} />
+          <Textarea label={t('lives.form.descriptionLabel')} minRows={2} autosize maxRows={6} maxLength={2000} {...form.getInputProps('description')} />
           {selectData.length > 1 && (
-            <Select label="Branche" description="Les abonnés de cette branche verront le live." data={selectData} allowDeselect={false} {...form.getInputProps('branch')} />
+            <Select label={t('lives.colBranch')} description={t('lives.form.branchDescription')} data={selectData} allowDeselect={false} {...form.getInputProps('branch')} />
           )}
 
           {!existing && (
             <Stack gap="xs">
               <Text size="sm" fw={500}>
-                Quand ?
+                {t('lives.form.when')}
               </Text>
               <SegmentedControl
                 fullWidth
@@ -238,7 +244,7 @@ export function LiveFormModal({
                     value: 'now',
                     label: (
                       <Group gap={6} justify="center" wrap="nowrap">
-                        <IconBroadcast size={16} /> Maintenant
+                        <IconBroadcast size={16} /> {t('lives.form.now')}
                       </Group>
                     ),
                   },
@@ -246,7 +252,7 @@ export function LiveFormModal({
                     value: 'later',
                     label: (
                       <Group gap={6} justify="center" wrap="nowrap">
-                        <IconCalendarClock size={16} /> Programmer
+                        <IconCalendarClock size={16} /> {t('lives.form.later')}
                       </Group>
                     ),
                   },
@@ -255,7 +261,7 @@ export function LiveFormModal({
               />
               {form.values.when === 'now' && (
                 <Text size="xs" c="dimmed">
-                  Le live apparaîtra tout de suite « En direct » dans l’application. Pensez à le terminer à la fin de la diffusion.
+                  {t('lives.form.nowHint')}
                 </Text>
               )}
             </Stack>
@@ -264,15 +270,15 @@ export function LiveFormModal({
             <Paper radius="lg" p="md" bg="var(--app-surface-muted)">
               {existing && (
                 <Text size="sm" fw={500} mb="xs">
-                  Date et heure prévues
+                  {t('lives.form.scheduledAt')}
                 </Text>
               )}
               <Group grow align="flex-start" wrap="wrap">
-                <TextInput type="date" label="Jour" min={dayjs().tz(tz).format('YYYY-MM-DD')} {...form.getInputProps('date')} />
-                <TextInput type="time" label={`Heure (${tzCity(tz)})`} {...form.getInputProps('time')} />
+                <TextInput type="date" label={t('lives.form.day')} min={dayjs().tz(tz).format('YYYY-MM-DD')} {...form.getInputProps('date')} />
+                <TextInput type="time" label={t('lives.form.time', { city: tzCity(tz) })} {...form.getInputProps('time')} />
               </Group>
               <Text size="xs" c="dimmed" mt="xs">
-                Le live passera en direct tout seul à cette heure-là, puis se terminera automatiquement 6 heures après.
+                {t('lives.form.scheduleHint')}
               </Text>
             </Paper>
           )}
@@ -280,12 +286,12 @@ export function LiveFormModal({
           {detected && !typing && (
             <Stack gap={6}>
               <Text size="sm" fw={500}>
-                Aperçu
+                {t('common.preview')}
               </Text>
               <LivePreview platform={detected.platform} url={detected.url} embedUrl={detected.embedUrl} title={form.values.title} />
               {detected.embedUrl && (
                 <Text size="xs" c="dimmed">
-                  Si le live n’a pas encore commencé, le lecteur peut afficher un message d’attente : c’est normal.
+                  {t('lives.form.previewHint')}
                 </Text>
               )}
             </Stack>
@@ -293,10 +299,10 @@ export function LiveFormModal({
 
           <Group justify="flex-end" gap="sm">
             <Button variant="default" onClick={onClose}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button type="submit" loading={save.isPending} disabled={submitBlocked}>
-              {existing ? 'Enregistrer' : form.values.when === 'later' ? 'Programmer le live' : 'Publier le live'}
+              {existing ? t('common.save') : form.values.when === 'later' ? t('lives.form.submitSchedule') : t('lives.form.submitPublish')}
             </Button>
           </Group>
         </Stack>

@@ -11,8 +11,10 @@ import { DataTable, type DataTableColumn, FilterChips, useTableState } from '@/c
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { UserAvatar } from '@/components/UserAvatar';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 import { roleLabels } from '@/utils/labels';
+import { formatNumber } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { branchOptions } from '@/utils/tree';
 
@@ -24,6 +26,7 @@ const DEFAULT_FILTERS = { role: '' };
  */
 export function TeamPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS, defaultSort: { key: 'name', direction: 'asc' } });
   const [editing, setEditing] = useState<OrgPreacher | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -41,7 +44,7 @@ export function TeamPage() {
   const columns: DataTableColumn<OrgPreacher>[] = [
     {
       key: 'name',
-      header: 'Membre',
+      header: t('team.colMember'),
       sortable: true,
       card: 'title',
       value: (p) => p.name,
@@ -53,7 +56,7 @@ export function TeamPage() {
               {p.name}
             </Text>
             <Text size="xs" c={p.title ? 'dimmed' : 'orange.8'}>
-              {p.title ?? 'Pas de titre public'}
+              {p.title ?? t('team.noTitle')}
             </Text>
           </div>
         </Group>
@@ -61,7 +64,7 @@ export function TeamPage() {
     },
     {
       key: 'roles',
-      header: 'Rôles',
+      header: t('team.colRoles'),
       value: (p) => p.roles.map((r) => `${roleLabels[r.role]} (${r.branch.name})`).join(', '),
       render: (p) => (
         <Group gap={4}>
@@ -75,7 +78,7 @@ export function TeamPage() {
     },
     {
       key: 'bio',
-      header: 'Présentation',
+      header: t('team.colBio'),
       visibleFrom: 'md',
       value: (p) => p.bio,
       render: (p) =>
@@ -85,7 +88,7 @@ export function TeamPage() {
           </Text>
         ) : (
           <Text size="sm" c="dimmed">
-            À compléter
+            {t('team.toComplete')}
           </Text>
         ),
     },
@@ -94,21 +97,21 @@ export function TeamPage() {
   return (
     <>
       <PageHeader
-        title="Équipe et prédicateurs"
-        description="Toute votre équipe et la présentation de chaque prédicateur sur sa page dans l’application."
+        title={t('team.title')}
+        description={t('team.description')}
         actions={
           <Button size="md" leftSection={<IconUserPlus size={18} />} onClick={() => setInviting(true)}>
-            Ajouter un membre
+            {t('team.addMember')}
           </Button>
         }
       />
       <Group mb="md">
         <FilterChips
-          label="Rôle"
+          label={t('team.role')}
           value={table.filters.role}
           onChange={(v) => table.setFilter('role', v)}
           options={[
-            { value: '', label: 'Tous', count: team.data?.length },
+            { value: '', label: t('common.all'), count: team.data?.length },
             ...(['ORG_ADMIN', 'BRANCH_ADMIN', 'PREACHER', 'TREASURER'] as BranchRole[]).map((r) => ({ value: r, label: roleLabels[r], count: team.data ? count(r) : undefined })),
           ]}
         />
@@ -117,30 +120,30 @@ export function TeamPage() {
         columns={columns}
         data={team.data ? rows : undefined}
         rowKey={(p) => p.id}
-        unit={['membre', 'membres']}
+        unit={[t('team.unitOne'), t('team.unitOther')]}
         state={table}
         mode="client"
         loading={team.isLoading}
         error={team.error}
         onRetry={() => void team.refetch()}
-        search={{ placeholder: 'Rechercher un membre…', text: (p) => `${p.name} ${p.title ?? ''}` }}
+        search={{ placeholder: t('team.searchPlaceholder'), text: (p) => `${p.name} ${p.title ?? ''}` }}
         empty={{
           icon: IconUsers,
-          title: 'Votre équipe est vide',
-          description: 'Ajoutez vos pasteurs, responsables et prédicateurs avec leur numéro de téléphone : ils se connecteront avec un code reçu par SMS.',
+          title: t('team.emptyTitle'),
+          description: t('team.emptyDescription'),
           action: (
             <Button leftSection={<IconUserPlus size={16} />} onClick={() => setInviting(true)}>
-              Ajouter un membre
+              {t('team.addMember')}
             </Button>
           ),
         }}
         onRowClick={setEditing}
-        rowLabel={(p) => `Modifier la présentation de ${p.name}`}
-        rowActions={(p) => [{ label: 'Modifier le titre et la bio', icon: IconPencil, onClick: () => setEditing(p) }]}
-        exportName="equipe"
+        rowLabel={(p) => t('team.editRowLabel', { name: p.name })}
+        rowActions={(p) => [{ label: t('team.editAction'), icon: IconPencil, onClick: () => setEditing(p) }]}
+        exportName={t('team.exportName')}
       />
       <Text size="xs" c="dimmed" mt="sm">
-        Pour retirer un rôle, ouvrez « Branches et équipes » puis l’équipe de la branche concernée.
+        {t('team.removeRoleHint')}
       </Text>
       <PreacherModal orgId={org.id} preacher={editing} onClose={() => setEditing(null)} />
       <InviteModal opened={inviting} onClose={() => setInviting(false)} />
@@ -149,6 +152,7 @@ export function TeamPage() {
 }
 
 function PreacherModal({ orgId, preacher, onClose }: { orgId: string; preacher: OrgPreacher | null; onClose: () => void }) {
+  const { t } = useT();
   const queryClient = useQueryClient();
   const form = useForm({ initialValues: { preacherTitle: '', bio: '' } });
   const [openedFor, setOpenedFor] = useState<string | null>(null);
@@ -160,7 +164,7 @@ function PreacherModal({ orgId, preacher, onClose }: { orgId: string; preacher: 
     mutationFn: (v: typeof form.values) =>
       api.patch(`/organizations/${orgId}/preachers/${preacher!.id}`, { preacherTitle: v.preacherTitle.trim() || null, bio: v.bio.trim() || null }),
     onSuccess: async () => {
-      notifySuccess('Présentation enregistrée.');
+      notifySuccess(t('profile.preacher.saved'));
       setOpenedFor(null);
       onClose();
       await queryClient.invalidateQueries({ queryKey: ['organizations', orgId, 'preachers'] });
@@ -180,16 +184,16 @@ function PreacherModal({ orgId, preacher, onClose }: { orgId: string; preacher: 
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack>
           <TextInput
-            label="Titre public"
-            description="Affiché sous son nom dans l’application."
-            placeholder="Ex : Pasteur principal, Évangéliste, Diacre"
+            label={t('team.publicTitle')}
+            description={t('team.publicTitleHelp')}
+            placeholder={t('team.publicTitlePlaceholder')}
             maxLength={80}
             size="md"
             {...form.getInputProps('preacherTitle')}
           />
           <Textarea
-            label="Présentation"
-            description="Quelques phrases sur son ministère, affichées sur sa page Pasteur (1 000 caractères au maximum)."
+            label={t('team.colBio')}
+            description={t('team.bioHelp')}
             autosize
             minRows={4}
             maxLength={1000}
@@ -197,10 +201,10 @@ function PreacherModal({ orgId, preacher, onClose }: { orgId: string; preacher: 
             {...form.getInputProps('bio')}
           />
           <Text size="xs" c="dimmed" ta="right">
-            {form.values.bio.length} / 1 000
+            {t('team.bioCount', { length: formatNumber(form.values.bio.length), max: formatNumber(1000) })}
           </Text>
           <Button type="submit" size="md" loading={save.isPending}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </Stack>
       </form>
@@ -211,20 +215,21 @@ function PreacherModal({ orgId, preacher, onClose }: { orgId: string; preacher: 
 /** Ajouter un membre à une branche par son numéro de téléphone. */
 function InviteModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const { org } = useOrg();
+  const { t } = useT();
   const queryClient = useQueryClient();
   const branches = useBranches(org.id);
   const form = useForm({
     initialValues: { branchId: org.mainBranchId, country: org.country.iso2, phone: '', role: 'PREACHER' as BranchRole, firstName: '', lastName: '' },
     validate: {
-      phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : 'Indiquez le numéro de téléphone.'),
-      role: (v, values) => (v === 'ORG_ADMIN' && values.branchId !== org.mainBranchId ? 'Un administrateur se nomme sur l’église mère.' : null),
+      phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : t('team.phoneRequired')),
+      role: (v, values) => (v === 'ORG_ADMIN' && values.branchId !== org.mainBranchId ? t('team.adminOnMain') : null),
     },
   });
   const add = useMutation({
     mutationFn: ({ branchId, ...v }: typeof form.values) =>
       api.post(`/branches/${branchId}/members`, { ...v, firstName: v.firstName.trim() || undefined, lastName: v.lastName.trim() || undefined }),
     onSuccess: async () => {
-      notifySuccess('Membre ajouté : il se connecte avec son numéro et un code reçu par SMS.');
+      notifySuccess(t('team.added'));
       form.reset();
       onClose();
       await queryClient.invalidateQueries({ queryKey: ['organizations', org.id] });
@@ -234,10 +239,10 @@ function InviteModal({ opened, onClose }: { opened: boolean; onClose: () => void
   });
   const roles: BranchRole[] = [...(form.values.branchId === org.mainBranchId ? (['ORG_ADMIN'] as BranchRole[]) : []), 'BRANCH_ADMIN', 'PREACHER', 'TREASURER'];
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>Ajouter un membre</Text>} size="lg">
+    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>{t('team.addMember')}</Text>} size="lg">
       <form onSubmit={form.onSubmit((v) => add.mutate(v))}>
         <Stack>
-          <Select label="Branche" size="md" data={branchOptions((branches.data ?? []).filter((b) => b.isActive))} allowDeselect={false} {...form.getInputProps('branchId')} />
+          <Select label={t('branches.picker')} size="md" data={branchOptions((branches.data ?? []).filter((b) => b.isActive))} allowDeselect={false} {...form.getInputProps('branchId')} />
           <PhoneInput
             country={form.values.country}
             phone={form.values.phone}
@@ -246,19 +251,19 @@ function InviteModal({ opened, onClose }: { opened: boolean; onClose: () => void
             error={form.errors.phone as string | undefined}
           />
           <Group grow>
-            <TextInput label="Prénom" size="md" {...form.getInputProps('firstName')} />
-            <TextInput label="Nom" size="md" {...form.getInputProps('lastName')} />
+            <TextInput label={t('auth.register.firstName')} size="md" {...form.getInputProps('firstName')} />
+            <TextInput label={t('auth.register.lastName')} size="md" {...form.getInputProps('lastName')} />
           </Group>
           <Select
-            label="Rôle"
+            label={t('team.role')}
             size="md"
             data={roles.map((r) => ({ value: r, label: roleLabels[r] }))}
             allowDeselect={false}
-            description="Un rôle donné sur une branche vaut aussi pour ses sous-branches."
+            description={t('team.roleHelp')}
             {...form.getInputProps('role')}
           />
           <Button type="submit" size="md" loading={add.isPending}>
-            Ajouter
+            {t('common.add')}
           </Button>
         </Stack>
       </form>

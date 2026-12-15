@@ -1,20 +1,20 @@
-import dayjs from 'dayjs';
 import type { Teaching } from '@/api/types';
-import { formatDateTime } from '@/utils/format';
+import { t } from '@/i18n';
+import { formatDate, formatDateTime } from '@/utils/format';
 import { isScheduled } from '@/utils/labels';
 
 // ── Statut expliqué en mots ───────────────────
 
-export function statusSentence(t: Teaching): { text: string; color: string } {
-  if (isScheduled(t)) return { text: `Programmé — sera visible dans l’app le ${formatDateTime(t.publishedAt)}.`, color: 'blue' };
-  switch (t.status) {
+export function statusSentence(item: Teaching): { text: string; color: string } {
+  if (isScheduled(item)) return { text: t('teachingEdit.status.scheduled', { date: formatDateTime(item.publishedAt) }), color: 'blue' };
+  switch (item.status) {
     case 'PUBLISHED':
-      return { text: `Publié — visible dans l’app depuis le ${dayjs(t.publishedAt).format('D MMM YYYY')}.`, color: 'green' };
+      return { text: t('teachingEdit.status.published', { date: formatDate(item.publishedAt) }), color: 'green' };
     case 'PENDING_APPROVAL':
-      return { text: 'En attente — votre responsable doit valider ce message avant qu’il apparaisse dans l’app.', color: 'orange' };
+      return { text: t('teachingEdit.status.pending'), color: 'orange' };
     case 'ARCHIVED':
-      return { text: 'Archivé — retiré de l’app. Vous pouvez le republier quand vous voulez.', color: 'gray' };
+      return { text: t('teachingEdit.status.archived'), color: 'gray' };
     default:
-      return { text: 'Brouillon — pas encore visible dans l’app.', color: 'gray' };
+      return { text: t('teachingEdit.status.draft'), color: 'gray' };
   }
 }

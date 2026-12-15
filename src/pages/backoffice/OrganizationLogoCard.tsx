@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { api } from '@/api/client';
 import type { Media, Organization } from '@/api/types';
 import { OrgLogo } from '@/components/OrgLogo';
+import { useT } from '@/i18n';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
 const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -13,6 +14,7 @@ const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 /** Logo du ministère : aperçu, envoi d'une nouvelle image (sur l'église mère) et retrait. */
 export function OrganizationLogoCard({ org }: { org: Organization }) {
   const queryClient = useQueryClient();
+  const { t } = useT();
   // Permet de choisir à nouveau le même fichier après une erreur
   const resetRef = useRef<() => void>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations'] });
@@ -20,10 +22,10 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
   const change = useMutation({
     mutationFn: async (file: File) => {
       if (!LOGO_TYPES.includes(file.type)) {
-        throw new Error('Format non accepté : choisissez une image JPEG, PNG ou WebP.');
+        throw new Error(t('settings.logo.badFormat'));
       }
       if (file.size > LOGO_MAX_BYTES) {
-        throw new Error('Image trop lourde : 5 Mo maximum.');
+        throw new Error(t('settings.logo.tooLarge'));
       }
       const form = new FormData();
       form.append('kind', 'IMAGE');
@@ -32,7 +34,7 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
       return api.patch<Organization>(`/organizations/${org.id}`, { logoMediaId: media.id });
     },
     onSuccess: async () => {
-      notifySuccess('Logo mis à jour.');
+      notifySuccess(t('settings.logo.updated'));
       await refresh();
     },
     onError: notifyError,
@@ -42,7 +44,7 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
   const remove = useMutation({
     mutationFn: () => api.patch<Organization>(`/organizations/${org.id}`, { logoMediaId: null }),
     onSuccess: async () => {
-      notifySuccess('Logo retiré.');
+      notifySuccess(t('settings.logo.removed'));
       await refresh();
     },
     onError: notifyError,
@@ -56,16 +58,16 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
         <OrgLogo name={org.name} logoUrl={org.logoUrl} size={88} radius={20} />
         <Stack gap={8} style={{ minWidth: 0 }}>
           <div>
-            <Text fw={600}>Logo du ministère</Text>
+            <Text fw={600}>{t('settings.logo.title')}</Text>
             <Text size="sm" c="dimmed">
-              Affiché dans l’application mobile et le back-office. Image carrée conseillée, JPEG, PNG ou WebP, 5 Mo maximum.
+              {t('settings.logo.help')}
             </Text>
           </div>
           <Group gap="sm">
             <FileButton resetRef={resetRef} onChange={(file) => file && change.mutate(file)} accept={LOGO_TYPES.join(',')}>
               {(props) => (
                 <Button {...props} variant="light" leftSection={<IconPhotoUp size={16} />} loading={change.isPending} disabled={remove.isPending}>
-                  {hasLogo ? 'Changer le logo' : 'Ajouter un logo'}
+                  {hasLogo ? t('settings.logo.change') : t('settings.logo.add')}
                 </Button>
               )}
             </FileButton>
@@ -78,7 +80,7 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
                 disabled={change.isPending}
                 onClick={() => remove.mutate()}
               >
-                Retirer
+                {t('common.remove')}
               </Button>
             )}
           </Group>

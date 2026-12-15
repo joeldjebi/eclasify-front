@@ -35,6 +35,7 @@ import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { StatusBadge } from '@/components/StatusBadge';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 import { UserAvatar } from '@/components/UserAvatar';
 import { fullName } from '@/utils/format';
@@ -50,6 +51,7 @@ type BranchModal =
 
 export function BranchesPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const queryClient = useQueryClient();
   const branches = useBranches(org.id);
   const [modal, setModal] = useState<BranchModal>(null);
@@ -61,7 +63,7 @@ export function BranchesPage() {
   const setActive = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => api.patch(`/branches/${id}`, { isActive }),
     onSuccess: async (_d, v) => {
-      notifySuccess(v.isActive ? 'Branche réactivée.' : 'Branche désactivée.');
+      notifySuccess(v.isActive ? t('branches.reactivated') : t('branches.deactivated'));
       await refresh();
     },
     onError: notifyError,
@@ -72,9 +74,9 @@ export function BranchesPage() {
 
   const confirmDeactivate = (node: BranchNode) =>
     modals.openConfirmModal({
-      title: `Désactiver ${node.name} ?`,
-      children: <Text size="sm">La branche n’apparaîtra plus dans l’app. Ses données sont conservées et elle pourra être réactivée.</Text>,
-      labels: { confirm: 'Désactiver', cancel: 'Annuler' },
+      title: t('branches.deactivateTitle', { name: node.name }),
+      children: <Text size="sm">{t('branches.deactivateBody')}</Text>,
+      labels: { confirm: t('branches.deactivate'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: () => setActive.mutate({ id: node.id, isActive: false }),
     });
@@ -82,7 +84,7 @@ export function BranchesPage() {
   const columns: DataTableColumn<BranchNode>[] = [
     {
       key: 'name',
-      header: 'Branche',
+      header: t('branches.picker'),
       card: 'title',
       value: (b) => b.name,
       render: (b) => (
@@ -91,32 +93,32 @@ export function BranchesPage() {
           <Text fw={600}>{b.name}</Text>
           {b.parentId === null && (
             <Badge size="xs" variant="light">
-              Église mère
+              {t('branches.mainChurch')}
             </Badge>
           )}
         </Group>
       ),
     },
-    { key: 'city', header: 'Ville', value: (b) => b.city },
-    { key: 'members', header: 'Équipe', numeric: true, value: (b) => b._count.roles },
-    { key: 'children', header: 'Sous-branches', numeric: true, visibleFrom: 'sm', value: (b) => b._count.children },
+    { key: 'city', header: t('branches.city'), value: (b) => b.city },
+    { key: 'members', header: t('branches.team'), numeric: true, value: (b) => b._count.roles },
+    { key: 'children', header: t('branches.subBranches'), numeric: true, visibleFrom: 'sm', value: (b) => b._count.children },
     {
       key: 'status',
-      header: 'Statut',
-      value: (b) => (b.isActive ? 'Active' : 'Désactivée'),
-      render: (b) => <StatusBadge value={b.isActive ? { label: 'Active', color: 'green' } : { label: 'Désactivée', color: 'gray' }} dot />,
+      header: t('branches.status'),
+      value: (b) => (b.isActive ? t('branches.active') : t('branches.inactive')),
+      render: (b) => <StatusBadge value={b.isActive ? { label: t('branches.active'), color: 'green' } : { label: t('branches.inactive'), color: 'gray' }} dot />,
     },
   ];
 
   return (
     <>
       <PageHeader
-        title="Branches et équipes"
-        description="Un rôle donné sur une branche s’applique aussi à ses sous-branches."
+        title={t('branches.title')}
+        description={t('branches.description')}
         actions={
           org.isOrgAdmin && (
             <Button size="md" leftSection={<IconPlus size={18} />} onClick={() => setModal({ type: 'create', parentId: org.mainBranchId })}>
-              Nouvelle branche
+              {t('branches.new')}
             </Button>
           )
         }
@@ -125,36 +127,36 @@ export function BranchesPage() {
         columns={columns}
         data={branches.data ? rows : undefined}
         rowKey={(b) => b.id}
-        unit={['branche', 'branches']}
+        unit={[t('branches.unitOne'), t('branches.unitOther')]}
         state={table}
         mode="client"
         loading={branches.isLoading}
         error={branches.error}
         onRetry={() => void branches.refetch()}
-        search={{ placeholder: 'Rechercher une branche ou une ville…', text: (b) => `${b.name} ${b.city ?? ''}` }}
+        search={{ placeholder: t('branches.searchPlaceholder'), text: (b) => `${b.name} ${b.city ?? ''}` }}
         filters={
           <FilterChips
-            label="Statut"
+            label={t('branches.status')}
             value={table.filters.state}
             onChange={(v) => table.setFilter('state', v)}
             options={[
-              { value: '', label: 'Toutes' },
-              { value: 'active', label: 'Actives' },
-              { value: 'inactive', label: 'Désactivées' },
+              { value: '', label: t('branches.filterAll') },
+              { value: 'active', label: t('branches.filterActive') },
+              { value: 'inactive', label: t('branches.filterInactive') },
             ]}
           />
         }
-        empty={{ icon: IconSitemap, title: 'Aucune branche', description: 'Créez les églises locales et départements rattachés à votre ministère.' }}
+        empty={{ icon: IconSitemap, title: t('branches.emptyTitle'), description: t('branches.emptyDescription') }}
         onRowClick={(b) => setMembersOf(b)}
-        rowLabel={(b) => `Voir l’équipe de ${b.name}`}
+        rowLabel={(b) => t('branches.viewTeam', { name: b.name })}
         rowStyle={(b) => (b.isActive ? undefined : { opacity: 0.6 })}
         rowActions={(node) => [
-          { label: 'Équipe', icon: IconUsers, onClick: () => setMembersOf(node) },
-          { label: 'Ajouter une sous-branche', icon: IconPlus, hidden: !org.isOrgAdmin || !node.isActive, onClick: () => setModal({ type: 'create', parentId: node.id }) },
-          { label: 'Modifier', icon: IconPencil, hidden: !org.isOrgAdmin, onClick: () => setModal({ type: 'edit', branch: node }) },
-          { label: 'Déplacer', icon: IconArrowsMove, hidden: !org.isOrgAdmin || node.parentId === null, onClick: () => setModal({ type: 'move', branch: node }) },
+          { label: t('branches.team'), icon: IconUsers, onClick: () => setMembersOf(node) },
+          { label: t('branches.addSub'), icon: IconPlus, hidden: !org.isOrgAdmin || !node.isActive, onClick: () => setModal({ type: 'create', parentId: node.id }) },
+          { label: t('common.edit'), icon: IconPencil, hidden: !org.isOrgAdmin, onClick: () => setModal({ type: 'edit', branch: node }) },
+          { label: t('branches.move'), icon: IconArrowsMove, hidden: !org.isOrgAdmin || node.parentId === null, onClick: () => setModal({ type: 'move', branch: node }) },
           {
-            label: 'Désactiver',
+            label: t('branches.deactivate'),
             icon: IconPlayerPause,
             color: 'red',
             divider: true,
@@ -162,13 +164,13 @@ export function BranchesPage() {
             onClick: () => confirmDeactivate(node),
           },
           {
-            label: 'Réactiver',
+            label: t('branches.reactivate'),
             icon: IconPlayerPlay,
             hidden: !org.isOrgAdmin || node.parentId === null || node.isActive,
             onClick: () => setActive.mutate({ id: node.id, isActive: true }),
           },
         ]}
-        exportName="branches"
+        exportName={t('branches.exportName')}
         minWidth={640}
       />
 
@@ -190,6 +192,7 @@ function BranchFormModal({
   onSaved: () => Promise<unknown>;
 }) {
   const { org } = useOrg();
+  const { t } = useT();
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [parentId, setParentId] = useState<string | null>(null);
@@ -217,7 +220,7 @@ function BranchFormModal({
       return Promise.resolve();
     },
     onSuccess: async () => {
-      notifySuccess('Branche enregistrée.');
+      notifySuccess(t('branches.saved'));
       onClose();
       await onSaved();
     },
@@ -233,7 +236,11 @@ function BranchFormModal({
 
   const parentName = modal?.type === 'create' ? branches.find((b) => b.id === modal.parentId)?.name : undefined;
   const title =
-    modal?.type === 'create' ? `Nouvelle branche sous ${parentName ?? ''}` : modal?.type === 'edit' ? 'Modifier la branche' : `Déplacer ${modal?.branch.name ?? ''}`;
+    modal?.type === 'create'
+      ? t('branches.newUnder', { name: parentName ?? '' })
+      : modal?.type === 'edit'
+        ? t('branches.editTitle')
+        : t('branches.moveTitle', { name: modal?.branch.name ?? '' });
 
   return (
     <Modal opened={modal !== null} onClose={onClose} title={title}>
@@ -245,15 +252,15 @@ function BranchFormModal({
       >
         <Stack>
           {modal?.type === 'move' ? (
-            <Select label="Nouvelle branche parente" data={parentOptions} value={parentId} onChange={setParentId} allowDeselect={false} />
+            <Select label={t('branches.newParent')} data={parentOptions} value={parentId} onChange={setParentId} allowDeselect={false} />
           ) : (
             <>
-              <TextInput label="Nom" required value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder="Yopougon" />
-              <TextInput label="Ville" value={city} onChange={(e) => setCity(e.currentTarget.value)} />
+              <TextInput label={t('branches.name')} required value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={t('branches.namePlaceholder')} />
+              <TextInput label={t('branches.city')} value={city} onChange={(e) => setCity(e.currentTarget.value)} />
             </>
           )}
           <Button type="submit" loading={save.isPending} disabled={modal?.type !== 'move' && name.trim().length < 2}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </Stack>
       </form>
@@ -263,6 +270,7 @@ function BranchFormModal({
 
 function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; onClose: () => void; onChanged: () => Promise<unknown> }) {
   const { org } = useOrg();
+  const { t } = useT();
   const queryClient = useQueryClient();
   const isMain = branch?.parentId === null;
   const members = useQuery({
@@ -279,7 +287,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
   ];
   const form = useForm({
     initialValues: { country: org.country.iso2, phone: '', role: 'PREACHER' as BranchRole, firstName: '', lastName: '' },
-    validate: { phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : 'Ajoutez un numéro de téléphone pour continuer.') },
+    validate: { phone: (v) => (v.replace(/\D/g, '').length >= 6 ? null : t('branches.phoneRequired')) },
   });
 
   const refresh = async () => {
@@ -295,7 +303,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
         lastName: v.lastName.trim() || undefined,
       }),
     onSuccess: async () => {
-      notifySuccess('Membre ajouté. Il se connecte avec son numéro.');
+      notifySuccess(t('branches.memberAdded'));
       form.reset();
       await refresh();
     },
@@ -305,14 +313,14 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
   const remove = useMutation({
     mutationFn: (m: Member) => api.delete(`/branches/${branch!.id}/members/${m.id}`),
     onSuccess: async () => {
-      notifySuccess('Rôle retiré.');
+      notifySuccess(t('branches.roleRemoved'));
       await refresh();
     },
     onError: notifyError,
   });
 
   return (
-    <Drawer opened={branch !== null} onClose={onClose} position="right" size="lg" title={<Text fw={700}>Équipe · {branch?.name}</Text>}>
+    <Drawer opened={branch !== null} onClose={onClose} position="right" size="lg" title={<Text fw={700}>{t('branches.teamOf', { name: branch?.name ?? '' })}</Text>}>
       {members.isLoading ? (
         <LoadingState />
       ) : members.error ? (
@@ -322,7 +330,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
           <Table.Tbody>
             {members.data?.length === 0 && (
               <Table.Tr>
-                <Table.Td c="dimmed">Aucun membre directement sur cette branche.</Table.Td>
+                <Table.Td c="dimmed">{t('branches.noMembers')}</Table.Td>
               </Table.Tr>
             )}
             {members.data?.map((m) => (
@@ -347,12 +355,16 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
                   <ActionIcon
                     color="red"
                     variant="subtle"
-                    aria-label="Retirer"
+                    aria-label={t('common.remove')}
                     onClick={() =>
                       modals.openConfirmModal({
-                        title: 'Retirer ce rôle ?',
-                        children: <Text size="sm">{fullName(m.user)} perdra le rôle « {roleLabels[m.role]} » sur {branch?.name}.</Text>,
-                        labels: { confirm: 'Retirer', cancel: 'Annuler' },
+                        title: t('branches.removeRoleTitle'),
+                        children: (
+                          <Text size="sm">
+                            {t('branches.removeRoleBody', { name: fullName(m.user), role: roleLabels[m.role], branch: branch?.name ?? '' })}
+                          </Text>
+                        ),
+                        labels: { confirm: t('common.remove'), cancel: t('common.cancel') },
                         confirmProps: { color: 'red' },
                         onConfirm: () => remove.mutate(m),
                       })
@@ -369,7 +381,7 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
 
       <Card withBorder radius="md">
         <Text fw={600} mb="sm">
-          Ajouter un membre
+          {t('team.addMember')}
         </Text>
         <form onSubmit={form.onSubmit((v) => add.mutate(v))}>
           <Stack>
@@ -381,12 +393,12 @@ function MembersDrawer({ branch, onClose, onChanged }: { branch: Branch | null; 
               error={form.errors.phone as string | undefined}
             />
             <Group grow>
-              <TextInput label="Prénom" {...form.getInputProps('firstName')} />
-              <TextInput label="Nom" {...form.getInputProps('lastName')} />
+              <TextInput label={t('auth.register.firstName')} {...form.getInputProps('firstName')} />
+              <TextInput label={t('auth.register.lastName')} {...form.getInputProps('lastName')} />
             </Group>
-            <Select label="Rôle" data={roles.map((r) => ({ value: r, label: roleLabels[r] }))} allowDeselect={false} {...form.getInputProps('role')} />
+            <Select label={t('team.role')} data={roles.map((r) => ({ value: r, label: roleLabels[r] }))} allowDeselect={false} {...form.getInputProps('role')} />
             <Button type="submit" loading={add.isPending}>
-              Ajouter
+              {t('common.add')}
             </Button>
           </Stack>
         </form>

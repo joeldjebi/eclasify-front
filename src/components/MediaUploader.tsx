@@ -16,7 +16,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useRef, useState } from 'react';
 import { api, type UploadProgress } from '@/api/client';
 import type { Media } from '@/api/types';
+import { t as translate, useT } from '@/i18n';
 import { formatBytes, formatDuration } from '@/utils/format';
+import { mediaKindLabels } from '@/utils/labels';
 import { notifyError } from '@/utils/notify';
 
 const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac'];
@@ -30,21 +32,21 @@ const config = {
   SERMON: {
     accept: [...AUDIO_TYPES, ...VIDEO_TYPES],
     maxSize: 1024 * MB,
-    hint: 'Un enregistrement audio (MP3, M4A, WAV… jusqu’à 300 Mo) ou une vidéo (MP4, MOV… jusqu’à 1 Go).',
-    choose: 'Choisir l’audio ou la vidéo',
+    hint: 'uploader.sermonHint',
+    choose: 'uploader.sermonChoose',
   },
   IMAGE: {
     accept: IMAGE_TYPES,
     maxSize: 5 * MB,
-    hint: 'Une photo ou une affiche (JPEG, PNG ou WebP, jusqu’à 5 Mo). Elle sera recadrée automatiquement.',
-    choose: 'Choisir une image',
+    hint: 'uploader.imageHint',
+    choose: 'uploader.imageChoose',
   },
 } as const;
 
 function remaining(sec: number | null) {
-  if (sec === null) return 'calcul du temps restant…';
-  if (sec < 60) return `environ ${Math.max(1, sec)} s restantes`;
-  return `environ ${Math.round(sec / 60)} min restantes`;
+  if (sec === null) return translate('uploader.remainingComputing');
+  if (sec < 60) return translate('uploader.remainingSec', { n: Math.max(1, sec) });
+  return translate('uploader.remainingMin', { n: Math.round(sec / 60) });
 }
 
 /**
@@ -83,7 +85,10 @@ export function MediaUploader({
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const openRef = useRef<() => void>(null);
-  const { accept, maxSize, hint, choose } = config[kind];
+  const { t } = useT();
+  const { accept, maxSize } = config[kind];
+  const hint = t(config[kind].hint);
+  const choose = t(config[kind].choose);
 
   const media = useQuery({
     queryKey: ['media', mediaId],
@@ -133,8 +138,8 @@ export function MediaUploader({
     const tooBig = f.errors.some((e) => e.code === 'file-too-large');
     setError(
       tooBig
-        ? `Ce fichier est trop lourd (${formatBytes(f.file.size)}). ${hint}`
-        : `Ce type de fichier n’est pas accepté. ${hint}`,
+        ? t('uploader.tooBig', { size: formatBytes(f.file.size), hint })
+        : t('uploader.badType', { hint }),
     );
   };
 
@@ -148,23 +153,23 @@ export function MediaUploader({
           <Stack gap="xs">
             <Group justify="space-between" wrap="nowrap">
               <Text fw={600} truncate>
-                Envoi de « {fileName} »
+                {t('uploader.sending', { name: fileName })}
               </Text>
               <Text fw={700} size="lg" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {progress.percent} %
+                {t('uploader.percent', { n: progress.percent })}
               </Text>
             </Group>
-            <Progress value={progress.percent} size="xl" radius="xl" animated striped aria-label="Progression de l’envoi" />
+            <Progress value={progress.percent} size="xl" radius="xl" animated striped aria-label={t('uploader.progressLabel')} />
             <Group justify="space-between">
               <Text size="sm" c="dimmed">
-                {formatBytes(progress.loaded)} sur {formatBytes(progress.total)} · {remaining(progress.remainingSec)}
+                {t('uploader.progressOf', { loaded: formatBytes(progress.loaded), total: formatBytes(progress.total), remaining: remaining(progress.remainingSec) })}
               </Text>
               <Button variant="subtle" color="gray" size="sm" leftSection={<IconX size={16} />} onClick={() => abort.current?.abort()}>
-                Annuler
+                {t('common.cancel')}
               </Button>
             </Group>
             <Text size="sm" c="dimmed">
-              Gardez cette page ouverte pendant l’envoi.
+              {t('uploader.keepOpen')}
             </Text>
           </Stack>
         </Paper>
@@ -194,11 +199,11 @@ export function MediaUploader({
               </ThemeIcon>
             </Dropzone.Idle>
             <Button id={buttonId} size="lg" leftSection={<IconUpload size={20} />} onClick={() => openRef.current?.()} style={{ pointerEvents: 'all' }}>
-              {mediaId ? 'Remplacer le fichier' : choose}
+              {mediaId ? t('uploader.replaceFile') : choose}
             </Button>
             {extraActions && <div style={{ pointerEvents: 'all' }}>{extraActions}</div>}
             <Text size="sm" c="dimmed" maw={420}>
-              ou glissez-le ici depuis votre ordinateur. {hint}
+              {t('uploader.orDrop', { hint })}
             </Text>
           </Stack>
         </Dropzone>
@@ -222,29 +227,28 @@ export function MediaUploader({
             )}
             <Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
               <Text fw={600} truncate>
-                {m.originalName ?? 'Fichier envoyé'}
+                {m.originalName ?? t('uploader.uploadedFile')}
               </Text>
               <Text size="sm" c="dimmed">
-                {m.kind === 'VIDEO' ? 'Vidéo' : m.kind === 'AUDIO' ? 'Audio' : 'Image'} · {formatBytes(m.sizeBytes)}
+                {mediaKindLabels[m.kind === 'VIDEO' || m.kind === 'AUDIO' ? m.kind : 'IMAGE']} · {formatBytes(m.sizeBytes)}
                 {m.durationSec ? ` · ${formatDuration(m.durationSec)}` : ''}
               </Text>
               {(m.status === 'PROCESSING' || m.status === 'UPLOADED') && (
                 <>
                   <Progress value={100} animated size="sm" radius="xl" mt={4} />
                   <Text size="sm">
-                    Nous préparons votre {m.kind === 'VIDEO' ? 'vidéo' : 'message'} pour l’application
-                    {m.kind === 'VIDEO' ? ' (quelques minutes selon la durée)' : ''}. Vous pouvez continuer à remplir les informations.
+                    {m.kind === 'VIDEO' ? t('uploader.preparingVideo') : t('uploader.preparingAudio')}
                   </Text>
                 </>
               )}
               {m.status === 'READY' && kind === 'SERMON' && (
                 <Text size="sm" c="green.8">
-                  Prêt : le fichier pourra être écouté dans l’application.
+                  {t('uploader.ready')}
                 </Text>
               )}
               {m.status === 'FAILED' && (
                 <Text size="sm" c="orange.8">
-                  Ce fichier n’a pas pu être lu ({m.error ?? 'fichier illisible'}). Essayez un autre fichier.
+                  {t('uploader.failed', { error: m.error ?? t('uploader.unreadable') })}
                 </Text>
               )}
             </Stack>
@@ -257,7 +261,7 @@ export function MediaUploader({
                   api.post<Media>(`/media/${m.id}/retry`).then(() => media.refetch(), notifyError)
                 }
               >
-                Réessayer
+                {t('common.retry')}
               </Button>
             )}
           </Group>

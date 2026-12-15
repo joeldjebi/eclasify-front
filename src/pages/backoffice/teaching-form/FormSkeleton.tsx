@@ -1,9 +1,11 @@
 import { Card, Grid, Group, Skeleton, Stack } from '@mantine/core';
+import { useT } from '@/i18n';
 
 /** Squelette de la page pendant le chargement (étapes, carte principale, résumé). */
 export function FormSkeleton({ steps = 5, aside = true }: { steps?: number; aside?: boolean }) {
+  const { t } = useT();
   return (
-    <Stack gap="lg" aria-busy="true" aria-label="Chargement du formulaire">
+    <Stack gap="lg" aria-busy="true" aria-label={t('teachingForm.loadingForm')}>
       <Group gap="md" wrap="nowrap">
         {Array.from({ length: steps }, (_, i) => (
           <Group key={i} gap="xs" wrap="nowrap" style={{ flex: 1 }}>

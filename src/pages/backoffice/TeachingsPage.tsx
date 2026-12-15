@@ -27,16 +27,10 @@ import { formatDate, formatDateTime, formatDuration, formatShortDate, fullName }
 import { isScheduled, teachingDisplayStatus } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { branchOptions } from '@/utils/tree';
+import { useT } from '@/i18n';
 import { DraftResumeBanner } from './series-batch/DraftResumeBanner';
 
-const TABS: { value: TeachingTab; label: string }[] = [
-  { value: 'ALL', label: 'Tous' },
-  { value: 'PUBLISHED', label: 'Publiés' },
-  { value: 'SCHEDULED', label: 'Programmés' },
-  { value: 'DRAFT', label: 'Brouillons' },
-  { value: 'PENDING_APPROVAL', label: 'À valider' },
-  { value: 'ARCHIVED', label: 'Archivés' },
-];
+const TAB_VALUES: TeachingTab[] = ['ALL', 'PUBLISHED', 'SCHEDULED', 'DRAFT', 'PENDING_APPROVAL', 'ARCHIVED'];
 
 const DEFAULT_FILTERS = { status: 'ALL', branch: '', series: '', theme: '', preacher: '', kind: '' };
 
@@ -53,6 +47,7 @@ export function TeachingsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { t } = useT();
   const branches = useBranches(org.id);
   const themes = useThemes();
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS, defaultSort: { key: 'createdAt', direction: 'desc' } });
@@ -94,20 +89,20 @@ export function TeachingsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations', org.id, 'teachings'] });
 
-  const publishNow = (t: Teaching) =>
-    api.post<Teaching>(`/teachings/${t.id}/publish`, {}).then(async (r) => {
-      notifySuccess(r.status === 'PENDING_APPROVAL' ? 'Envoyé pour validation.' : `« ${t.title} » est publié.`);
+  const publishNow = (item: Teaching) =>
+    api.post<Teaching>(`/teachings/${item.id}/publish`, {}).then(async (r) => {
+      notifySuccess(r.status === 'PENDING_APPROVAL' ? t('teachings.sentForApproval') : t('teachings.published', { title: item.title }));
       await refresh();
     }, notifyError);
 
-  const confirmArchive = (t: Teaching) =>
+  const confirmArchive = (item: Teaching) =>
     modals.openConfirmModal({
-      title: `Archiver « ${t.title} » ?`,
-      children: <Text size="sm">Il disparaîtra de l’app. Vous pourrez le republier plus tard.</Text>,
-      labels: { confirm: 'Archiver', cancel: 'Annuler' },
+      title: t('teachings.archiveTitle', { title: item.title }),
+      children: <Text size="sm">{t('teachings.archiveText')}</Text>,
+      labels: { confirm: t('teachings.archive'), cancel: t('common.cancel') },
       onConfirm: () =>
-        void api.post(`/teachings/${t.id}/archive`).then(async () => {
-          notifySuccess('Enseignement archivé.');
+        void api.post(`/teachings/${item.id}/archive`).then(async () => {
+          notifySuccess(t('teachings.archived'));
           await refresh();
         }, notifyError),
     });
@@ -115,32 +110,32 @@ export function TeachingsPage() {
   const columns: DataTableColumn<Teaching>[] = [
     {
       key: 'title',
-      header: 'Titre',
+      header: t('teachings.colTitle'),
       sortable: true,
       card: 'title',
-      value: (t) => t.title,
-      render: (t) => (
+      value: (item) => item.title,
+      render: (item) => (
         <Group gap="md" wrap="nowrap" style={{ minWidth: 0 }}>
-          {t.coverUrl ? (
-            <img src={t.coverUrl} alt="" width={44} height={44} style={{ borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+          {item.coverUrl ? (
+            <img src={item.coverUrl} alt="" width={44} height={44} style={{ borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
           ) : (
-            <ItemIcon icon={t.media?.kind === 'VIDEO' ? IconMovie : IconMicrophone} color={t.status === 'PUBLISHED' ? 'blue' : 'gray'} />
+            <ItemIcon icon={item.media?.kind === 'VIDEO' ? IconMovie : IconMicrophone} color={item.status === 'PUBLISHED' ? 'blue' : 'gray'} />
           )}
           <div style={{ minWidth: 0 }}>
             <Group gap={8} wrap="nowrap">
               <Text fw={600} lineClamp={2}>
-                {t.title}
+                {item.title}
               </Text>
-              {lacksOwnImage(t.coverSource) && (
-                <Tooltip multiline w={260} label={`Ajoutez une image pour être plus visible. Image utilisée pour l’instant : ${coverSourceLabels[t.coverSource ?? 'none']}.`}>
+              {lacksOwnImage(item.coverSource) && (
+                <Tooltip multiline w={260} label={t('teachings.noImageHint', { source: coverSourceLabels[item.coverSource ?? 'none'] })}>
                   <span>
-                    <StatusBadge value={{ label: 'Sans image', color: 'gray' }} />
+                    <StatusBadge value={{ label: t('teachings.noImage'), color: 'gray' }} />
                   </span>
                 </Tooltip>
               )}
             </Group>
             <Text size="sm" c="dimmed" truncate>
-              {t.series ? `${t.series.title}${t.episodeNumber ? ` · épisode ${t.episodeNumber}` : ''}` : 'Hors série'}
+              {item.series ? `${item.series.title}${item.episodeNumber ? ` · ${t('teachings.episode', { n: item.episodeNumber })}` : ''}` : t('teachings.noSeries')}
             </Text>
           </div>
         </Group>
@@ -148,56 +143,56 @@ export function TeachingsPage() {
     },
     {
       key: 'preacher',
-      header: 'Prédicateur',
+      header: t('teachings.colPreacher'),
       visibleFrom: 'md',
-      value: (t) => fullName(t.preacher),
-      render: (t) => (
+      value: (item) => fullName(item.preacher),
+      render: (item) => (
         <div>
-          <Text size="sm">{fullName(t.preacher)}</Text>
+          <Text size="sm">{fullName(item.preacher)}</Text>
           <Text size="xs" c="dimmed">
-            {t.branch.name}
+            {item.branch.name}
           </Text>
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Statut',
-      value: (t) => teachingDisplayStatus(t).label,
-      render: (t) =>
-        isScheduled(t) ? (
-          <Tooltip label={`Visible dans l’app le ${formatDateTime(t.publishedAt)}`}>
+      header: t('teachings.colStatus'),
+      value: (item) => teachingDisplayStatus(item).label,
+      render: (item) =>
+        isScheduled(item) ? (
+          <Tooltip label={t('teachings.visibleOn', { date: formatDateTime(item.publishedAt) })}>
             <span>
-              <StatusBadge value={teachingDisplayStatus(t)} dot />
+              <StatusBadge value={teachingDisplayStatus(item)} dot />
             </span>
           </Tooltip>
         ) : (
-          <StatusBadge value={teachingDisplayStatus(t)} dot />
+          <StatusBadge value={teachingDisplayStatus(item)} dot />
         ),
     },
     {
       key: 'publishedAt',
-      header: 'Publication',
+      header: t('teachings.colPublication'),
       sortable: true,
       visibleFrom: 'sm',
-      value: (t) => t.publishedAt,
-      render: (t) => (isScheduled(t) ? <Text size="sm" c="blue.7">{formatDateTime(t.publishedAt)}</Text> : formatDate(t.publishedAt)),
+      value: (item) => item.publishedAt,
+      render: (item) => (isScheduled(item) ? <Text size="sm" c="blue.7">{formatDateTime(item.publishedAt)}</Text> : formatDate(item.publishedAt)),
     },
     {
       key: 'duration',
-      header: 'Durée',
+      header: t('teachings.colDuration'),
       numeric: true,
       visibleFrom: 'lg',
-      value: (t) => t.media?.durationSec ?? null,
-      render: (t) => formatDuration(t.media?.durationSec),
+      value: (item) => item.media?.durationSec ?? null,
+      render: (item) => formatDuration(item.media?.durationSec),
     },
     {
       key: 'updatedAt',
-      header: 'Modifié',
+      header: t('teachings.colUpdated'),
       sortable: true,
       visibleFrom: 'xl',
-      value: (t) => t.updatedAt,
-      render: (t) => formatShortDate(t.updatedAt),
+      value: (item) => item.updatedAt,
+      render: (item) => formatShortDate(item.updatedAt),
     },
   ];
 
@@ -207,45 +202,45 @@ export function TeachingsPage() {
   return (
     <>
       <PageHeader
-        title="Enseignements"
-        description="Tous les messages de vos branches : publiés, programmés, brouillons et archives."
+        title={t('teachings.title')}
+        description={t('teachings.description')}
         actions={
           <Button component={Link} to={newHref} leftSection={<IconPlus size={18} />} size="md">
-            Nouvel enseignement
+            {t('teachings.new')}
           </Button>
         }
       />
       <DraftResumeBanner
         orgId={org.id}
-        title="Vos envois en cours"
+        title={t('teachings.draftsInProgress')}
         onResume={(seriesId) => navigate(`${base}/teachings/new?mode=serie&serie=${seriesId}`)}
         onResumeTeaching={(id) => navigate(`${base}/teachings/new?brouillon=${id}`)}
       />
       <Group mb="md">
         <FilterChips
-          label="Statut"
+          label={t('teachings.colStatus')}
           value={f.status}
           onChange={(v) => table.setFilter('status', v)}
-          options={TABS.map((t) => ({ ...t, count: counts?.[t.value] }))}
+          options={TAB_VALUES.map((value) => ({ value, label: t(`teachings.tabs.${value}`), count: counts?.[value] }))}
         />
       </Group>
       <DataTable
         columns={columns}
         data={query.data?.items}
         total={query.data?.total}
-        rowKey={(t) => t.id}
-        unit={['enseignement', 'enseignements']}
+        rowKey={(item) => item.id}
+        unit={[t('teachings.unitOne'), t('teachings.unitOther')]}
         state={table}
         loading={query.isLoading}
         fetching={query.isFetching}
         error={query.error}
         onRetry={() => void query.refetch()}
-        search={{ placeholder: 'Rechercher un titre, un prédicateur…' }}
+        search={{ placeholder: t('teachings.searchPlaceholder') }}
         filters={
           <>
             {(branches.data?.length ?? 0) > 1 && (
               <FilterSelect
-                label="Toutes les branches"
+                label={t('teachings.allBranches')}
                 value={f.branch}
                 onChange={(v) => table.setFilters({ branch: v, series: '' })}
                 data={branchOptions(branches.data ?? [])}
@@ -253,22 +248,22 @@ export function TeachingsPage() {
             )}
             {f.branch && (
               <FilterSelect
-                label="Toutes les séries"
+                label={t('teachings.allSeries')}
                 value={f.series}
                 onChange={(v) => table.setFilter('series', v)}
-                data={[{ value: 'NONE', label: 'Hors série' }, ...(series.data ?? []).map((s) => ({ value: s.id, label: s.title }))]}
+                data={[{ value: 'NONE', label: t('teachings.noSeries') }, ...(series.data ?? []).map((s) => ({ value: s.id, label: s.title }))]}
               />
             )}
             <FilterSelect
-              label="Tous les thèmes"
+              label={t('teachings.allThemes')}
               value={f.theme}
               onChange={(v) => table.setFilter('theme', v)}
-              data={(themes.data ?? []).map((t) => ({ value: t.id, label: t.name }))}
+              data={(themes.data ?? []).map((item) => ({ value: item.id, label: item.name }))}
               w={170}
             />
             {org.isOrgAdmin ? (
               <FilterSelect
-                label="Tous les prédicateurs"
+                label={t('teachings.allPreachers')}
                 value={f.preacher}
                 onChange={(v) => table.setFilter('preacher', v)}
                 data={(preachers.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
@@ -276,22 +271,22 @@ export function TeachingsPage() {
             ) : (
               user && (
                 <FilterSelect
-                  label="Tous les prédicateurs"
+                  label={t('teachings.allPreachers')}
                   value={f.preacher}
                   onChange={(v) => table.setFilter('preacher', v)}
-                  data={[{ value: user.id, label: 'Mes enseignements' }]}
+                  data={[{ value: user.id, label: t('teachings.mine') }]}
                   w={190}
                 />
               )
             )}
             <FilterSelect
-              label="Audio et vidéo"
+              label={t('teachings.audioVideo')}
               value={f.kind}
               onChange={(v) => table.setFilter('kind', v)}
               data={[
-                { value: 'AUDIO', label: 'Audio' },
-                { value: 'VIDEO', label: 'Vidéo' },
-                { value: 'NONE', label: 'Sans fichier' },
+                { value: 'AUDIO', label: t('labels.mediaKind.AUDIO') },
+                { value: 'VIDEO', label: t('labels.mediaKind.VIDEO') },
+                { value: 'NONE', label: t('teachings.noFile') },
               ]}
               w={150}
             />
@@ -299,58 +294,58 @@ export function TeachingsPage() {
         }
         empty={{
           icon: IconMicrophone,
-          title: 'Aucun enseignement pour le moment',
-          description: 'Envoyez l’audio ou la vidéo d’un message : nous vous guidons pas à pas jusqu’à la publication.',
+          title: t('teachings.emptyTitle'),
+          description: t('teachings.emptyText'),
           action: (
             <Button component={Link} to={newHref} leftSection={<IconPlus size={16} />}>
-              Ajouter mon premier enseignement
+              {t('teachings.addFirst')}
             </Button>
           ),
         }}
-        onRowClick={(t) => navigate(`${base}/teachings/${t.id}`)}
-        rowLabel={(t) => `Ouvrir ${t.title}`}
-        rowActions={(t) => [
-          { label: 'Ouvrir', icon: IconExternalLink, onClick: () => navigate(`${base}/teachings/${t.id}`) },
-          { label: 'Publier maintenant', icon: IconSend, hidden: !(t.status === 'DRAFT' || t.status === 'ARCHIVED'), onClick: () => void publishNow(t) },
-          { label: 'Commentaires', icon: IconMessageCircle, hidden: t.status !== 'PUBLISHED', onClick: () => navigate(`${base}/comments?teaching=${t.id}`) },
-          { label: 'Audience', icon: IconChartBar, hidden: t.status !== 'PUBLISHED', onClick: () => navigate(`${base}/audience?q=${encodeURIComponent(t.title)}`) },
-          { label: 'Archiver', icon: IconArchive, color: 'red', divider: true, hidden: t.status === 'ARCHIVED', onClick: () => confirmArchive(t) },
+        onRowClick={(item) => navigate(`${base}/teachings/${item.id}`)}
+        rowLabel={(item) => t('teachings.openRow', { title: item.title })}
+        rowActions={(item) => [
+          { label: t('teachings.open'), icon: IconExternalLink, onClick: () => navigate(`${base}/teachings/${item.id}`) },
+          { label: t('teachings.publishNow'), icon: IconSend, hidden: !(item.status === 'DRAFT' || item.status === 'ARCHIVED'), onClick: () => void publishNow(item) },
+          { label: t('nav.comments'), icon: IconMessageCircle, hidden: item.status !== 'PUBLISHED', onClick: () => navigate(`${base}/comments?teaching=${item.id}`) },
+          { label: t('nav.audience'), icon: IconChartBar, hidden: item.status !== 'PUBLISHED', onClick: () => navigate(`${base}/audience?q=${encodeURIComponent(item.title)}`) },
+          { label: t('teachings.archive'), icon: IconArchive, color: 'red', divider: true, hidden: item.status === 'ARCHIVED', onClick: () => confirmArchive(item) },
         ]}
         bulkActions={[
           {
-            label: 'Publier',
+            label: t('common.publish'),
             icon: IconSend,
-            disabled: (rows) => !rows.some((t) => t.status === 'DRAFT' || t.status === 'ARCHIVED'),
+            disabled: (rows) => !rows.some((item) => item.status === 'DRAFT' || item.status === 'ARCHIVED'),
             confirm: (rows) => {
-              const n = rows.filter((t) => t.status === 'DRAFT' || t.status === 'ARCHIVED').length;
-              return `${n} enseignement(s) seront publiés maintenant (ou envoyés pour validation). Les autres sont ignorés. Un enseignement sans fichier prêt ne peut pas être publié.`;
+              const n = rows.filter((item) => item.status === 'DRAFT' || item.status === 'ARCHIVED').length;
+              return t('teachings.bulkPublishConfirm', { count: n });
             },
             onClick: async (rows) => {
               await runBulk(
-                rows.filter((t) => t.status === 'DRAFT' || t.status === 'ARCHIVED'),
-                (t) => api.post(`/teachings/${t.id}/publish`, {}),
-                { done: (n) => `${n} enseignement(s) publié(s) ou envoyé(s) pour validation.`, label: (t) => t.title },
+                rows.filter((item) => item.status === 'DRAFT' || item.status === 'ARCHIVED'),
+                (item) => api.post(`/teachings/${item.id}/publish`, {}),
+                { done: (n) => t('teachings.bulkPublishDone', { count: n }), label: (item) => item.title },
               );
               await refresh();
             },
           },
           {
-            label: 'Archiver',
+            label: t('teachings.archive'),
             icon: IconArchive,
             color: 'red',
-            disabled: (rows) => rows.every((t) => t.status === 'ARCHIVED'),
-            confirm: (rows) => `${rows.filter((t) => t.status !== 'ARCHIVED').length} enseignement(s) disparaîtront de l’app. Vous pourrez les republier plus tard.`,
+            disabled: (rows) => rows.every((item) => item.status === 'ARCHIVED'),
+            confirm: (rows) => t('teachings.bulkArchiveConfirm', { count: rows.filter((item) => item.status !== 'ARCHIVED').length }),
             onClick: async (rows) => {
               await runBulk(
-                rows.filter((t) => t.status !== 'ARCHIVED'),
-                (t) => api.post(`/teachings/${t.id}/archive`),
-                { done: (n) => `${n} enseignement(s) archivé(s).`, label: (t) => t.title },
+                rows.filter((item) => item.status !== 'ARCHIVED'),
+                (item) => api.post(`/teachings/${item.id}/archive`),
+                { done: (n) => t('teachings.bulkArchiveDone', { count: n }), label: (item) => item.title },
               );
               await refresh();
             },
           },
         ]}
-        exportName="enseignements"
+        exportName={t('teachings.exportName')}
       />
     </>
   );

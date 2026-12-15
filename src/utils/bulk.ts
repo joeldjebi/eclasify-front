@@ -1,5 +1,6 @@
 import { friendlyError } from '@/api/errors';
 import { notifications } from '@mantine/notifications';
+import { t } from '@/i18n';
 
 /**
  * Applique une action à plusieurs éléments (une requête par élément, 4 à la fois)
@@ -17,14 +18,14 @@ export async function runBulk<T>(
     const results = await Promise.allSettled(chunk.map(action));
     results.forEach((r, j) => {
       if (r.status === 'fulfilled') done += 1;
-      else failures.push(`${labels.label(chunk[j])} : ${friendlyError(r.reason)}`);
+      else failures.push(t('bulk.failureLine', { label: labels.label(chunk[j]), reason: friendlyError(r.reason) }));
     });
   }
   if (done > 0) notifications.show({ color: 'green', message: labels.done(done) });
   if (failures.length > 0) {
     notifications.show({
       color: 'orange',
-      title: `${failures.length} élément(s) à reprendre`,
+      title: t('bulk.failures', { count: failures.length }),
       message: failures.slice(0, 3).join(' · ') + (failures.length > 3 ? '…' : ''),
       autoClose: 10_000,
     });

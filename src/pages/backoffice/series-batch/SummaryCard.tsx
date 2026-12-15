@@ -1,18 +1,20 @@
 import { Anchor, Card, Divider, Group, Progress, Stack, Text, Title } from '@mantine/core';
 import { IconAlertCircle, IconCheck, IconCloudUpload } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import { formatDuration } from '@/utils/format';
+import { useT } from '@/i18n';
+import { formatDuration, timeFormat } from '@/utils/format';
 import { languageLabel } from '@/utils/languages';
 import classes from './batch.module.css';
 import type { SaveStatus, SeriesBatch } from './useSeriesBatch';
 
 /** « Brouillon enregistré à 14:32 », « Enregistrement… », ou un message rassurant avec réessai. */
 export function DraftSaveIndicator({ save, onRetry }: { save: SaveStatus; onRetry: () => void }) {
+  const { t } = useT();
   if (save.state === 'saving')
     return (
       <Group gap={6} c="dimmed" aria-live="polite">
         <IconCloudUpload size={16} />
-        <Text size="sm">Enregistrement…</Text>
+        <Text size="sm">{t('seriesBatch.summary.saving')}</Text>
       </Group>
     );
   if (save.state === 'error')
@@ -20,9 +22,9 @@ export function DraftSaveIndicator({ save, onRetry }: { save: SaveStatus; onRetr
       <Group gap={6} c="orange.8" aria-live="polite" wrap="nowrap">
         <IconAlertCircle size={16} style={{ flexShrink: 0 }} />
         <Text size="sm">
-          Brouillon pas encore enregistré, vos saisies sont gardées ici.{' '}
+          {t('seriesBatch.summary.saveError')}{' '}
           <Anchor component="button" type="button" size="sm" fw={600} onClick={onRetry}>
-            Réessayer
+            {t('common.retry')}
           </Anchor>
         </Text>
       </Group>
@@ -31,50 +33,51 @@ export function DraftSaveIndicator({ save, onRetry }: { save: SaveStatus; onRetr
     return (
       <Group gap={6} c="green.8" aria-live="polite">
         <IconCheck size={16} />
-        <Text size="sm">Brouillon enregistré à {dayjs(save.at).format('HH:mm')}</Text>
+        <Text size="sm">{t('seriesBatch.summary.savedAt', { time: dayjs(save.at).format(timeFormat()) })}</Text>
       </Group>
     );
   return null;
 }
 
-const PLAN_LABEL = { NOW: 'Tout publier à l’envoi', SCHEDULE: 'Programmé', DRAFT: 'Garder en brouillon' } as const;
+const PLAN_LABEL_KEY = { NOW: 'seriesBatch.summary.plan.NOW', SCHEDULE: 'labels.teachingStatus.SCHEDULED', DRAFT: 'seriesBatch.publish.draftTitle' } as const;
 
 /** Résumé toujours visible à côté des étapes. */
 export function SummaryCard({ batch, branchName, needsApproval }: { batch: SeriesBatch; branchName?: string; needsApproval: boolean }) {
   const { series, episodes, plan } = batch;
+  const { t } = useT();
   const total = episodes.reduce((sum, e) => sum + (e.durationSec ?? 0), 0);
   const done = episodes.filter((e) => e.upload.state === 'done').length;
   const errors = episodes.filter((e) => e.upload.state === 'error').length;
   const bytes = episodes.reduce((sum, e) => sum + e.sizeBytes, 0);
   const sent = episodes.reduce((sum, e) => sum + (e.upload.state === 'done' ? e.sizeBytes : e.upload.state === 'uploading' ? (e.sizeBytes * e.upload.percent) / 100 : 0), 0);
   return (
-    <Card radius="xl" p="lg" className={classes.summary} aria-label="Résumé">
+    <Card radius="xl" p="lg" className={classes.summary} aria-label={t('seriesBatch.summary.title')}>
       <Title order={4} mb="sm">
-        Résumé
+        {t('seriesBatch.summary.title')}
       </Title>
       <Stack gap="xs">
-        <Row label={series.type === 'PODCAST' ? 'Podcast' : 'Série'} value={series.title.trim() || '—'} />
-        {branchName && <Row label="Branche" value={branchName} />}
-        <Row label="Épisodes" value={String(episodes.length)} />
-        {episodes.length > 0 && <Row label="Avec description" value={`${episodes.filter((e) => e.description.trim()).length} / ${episodes.length}`} />}
-        <Row label="Durée totale" value={total ? formatDuration(total) : '—'} />
-        <Row label="Langue" value={languageLabel(series.language)} />
-        <Row label="Publication" value={plan.mode === 'NOW' && needsApproval ? 'Envoi pour validation' : PLAN_LABEL[plan.mode]} />
+        <Row label={series.type === 'PODCAST' ? t('labels.seriesType.PODCAST') : t('seriesBatch.series')} value={series.title.trim() || '—'} />
+        {branchName && <Row label={t('seriesBatch.summary.branch')} value={branchName} />}
+        <Row label={t('seriesBatch.review.episodes')} value={String(episodes.length)} />
+        {episodes.length > 0 && <Row label={t('seriesBatch.summary.withDescription')} value={`${episodes.filter((e) => e.description.trim()).length} / ${episodes.length}`} />}
+        <Row label={t('seriesBatch.review.totalDuration')} value={total ? formatDuration(total) : '—'} />
+        <Row label={t('seriesBatch.summary.language')} value={languageLabel(series.language)} />
+        <Row label={t('seriesBatch.summary.publishing')} value={plan.mode === 'NOW' && needsApproval ? t('seriesBatch.summary.sendForApproval') : t(PLAN_LABEL_KEY[plan.mode])} />
         {episodes.length > 0 && (
           <>
             <Divider my={4} />
             <Text size="sm" fw={600}>
-              Envois : {done} sur {episodes.length}
+              {t('seriesBatch.summary.uploads', { done, total: episodes.length })}
             </Text>
-            <Progress value={bytes ? (sent * 100) / bytes : 0} size="md" radius="xl" color={errors ? 'orange' : 'blue'} aria-label="Progression totale des envois" />
+            <Progress value={bytes ? (sent * 100) / bytes : 0} size="md" radius="xl" color={errors ? 'orange' : 'blue'} aria-label={t('seriesBatch.summary.progressAria')} />
             {errors > 0 && (
               <Text size="sm" c="orange.8">
-                {errors} fichier{errors > 1 ? 's' : ''} à réessayer ou retirer.
+                {t('seriesBatch.summary.toRetry', { count: errors })}
               </Text>
             )}
             {done < episodes.length && errors === 0 && (
               <Text size="xs" c="dimmed">
-                Gardez cette page ouverte pendant les envois.
+                {t('seriesBatch.summary.keepOpen')}
               </Text>
             )}
           </>

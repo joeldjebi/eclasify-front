@@ -29,6 +29,7 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { PublicTheme } from '@/api/types';
+import { useT } from '@/i18n';
 import { BIBLE_BOOKS } from '@/utils/bible';
 import classes from './editor.module.css';
 
@@ -39,6 +40,7 @@ import classes from './editor.module.css';
  * (ex : 3:16). Chaque référence apparaît en pastille, supprimable.
  */
 export function BibleReferencesField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { t } = useT();
   const [book, setBook] = useState('');
   const [verse, setVerse] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -47,20 +49,20 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
     const b = book.trim();
     const v = verse.trim();
     if (!b) {
-      setError('Choisissez d’abord le livre (ex : Jean).');
+      setError(t('teachingEdit.bible.chooseBook'));
       return;
     }
     if (v && !/^\d+([:.,]\d+)?([-–]\d+)?([:.,]\d+)?$/.test(v)) {
-      setError('Écrivez le chapitre puis les versets, par exemple 3:16 ou 3:16-18.');
+      setError(t('teachingEdit.bible.badVerse'));
       return;
     }
     const ref = v ? `${b} ${v.replace(/[.,]/g, ':')}` : b;
     if (value.includes(ref)) {
-      setError('Cette référence est déjà ajoutée.');
+      setError(t('teachingEdit.bible.duplicate'));
       return;
     }
     if (value.length >= 20) {
-      setError('20 références au maximum.');
+      setError(t('teachingEdit.bible.max'));
       return;
     }
     onChange([...value, ref]);
@@ -71,14 +73,14 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
 
   return (
     <Stack gap="xs">
-      <Text className={classes.label}>Versets de la Bible</Text>
+      <Text className={classes.label}>{t('teachingEdit.bible.label')}</Text>
       <Text size="sm" c="dimmed" mt={-6}>
-        Facultatif. Choisissez le livre, écrivez le chapitre et les versets, puis appuyez sur « Ajouter ».
+        {t('teachingEdit.bible.help')}
       </Text>
       <Group align="flex-start" gap="sm" wrap="wrap">
         <Autocomplete
-          aria-label="Livre de la Bible"
-          placeholder="Livre, ex : Jean"
+          aria-label={t('teachingEdit.bible.bookAria')}
+          placeholder={t('teachingEdit.bible.bookPlaceholder')}
           data={BIBLE_BOOKS}
           value={book}
           onChange={(v) => {
@@ -90,8 +92,8 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
           style={{ flex: '2 1 200px' }}
         />
         <TextInput
-          aria-label="Chapitre et versets"
-          placeholder="Chapitre:versets, ex : 3:16"
+          aria-label={t('teachingEdit.bible.verseAria')}
+          placeholder={t('teachingEdit.bible.versePlaceholder')}
           value={verse}
           onChange={(e) => {
             setVerse(e.currentTarget.value);
@@ -108,7 +110,7 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
           style={{ flex: '1 1 140px' }}
         />
         <Button size="md" variant="light" leftSection={<IconPlus size={18} />} onClick={add}>
-          Ajouter
+          {t('common.add')}
         </Button>
       </Group>
       {error && (
@@ -119,7 +121,7 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
       {value.length > 0 && (
         <Group gap="xs">
           {value.map((ref) => (
-            <Pill key={ref} size="lg" withRemoveButton onRemove={() => onChange(value.filter((r) => r !== ref))} removeButtonProps={{ 'aria-label': `Retirer ${ref}` }}>
+            <Pill key={ref} size="lg" withRemoveButton onRemove={() => onChange(value.filter((r) => r !== ref))} removeButtonProps={{ 'aria-label': t('teachingEdit.bible.removeRef', { ref }) }}>
               {ref}
             </Pill>
           ))}
@@ -158,31 +160,32 @@ export function ThemeChipsField({
   onChange: (v: string[]) => void;
   max: number;
 }) {
+  const { t } = useT();
   const full = value.length >= max;
   return (
     <Stack gap="xs">
-      <Text className={classes.label}>Thèmes</Text>
+      <Text className={classes.label}>{t('teachingEdit.themes.label')}</Text>
       <Text size="sm" c="dimmed" mt={-6}>
-        Facultatif, {max} au maximum. Ils aident les fidèles à trouver ce message selon leur besoin.
-        {full ? ' Retirez un thème pour en choisir un autre.' : ''}
+        {t('teachingEdit.themes.help', { max })}
+        {full ? ` ${t('teachingEdit.themes.full')}` : ''}
       </Text>
       <SimpleGrid cols={{ base: 2, xs: 3, md: 4 }} spacing="xs">
-        {themes.map((t) => {
-          const checked = value.includes(t.id);
-          const ThemeIcon = THEME_ICONS[t.iconKey] ?? IconTag;
+        {themes.map((item) => {
+          const checked = value.includes(item.id);
+          const ThemeIcon = THEME_ICONS[item.iconKey] ?? IconTag;
           const disabled = !checked && full;
           return (
             <UnstyledButton
-              key={t.id}
+              key={item.id}
               className={classes.themeChip}
               data-checked={checked || undefined}
               data-disabled={disabled || undefined}
               aria-pressed={checked}
               disabled={disabled}
-              onClick={() => onChange(checked ? value.filter((id) => id !== t.id) : [...value, t.id])}
+              onClick={() => onChange(checked ? value.filter((id) => id !== item.id) : [...value, item.id])}
             >
               <ThemeIcon size={22} stroke={1.6} />
-              <span style={{ flex: 1, minWidth: 0 }}>{t.name}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{item.name}</span>
               {checked && <IconCheck size={18} />}
             </UnstyledButton>
           );

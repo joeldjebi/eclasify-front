@@ -8,7 +8,7 @@ import { useBranches } from '@/api/hooks';
 import {
   type ModeratedTestimony,
   type OrgTestimoniesPage,
-  REJECTION_REASONS,
+  rejectionReasons,
   TESTIMONIES_KEY,
   type TestimonyStatus,
 } from '@/api/testimonies';
@@ -17,31 +17,24 @@ import { ErrorState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { ReasonModal } from '@/components/testimonies/ReasonModal';
 import { TestimonyCard } from '@/components/testimonies/TestimonyCard';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { branchOptions } from '@/utils/tree';
 
-const TABS: { value: TestimonyStatus; label: string; empty: string; hint?: string }[] = [
-  {
-    value: 'PENDING',
-    label: 'À valider',
-    empty: 'Aucun témoignage à relire',
-    hint: 'Quand un fidèle écrit ce qu’un message a changé pour lui, son témoignage arrive ici avant d’être publié.',
-  },
-  { value: 'APPROVED', label: 'Publiés', empty: 'Aucun témoignage publié pour le moment' },
-  { value: 'REJECTED', label: 'Refusés', empty: 'Aucun témoignage refusé' },
-];
+const TABS: TestimonyStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
 
 /**
  * Témoignages des fidèles : relecture avant publication (À valider), publiés et refusés.
  * Réservé aux rôles qui publient (responsables et prédicateurs), branche selon la prédication.
  */
 export function TestimoniesPage() {
+  const { t: tt } = useT();
   const { org } = useOrg();
   const queryClient = useQueryClient();
   const branches = useBranches(org.id);
   const [params, setParams] = useSearchParams();
-  const status = (TABS.find((t) => t.value === params.get('tab'))?.value ?? 'PENDING') as TestimonyStatus;
+  const status = (TABS.find((s) => s === params.get('tab')) ?? 'PENDING') as TestimonyStatus;
   const branchId = params.get('branch') ?? '';
   const teachingId = params.get('teaching') ?? '';
   const [rejecting, setRejecting] = useState<ModeratedTestimony | null>(null);
@@ -80,8 +73,8 @@ export function TestimoniesPage() {
     onSuccess: async (_t, v) => {
       notifySuccess(
         v.action === 'approve'
-          ? 'Témoignage publié : il encourage maintenant d’autres fidèles dans l’application.'
-          : 'Témoignage refusé. La personne verra votre motif dans l’application.',
+          ? tt('testimonies.page.approved')
+          : tt('testimonies.page.rejected'),
       );
       setRejecting(null);
       await refresh();
@@ -89,41 +82,40 @@ export function TestimoniesPage() {
     onError: notifyError,
   });
 
-  const tab = TABS.find((t) => t.value === status)!;
   const teachingTitle = teachingId ? items[0]?.teaching.title : undefined;
 
   return (
     <>
       <PageHeader
-        title="Témoignages"
-        description="Ce que vos messages ont changé dans la vie des fidèles. Relisez chaque témoignage avant sa publication : pas de promesse médicale, pas d’informations personnelles sur d’autres personnes, un ton respectueux."
+        title={tt('nav.testimonies')}
+        description={tt('testimonies.page.description')}
       />
 
       <Group justify="space-between" mb="md" wrap="wrap" gap="sm">
         <Tabs value={status} onChange={(v) => v && setParam('tab', v === 'PENDING' ? '' : v)} variant="pills" radius="xl">
           <Tabs.List>
-            {TABS.map((t) => (
+            {TABS.map((s) => (
               <Tabs.Tab
-                key={t.value}
-                value={t.value}
+                key={s}
+                value={s}
                 rightSection={
-                  counts && counts[t.value] > 0 ? (
-                    <Badge size="sm" variant={t.value === 'PENDING' ? 'filled' : 'light'} color={t.value === 'PENDING' ? 'blue' : 'gray'} circle={counts[t.value] < 10}>
-                      {counts[t.value]}
+                  counts && counts[s] > 0 ? (
+                    <Badge size="sm" variant={s === 'PENDING' ? 'filled' : 'light'} color={s === 'PENDING' ? 'blue' : 'gray'} circle={counts[s] < 10}>
+                      {counts[s]}
                     </Badge>
                   ) : null
                 }
               >
-                {t.label}
+                {tt(`testimonies.page.tabs.${s}`)}
               </Tabs.Tab>
             ))}
           </Tabs.List>
         </Tabs>
         {(branches.data?.length ?? 0) > 1 && (
           <Select
-            aria-label="Branche"
-            placeholder="Toutes les branches"
-            data={[{ value: '', label: 'Toutes les branches' }, ...branchOptions(branches.data ?? [])]}
+            aria-label={tt('testimonies.page.branch')}
+            placeholder={tt('testimonies.page.allBranches')}
+            data={[{ value: '', label: tt('testimonies.page.allBranches') }, ...branchOptions(branches.data ?? [])]}
             value={branchId}
             onChange={(v) => setParam('branch', v ?? '')}
             allowDeselect={false}
@@ -135,13 +127,13 @@ export function TestimoniesPage() {
       {teachingId && (
         <Group gap="xs" mb="md">
           <Text size="sm" c="dimmed">
-            Prédication :
+            {tt('testimonies.page.sermon')}
           </Text>
           <Text size="sm" fw={600}>
-            {teachingTitle ?? 'sélectionnée'}
+            {teachingTitle ?? tt('testimonies.page.selected')}
           </Text>
           <Button size="xs" variant="subtle" color="gray" leftSection={<IconX size={14} />} onClick={() => setParam('teaching', '')}>
-            Toutes les prédications
+            {tt('testimonies.page.allSermons')}
           </Button>
         </Group>
       )}
@@ -157,8 +149,8 @@ export function TestimoniesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={status === 'PENDING' ? IconCheck : IconHeartHandshake}
-          title={tab.empty}
-          description={status === 'PENDING' ? tab.hint : undefined}
+          title={tt(`testimonies.page.empty.${status}`)}
+          description={status === 'PENDING' ? tt('testimonies.page.emptyHint') : undefined}
         />
       ) : (
         <Stack gap="md" maw={820}>
@@ -174,7 +166,7 @@ export function TestimoniesPage() {
           ))}
           {list.hasNextPage && (
             <Button variant="default" onClick={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} style={{ alignSelf: 'center' }}>
-              Afficher plus
+              {tt('testimonies.page.showMore')}
             </Button>
           )}
         </Stack>
@@ -182,10 +174,10 @@ export function TestimoniesPage() {
 
       <ReasonModal
         opened={rejecting !== null}
-        title={rejecting?.status === 'APPROVED' ? 'Retirer ce témoignage ?' : 'Refuser ce témoignage ?'}
-        description="Il ne sera pas visible dans l’application. Choisissez un motif : la personne le verra et pourra modifier son témoignage."
-        reasons={REJECTION_REASONS}
-        confirmLabel={rejecting?.status === 'APPROVED' ? 'Retirer' : 'Refuser'}
+        title={rejecting?.status === 'APPROVED' ? tt('testimonies.page.withdrawTitle') : tt('testimonies.page.rejectTitle')}
+        description={tt('testimonies.page.rejectDescription')}
+        reasons={rejectionReasons()}
+        confirmLabel={rejecting?.status === 'APPROVED' ? tt('testimonies.card.withdraw') : tt('testimonies.card.reject')}
         loading={moderate.isPending}
         onClose={() => setRejecting(null)}
         onConfirm={(reason) => rejecting && moderate.mutate({ id: rejecting.id, action: 'reject', reason })}

@@ -14,11 +14,13 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { appArea } from "@/area";
 import { useAuth } from "@/auth/AuthContext";
 import { PhoneInput } from "@/components/PhoneInput";
+import { useT } from "@/i18n";
 import { notifyError } from "@/utils/notify";
 
 export function LoginPage() {
   const { loginWithEmail, requestOtp, verifyOtp } = useAuth();
   const navigate = useNavigate();
+  const { t, tr } = useT();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "/";
 
@@ -47,10 +49,10 @@ export function LoginPage() {
     <Tabs defaultValue="phone">
       <Tabs.List grow mb="lg">
         <Tabs.Tab value="phone" leftSection={<IconDeviceMobile size={16} />}>
-          Téléphone
+          {t("auth.phoneTab")}
         </Tabs.Tab>
         <Tabs.Tab value="email" leftSection={<IconMail size={16} />}>
-          E-mail
+          {t("auth.emailTab")}
         </Tabs.Tab>
       </Tabs.List>
 
@@ -73,7 +75,7 @@ export function LoginPage() {
                 onPhoneChange={setPhone}
               />
               <Button type="submit" loading={loading} disabled={!phone}>
-                Recevoir un code
+                {t("auth.getCode")}
               </Button>
             </Stack>
           </form>
@@ -89,7 +91,7 @@ export function LoginPage() {
           >
             <Stack align="center">
               <Text size="sm" ta="center">
-                Saisissez le code envoyé au <b>{otpSentTo}</b>
+                {tr("auth.codeSentTo", { phone: <b>{otpSentTo}</b> })}
               </Text>
               <PinInput
                 length={4}
@@ -105,7 +107,7 @@ export function LoginPage() {
                 loading={loading}
                 disabled={code.length !== 4}
               >
-                Se connecter
+                {t("auth.signIn")}
               </Button>
               <Anchor
                 component="button"
@@ -113,7 +115,7 @@ export function LoginPage() {
                 size="sm"
                 onClick={() => setOtpSentTo(null)}
               >
-                Changer de numéro
+                {t("auth.changeNumber")}
               </Anchor>
             </Stack>
           </form>
@@ -132,7 +134,7 @@ export function LoginPage() {
         >
           <Stack>
             <TextInput
-              label="E-mail"
+              label={t("auth.email")}
               type="email"
               required
               value={email}
@@ -140,14 +142,14 @@ export function LoginPage() {
               autoComplete="email"
             />
             <PasswordInput
-              label="Mot de passe"
+              label={t("auth.password")}
               required
               value={password}
               onChange={(e) => setPassword(e.currentTarget.value)}
               autoComplete="current-password"
             />
             <Button type="submit" loading={loading}>
-              Se connecter
+              {t("auth.signIn")}
             </Button>
           </Stack>
         </form>
@@ -155,9 +157,9 @@ export function LoginPage() {
 
       {appArea !== "admin" && (
         <Text size="sm" ta="center" mt="lg">
-          Pas encore de compte ?{" "}
+          {t("auth.noAccount")}{" "}
           <Anchor component={Link} to="/register">
-            Inscrire mon ministère
+            {t("auth.registerMinistry")}
           </Anchor>
         </Text>
       )}

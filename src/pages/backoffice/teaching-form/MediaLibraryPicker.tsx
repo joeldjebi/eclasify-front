@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { api } from '@/api/client';
 import type { LibraryMedia, MediaLibraryPage } from '@/api/types';
 import { ErrorState } from '@/components/LoadingState';
+import { useT } from '@/i18n';
 import { formatBytes, formatDuration, formatShortDate } from '@/utils/format';
 import classes from './form.module.css';
 
@@ -28,6 +29,7 @@ export function MediaLibraryPicker({
   onPick: (m: LibraryMedia) => void;
   currentId: string | null;
 }) {
+  const { t } = useT();
   const [kind, setKind] = useState<'AUDIO' | 'VIDEO'>('AUDIO');
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search, 300);
@@ -49,10 +51,10 @@ export function MediaLibraryPicker({
   const items = (query.data?.items ?? []).filter((m) => m.status !== 'FAILED');
 
   return (
-    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>Choisir dans la médiathèque</Text>} size="lg">
+    <Modal opened={opened} onClose={onClose} title={<Text fw={700}>{t('teachingForm.library.title')}</Text>} size="lg">
       <Stack gap="md">
         <Text size="sm" c="dimmed">
-          Les fichiers déjà envoyés par votre équipe. Choisissez-en un : il ne sera pas renvoyé.
+          {t('teachingForm.library.intro')}
         </Text>
         <Group gap="sm" wrap="wrap">
           <SegmentedControl
@@ -62,13 +64,13 @@ export function MediaLibraryPicker({
               setLimit(PAGE);
             }}
             data={[
-              { value: 'AUDIO', label: 'Audios' },
-              { value: 'VIDEO', label: 'Vidéos' },
+              { value: 'AUDIO', label: t('teachingForm.library.audios') },
+              { value: 'VIDEO', label: t('teachingForm.library.videos') },
             ]}
           />
           <TextInput
-            aria-label="Rechercher un fichier"
-            placeholder="Rechercher par nom de fichier"
+            aria-label={t('teachingForm.library.searchLabel')}
+            placeholder={t('teachingForm.library.searchPlaceholder')}
             leftSection={<IconSearch size={16} />}
             value={search}
             onChange={(e) => {
@@ -90,7 +92,11 @@ export function MediaLibraryPicker({
           </Stack>
         ) : items.length === 0 ? (
           <Text c="dimmed" ta="center" py="lg">
-            {debounced ? `Aucun fichier ne correspond à « ${debounced} ».` : kind === 'AUDIO' ? 'Aucun audio dans la médiathèque pour l’instant.' : 'Aucune vidéo dans la médiathèque pour l’instant.'}
+            {debounced
+              ? t('teachingForm.library.noMatch', { search: debounced })
+              : kind === 'AUDIO'
+                ? t('teachingForm.library.noAudio')
+                : t('teachingForm.library.noVideo')}
           </Text>
         ) : (
           <Stack gap="xs">
@@ -105,24 +111,24 @@ export function MediaLibraryPicker({
                     onPick(m);
                     onClose();
                   }}
-                  aria-label={`Choisir « ${m.originalName ?? 'fichier'} »`}
+                  aria-label={t('teachingForm.library.pick', { name: m.originalName ?? t('teachingForm.library.file') })}
                 >
                   <Icon size={24} stroke={1.6} color="var(--mantine-color-blue-6)" style={{ flexShrink: 0 }} />
                   <Box style={{ flex: 1, minWidth: 0 }}>
                     <Text fw={600} truncate>
-                      {m.originalName ?? 'Fichier sans nom'}
+                      {m.originalName ?? t('teachingForm.library.unnamed')}
                     </Text>
                     <Text size="xs" c="dimmed" truncate>
                       {formatBytes(m.sizeBytes)}
-                      {m.durationSec ? ` · ${formatDuration(m.durationSec)}` : ''} · envoyé {formatShortDate(m.createdAt)}
-                      {used ? ` · déjà utilisé pour « ${used.title} »` : ''}
+                      {m.durationSec ? ` · ${formatDuration(m.durationSec)}` : ''} · {t('teachingForm.library.uploaded', { date: formatShortDate(m.createdAt) })}
+                      {used ? ` · ${t('teachingForm.library.alreadyUsed', { title: used.title })}` : ''}
                     </Text>
                   </Box>
                   {m.id === currentId ? (
-                    <Badge variant="light">Choisi</Badge>
+                    <Badge variant="light">{t('teachingForm.library.chosen')}</Badge>
                   ) : m.status !== 'READY' ? (
                     <Badge variant="light" color="gray">
-                      en préparation
+                      {t('teachingForm.library.preparing')}
                     </Badge>
                   ) : null}
                 </UnstyledButton>
@@ -130,7 +136,7 @@ export function MediaLibraryPicker({
             })}
             {(query.data?.total ?? 0) > limit && (
               <Button variant="subtle" onClick={() => setLimit((l) => l + PAGE)} loading={query.isFetching}>
-                Voir plus de fichiers
+                {t('teachingForm.library.more')}
               </Button>
             )}
           </Stack>

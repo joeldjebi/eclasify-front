@@ -6,6 +6,7 @@ import { Navigate } from 'react-router';
 import { api } from '@/api/client';
 import type { FinancialMode } from '@/api/types';
 import { PageHeader } from '@/components/PageHeader';
+import { t as translate, useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 import { ACRONYM_PATTERN, normalizeAcronym, suggestAcronym } from '@/utils/acronym';
 import { financialModeLabels } from '@/utils/labels';
@@ -16,6 +17,7 @@ import { OrganizationLogoCard } from './OrganizationLogoCard';
 
 export function SettingsPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const queryClient = useQueryClient();
   const form = useForm({
     initialValues: {
@@ -30,15 +32,15 @@ export function SettingsPage() {
     },
     validate: {
       youtubeChannelUrl: (v) =>
-        channelLinkError(v, /(^|\.)(youtube\.com|youtu\.be)$/i, 'YouTube', 'https://www.youtube.com/@monEglise'),
+        channelLinkError(v, /(^|\.)(youtube\.com|youtu\.be)$/i, 'YouTube', t('settings.youtubeExample')),
       facebookPageUrl: (v) =>
-        channelLinkError(v, /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i, 'Facebook', 'https://www.facebook.com/monEglise'),
+        channelLinkError(v, /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i, 'Facebook', t('settings.facebookExample')),
       tiktokUsername: (v) =>
         !v.trim() || TIKTOK_USERNAME_PATTERN.test(normalizeTiktokUsername(v))
           ? null
-          : 'Saisissez seulement votre nom d’utilisateur TikTok (lettres, chiffres, points ou tirets bas), par exemple monEglise.',
+          : t('settings.tiktokInvalid'),
       acronym: (v) =>
-        !v || ACRONYM_PATTERN.test(v) ? null : '12 caractères maximum : lettres, chiffres, points ou tirets.',
+        !v || ACRONYM_PATTERN.test(v) ? null : t('settings.acronymInvalid'),
     },
   });
   const suggestion = suggestAcronym(form.values.name);
@@ -54,7 +56,7 @@ export function SettingsPage() {
         tiktokUsername: normalizeTiktokUsername(v.tiktokUsername) || null,
       }),
     onSuccess: async () => {
-      notifySuccess('Paramètres enregistrés.');
+      notifySuccess(t('settings.saved'));
       await queryClient.invalidateQueries({ queryKey: ['organizations'] });
     },
     onError: notifyError,
@@ -64,62 +66,62 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Paramètres du ministère" />
+      <PageHeader title={t('settings.title')} />
       <OrganizationLogoCard org={org} />
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack mt="md">
           <Card withBorder radius="lg">
             <Stack>
               <Group align="flex-start" grow preventGrowOverflow={false} wrap="wrap">
-                <TextInput label="Nom du ministère" style={{ flex: '3 1 260px' }} {...form.getInputProps('name')} />
+                <TextInput label={t('settings.name')} style={{ flex: '3 1 260px' }} {...form.getInputProps('name')} />
                 <TextInput
-                  label="Sigle"
-                  placeholder={suggestion || 'Ex : MPV'}
+                  label={t('settings.acronym')}
+                  placeholder={suggestion || t('settings.acronymPlaceholder')}
                   maxLength={12}
                   style={{ flex: '1 1 140px' }}
                   description={
                     suggestion && suggestion !== form.values.acronym ? (
                       <>
-                        Suggestion :{' '}
+                        {t('settings.suggestion')}{' '}
                         <Anchor component="button" type="button" size="xs" onClick={() => form.setFieldValue('acronym', suggestion)}>
                           {suggestion}
                         </Anchor>
                       </>
                     ) : (
-                      'Affiché quand le nom est trop long'
+                      t('settings.acronymHelp')
                     )
                   }
                   {...form.getInputProps('acronym')}
                   onChange={(e) => form.setFieldValue('acronym', normalizeAcronym(e.currentTarget.value))}
                 />
               </Group>
-              <Textarea label="Présentation" minRows={3} {...form.getInputProps('description')} />
+              <Textarea label={t('settings.description')} minRows={3} {...form.getInputProps('description')} />
             </Stack>
           </Card>
           <Card withBorder radius="lg">
             <Stack>
               <div>
-                <Title order={4}>Chaînes de diffusion</Title>
+                <Title order={4}>{t('settings.channelsTitle')}</Title>
                 <Text size="sm" c="dimmed">
-                  Les comptes où vous diffusez vos lives. Ils s’affichent sur la page de votre ministère dans l’application. Laissez vide ce que vous n’utilisez pas.
+                  {t('settings.channelsHelp')}
                 </Text>
               </div>
               <TextInput
-                label="Chaîne YouTube"
-                placeholder="https://www.youtube.com/@monEglise"
+                label={t('settings.youtube')}
+                placeholder={t('settings.youtubeExample')}
                 leftSection={<PlatformIcon platform="YOUTUBE" size={20} />}
                 {...form.getInputProps('youtubeChannelUrl')}
               />
               <TextInput
-                label="Page Facebook"
-                placeholder="https://www.facebook.com/monEglise"
+                label={t('settings.facebook')}
+                placeholder={t('settings.facebookExample')}
                 leftSection={<PlatformIcon platform="FACEBOOK" size={20} />}
                 {...form.getInputProps('facebookPageUrl')}
               />
               <TextInput
-                label="Nom d’utilisateur TikTok"
-                placeholder="monEglise"
-                description="Sans le @ ; vous pouvez aussi coller le lien de votre profil."
+                label={t('settings.tiktok')}
+                placeholder={t('settings.tiktokPlaceholder')}
+                description={t('settings.tiktokHelp')}
                 leftSection={<PlatformIcon platform="TIKTOK" size={20} />}
                 rightSection={<IconAt size={16} color="var(--app-text-secondary)" />}
                 {...form.getInputProps('tiktokUsername')}
@@ -129,13 +131,13 @@ export function SettingsPage() {
           </Card>
           <Card withBorder radius="lg">
             <Switch
-              label="Valider les enseignements des branches avant publication"
-              description="Les enseignements publiés par les prédicateurs et responsables de branche attendront l’accord d’un administrateur."
+              label={t('settings.approval')}
+              description={t('settings.approvalHelp')}
               {...form.getInputProps('requireContentApproval', { type: 'checkbox' })}
             />
           </Card>
           <Card withBorder radius="lg">
-            <Radio.Group label="Répartition des semences entre branches" {...form.getInputProps('financialMode')}>
+            <Radio.Group label={t('settings.financialMode')} {...form.getInputProps('financialMode')}>
               <Stack mt="xs" gap="xs">
                 {(['DECENTRALIZED', 'CENTRALIZED', 'SHARED'] as FinancialMode[]).map((mode) => (
                   <Radio key={mode} value={mode} label={financialModeLabels[mode]} disabled={mode === 'SHARED'} />
@@ -143,12 +145,12 @@ export function SettingsPage() {
               </Stack>
             </Radio.Group>
             <Text size="xs" c="dimmed" mt="sm">
-              Les semences seront disponibles avec l’intégration du paiement.
+              {t('settings.seedsSoon')}
             </Text>
           </Card>
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
-              Enregistrer
+              {t('common.save')}
             </Button>
           </Group>
         </Stack>
@@ -170,8 +172,8 @@ function channelLinkError(value: string, host: RegExp, platform: string, example
   if (!v) return null;
   try {
     const url = new URL(v);
-    return host.test(url.hostname) ? null : `Ce lien ne semble pas être un lien ${platform}. Exemple : ${example}`;
+    return host.test(url.hostname) ? null : translate('settings.wrongPlatform', { platform, example });
   } catch {
-    return `Collez l’adresse complète, par exemple ${example}`;
+    return translate('settings.fullUrl', { example });
   }
 }

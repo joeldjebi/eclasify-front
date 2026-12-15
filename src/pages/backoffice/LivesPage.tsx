@@ -13,6 +13,7 @@ import { LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useOrg } from '@/layouts/OrgContext';
+import { useT } from '@/i18n';
 import { formatDateTime } from '@/utils/format';
 import { livePlatforms, liveStatusLabels } from '@/utils/lives';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -37,12 +38,13 @@ function useLiveScope() {
 
 /** Date affichée selon le statut : prévue, début ou fin. */
 function LiveDate({ live }: { live: LiveManaged }) {
+  const { t } = useT();
   const [label, iso] =
     live.status === 'SCHEDULED'
-      ? ['Prévu le', live.scheduledAt]
+      ? [t('lives.dateScheduled'), live.scheduledAt]
       : live.status === 'LIVE'
-        ? ['Depuis le', live.startedAt ?? live.scheduledAt]
-        : ['Diffusé le', live.startedAt ?? live.scheduledAt ?? live.endedAt];
+        ? [t('lives.dateSince'), live.startedAt ?? live.scheduledAt]
+        : [t('lives.dateAired'), live.startedAt ?? live.scheduledAt ?? live.endedAt];
   return (
     <div>
       <Text size="xs" c="dimmed">
@@ -56,6 +58,7 @@ function LiveDate({ live }: { live: LiveManaged }) {
 /** Lives YouTube, Facebook et TikTok relayés dans l'application (administrateurs et responsables de branche). */
 export function LivesPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const queryClient = useQueryClient();
   const scope = useLiveScope();
   const [editing, setEditing] = useState<LiveEditing>(null);
@@ -80,7 +83,7 @@ export function LivesPage() {
   const action = useMutation({
     mutationFn: ({ live, to }: { live: LiveManaged; to: 'start' | 'end' }) => api.post<LiveManaged>(`/live-streams/${live.id}/${to}`),
     onSuccess: async (_l, { to }) => {
-      notifySuccess(to === 'start' ? 'Vous êtes en direct : les fidèles peuvent suivre le live sur Eclesify.' : 'Live terminé. Merci pour ce moment !');
+      notifySuccess(to === 'start' ? t('lives.startedToast') : t('lives.endedToast'));
       await queryClient.invalidateQueries({ queryKey });
     },
     onError: notifyError,
@@ -90,24 +93,20 @@ export function LivesPage() {
 
   const confirmEnd = (l: LiveManaged) =>
     modals.openConfirmModal({
-      title: 'Terminer le live ?',
-      children: <Text size="sm">« {l.title} » ne sera plus affiché « En direct » dans l’application. Pensez aussi à arrêter la diffusion sur {livePlatforms[l.platform].label}.</Text>,
-      labels: { confirm: 'Terminer le live', cancel: 'Pas encore' },
+      title: t('lives.endTitle'),
+      children: <Text size="sm">{t('lives.endText', { title: l.title, platform: livePlatforms[l.platform].label })}</Text>,
+      labels: { confirm: t('lives.endConfirm'), cancel: t('lives.notYet') },
       onConfirm: () => action.mutate({ live: l, to: 'end' }),
     });
 
   const remove = (l: LiveManaged) =>
     modals.openConfirmModal({
-      title: `Retirer « ${l.title} » ?`,
-      children: (
-        <Text size="sm">
-          Le live disparaîtra d’Eclesify. La vidéo reste disponible sur {livePlatforms[l.platform].label} : rien n’y est supprimé.
-        </Text>
-      ),
-      labels: { confirm: 'Retirer le live', cancel: 'Annuler' },
+      title: t('lives.removeTitle', { title: l.title }),
+      children: <Text size="sm">{t('lives.removeText', { platform: livePlatforms[l.platform].label })}</Text>,
+      labels: { confirm: t('lives.removeConfirm'), cancel: t('common.cancel') },
       onConfirm: () =>
         void api.delete(`/live-streams/${l.id}`).then(async () => {
-          notifySuccess('Live retiré.');
+          notifySuccess(t('lives.removedToast'));
           await queryClient.invalidateQueries({ queryKey });
         }, notifyError),
     });
@@ -115,10 +114,10 @@ export function LivesPage() {
   // Choix de la branche dans le formulaire : « Tout le ministère » réservé à l'administrateur
   const formBranches = useMemo(
     () => [
-      ...(org.isOrgAdmin ? [{ value: null, label: 'Tout le ministère' }] : []),
+      ...(org.isOrgAdmin ? [{ value: null, label: t('lives.wholeMinistry') }] : []),
       ...branchOptions(scope.branches).map((o) => ({ value: o.value as string | null, label: o.label })),
     ],
-    [org.isOrgAdmin, scope.branches],
+    [org.isOrgAdmin, scope.branches, t],
   );
 
   if (scope.isLoading) return <LoadingState />;
@@ -127,7 +126,7 @@ export function LivesPage() {
   const columns: DataTableColumn<LiveManaged>[] = [
     {
       key: 'title',
-      header: 'Live',
+      header: t('lives.colLive'),
       card: 'title',
       value: (l) => l.title,
       render: (l) => (
@@ -139,30 +138,30 @@ export function LivesPage() {
                 {l.title}
               </Text>
               {l.reviewStatus === 'PENDING' && (
-                <Tooltip multiline w={280} label="L’équipe Eclesify relit ce live : il sera visible des fidèles dès sa validation, généralement dans la journée.">
+                <Tooltip multiline w={280} label={t('lives.pendingTooltip')}>
                   <span>
-                    <StatusBadge value={{ label: 'En attente de validation Eclesify', color: 'blue' }} />
+                    <StatusBadge value={{ label: t('lives.pendingBadge'), color: 'blue' }} />
                   </span>
                 </Tooltip>
               )}
               {l.reviewStatus === 'REJECTED' && (
-                <Tooltip multiline w={280} label={`Refusé par l’équipe Eclesify${l.reviewReason ? ` : ${l.reviewReason}` : '.'} Modifiez le lien pour le soumettre à nouveau.`}>
+                <Tooltip multiline w={280} label={l.reviewReason ? t('lives.rejectedTooltipReason', { reason: l.reviewReason }) : t('lives.rejectedTooltip')}>
                   <span>
-                    <StatusBadge value={{ label: 'Refusé', color: 'orange' }} />
+                    <StatusBadge value={{ label: t('lives.rejectedBadge'), color: 'orange' }} />
                   </span>
                 </Tooltip>
               )}
               {l.hiddenByAdmin && (
-                <Tooltip multiline w={280} label={`L’équipe Eclesify a masqué ce live${l.adminHiddenReason ? ` : ${l.adminHiddenReason}` : '.'}`}>
+                <Tooltip multiline w={280} label={l.adminHiddenReason ? t('lives.hiddenTooltipReason', { reason: l.adminHiddenReason }) : t('lives.hiddenTooltip')}>
                   <span>
-                    <StatusBadge value={{ label: 'Masqué par Eclesify', color: 'orange' }} />
+                    <StatusBadge value={{ label: t('lives.hiddenBadge'), color: 'orange' }} />
                   </span>
                 </Tooltip>
               )}
             </Group>
             {l.reviewStatus === 'REJECTED' && l.reviewReason ? (
               <Text size="xs" c="orange.8" lineClamp={2}>
-                Refusé : {l.reviewReason}
+                {t('lives.rejectedReason', { reason: l.reviewReason })}
               </Text>
             ) : (
               l.description && (
@@ -175,19 +174,19 @@ export function LivesPage() {
         </Group>
       ),
     },
-    { key: 'platform', header: 'Plateforme', visibleFrom: 'md', value: (l) => livePlatforms[l.platform].label, render: (l) => <PlatformLabel platform={l.platform} /> },
-    { key: 'branch', header: 'Branche', visibleFrom: 'sm', value: (l) => l.branch?.name ?? 'Tout le ministère' },
-    { key: 'status', header: 'Statut', value: (l) => liveStatusLabels[l.status].label, render: (l) => <LiveStatusBadge status={l.status} /> },
+    { key: 'platform', header: t('lives.colPlatform'), visibleFrom: 'md', value: (l) => livePlatforms[l.platform].label, render: (l) => <PlatformLabel platform={l.platform} /> },
+    { key: 'branch', header: t('lives.colBranch'), visibleFrom: 'sm', value: (l) => l.branch?.name ?? t('lives.wholeMinistry') },
+    { key: 'status', header: t('lives.colStatus'), value: (l) => liveStatusLabels[l.status].label, render: (l) => <LiveStatusBadge status={l.status} /> },
     {
       key: 'date',
-      header: 'Date',
+      header: t('lives.colDate'),
       visibleFrom: 'sm',
       value: (l) => (l.status === 'SCHEDULED' ? l.scheduledAt : (l.startedAt ?? l.scheduledAt)),
       render: (l) => <LiveDate live={l} />,
     },
     {
       key: 'actions',
-      header: 'Action',
+      header: t('lives.colAction'),
       exportable: false,
       render: (l) =>
         !canManage(l) ? null : l.status === 'SCHEDULED' ? (
@@ -200,7 +199,7 @@ export function LivesPage() {
               action.mutate({ live: l, to: 'start' });
             }}
           >
-            Passer en direct
+            {t('lives.goLive')}
           </Button>
         ) : l.status === 'LIVE' ? (
           <Button
@@ -214,7 +213,7 @@ export function LivesPage() {
               confirmEnd(l);
             }}
           >
-            Terminer
+            {t('lives.end')}
           </Button>
         ) : null,
     },
@@ -225,17 +224,17 @@ export function LivesPage() {
   return (
     <>
       <PageHeader
-        title="Lives"
-        description="Relayez vos cultes et émissions en direct sur YouTube, Facebook ou TikTok : vos fidèles les retrouvent dans Eclesify."
+        title={t('lives.title')}
+        description={t('lives.description')}
         actions={
           <Button size="md" leftSection={<IconPlus size={18} />} onClick={() => setEditing('new')}>
-            Nouveau live
+            {t('lives.newLive')}
           </Button>
         }
       />
       {lives.data && lives.data.liveTrusted === false && (
         <Alert variant="light" color="blue" radius="lg" mb="md" icon={<IconInfoCircle size={18} />}>
-          Vos lives sont relus par l’équipe Eclesify avant d’apparaître aux fidèles. Vous pouvez les préparer et les « Passer en direct » normalement : ils deviennent visibles dès leur validation.
+          {t('lives.reviewNotice')}
         </Alert>
       )}
       <DataTable
@@ -243,7 +242,7 @@ export function LivesPage() {
         data={lives.data?.items}
         total={lives.data?.total}
         rowKey={(l) => l.id}
-        unit={['live', 'lives']}
+        unit={[t('lives.unitOne'), t('lives.unitOther')]}
         state={table}
         loading={lives.isLoading}
         fetching={lives.isFetching}
@@ -251,37 +250,35 @@ export function LivesPage() {
         onRetry={() => void lives.refetch()}
         filters={
           <FilterChips
-            label="Statut"
+            label={t('lives.colStatus')}
             value={table.filters.status}
             onChange={(v) => table.setFilter('status', v)}
             options={[
-              { value: '', label: 'Tous' },
-              { value: 'LIVE', label: 'En direct' },
-              { value: 'SCHEDULED', label: 'Programmés' },
-              { value: 'ENDED', label: 'Terminés' },
+              { value: '', label: t('common.all') },
+              { value: 'LIVE', label: t('lives.status.LIVE') },
+              { value: 'SCHEDULED', label: t('lives.filterScheduled') },
+              { value: 'ENDED', label: t('lives.filterEnded') },
             ]}
           />
         }
         empty={{
           icon: IconBroadcast,
-          title: filtered ? 'Aucun live dans cette catégorie' : 'Aucun live pour le moment',
-          description: filtered
-            ? 'Choisissez « Tous » pour voir l’ensemble de vos lives.'
-            : 'Collez le lien de votre direct YouTube, Facebook ou TikTok : il apparaîtra dans l’application, en direct ou à l’heure prévue.',
+          title: filtered ? t('lives.emptyFilteredTitle') : t('lives.emptyTitle'),
+          description: filtered ? t('lives.emptyFilteredText') : t('lives.emptyText'),
           action: !filtered && (
             <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
-              Ajouter un live
+              {t('lives.addLive')}
             </Button>
           ),
         }}
         onRowClick={(l) => canManage(l) && setEditing(l)}
-        rowLabel={(l) => `Modifier ${l.title}`}
+        rowLabel={(l) => t('lives.editRow', { title: l.title })}
         rowActions={(l) => [
-          { label: 'Passer en direct', icon: IconPlayerPlay, hidden: !canManage(l) || l.status !== 'SCHEDULED', onClick: () => action.mutate({ live: l, to: 'start' }) },
-          { label: 'Terminer', icon: IconPlayerStop, hidden: !canManage(l) || l.status !== 'LIVE', onClick: () => confirmEnd(l) },
-          { label: 'Modifier', icon: IconPencil, hidden: !canManage(l), onClick: () => setEditing(l) },
-          { label: `Ouvrir sur ${livePlatforms[l.platform].label}`, icon: IconExternalLink, onClick: () => window.open(l.url, '_blank', 'noopener,noreferrer') },
-          { label: 'Retirer', icon: IconTrash, divider: true, hidden: !canManage(l), onClick: () => remove(l) },
+          { label: t('lives.goLive'), icon: IconPlayerPlay, hidden: !canManage(l) || l.status !== 'SCHEDULED', onClick: () => action.mutate({ live: l, to: 'start' }) },
+          { label: t('lives.end'), icon: IconPlayerStop, hidden: !canManage(l) || l.status !== 'LIVE', onClick: () => confirmEnd(l) },
+          { label: t('common.edit'), icon: IconPencil, hidden: !canManage(l), onClick: () => setEditing(l) },
+          { label: t('lives.openOn', { platform: livePlatforms[l.platform].label }), icon: IconExternalLink, onClick: () => window.open(l.url, '_blank', 'noopener,noreferrer') },
+          { label: t('common.remove'), icon: IconTrash, divider: true, hidden: !canManage(l), onClick: () => remove(l) },
         ]}
         exportName="lives"
       />

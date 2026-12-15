@@ -3,6 +3,7 @@ import { IconCheck, IconEye, IconEyeOff, IconFlag, IconHeadphones, IconPlayerPla
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { impactReasonLabels, testimonyStatusLabels, type ModeratedTestimony, type TestimonyStatus } from '@/api/testimonies';
+import { useT } from '@/i18n';
 import { formatDateTime, formatDuration } from '@/utils/format';
 
 const statusColors: Record<TestimonyStatus, string> = {
@@ -34,6 +35,7 @@ export function TestimonyCard({
   onHide?: () => void;
   onUnhide?: () => void;
 }) {
+  const { t: tt } = useT();
   const [listening, setListening] = useState(false);
   const canListen = Boolean(t.teaching.streamUrl || t.teaching.videoUrl);
   const hiddenByReports = t.hidden.isHidden && !t.hidden.byAdmin;
@@ -42,28 +44,28 @@ export function TestimonyCard({
   if (onApprove && (t.status !== 'APPROVED' || hiddenByReports) && !t.hidden.byAdmin) {
     actions.push(
       <Button key="approve" size="sm" color="teal" leftSection={<IconCheck size={16} />} onClick={onApprove} loading={busy}>
-        {t.status === 'APPROVED' ? 'Republier' : 'Publier'}
+        {t.status === 'APPROVED' ? tt('testimonies.card.republish') : tt('common.publish')}
       </Button>,
     );
   }
   if (onReject && t.status !== 'REJECTED') {
     actions.push(
       <Button key="reject" size="sm" variant="default" leftSection={<IconX size={16} />} onClick={onReject} disabled={busy}>
-        {t.status === 'APPROVED' ? 'Retirer' : 'Refuser'}
+        {t.status === 'APPROVED' ? tt('testimonies.card.withdraw') : tt('testimonies.card.reject')}
       </Button>,
     );
   }
   if (onHide && !t.hidden.isHidden) {
     actions.push(
       <Button key="hide" size="sm" variant="light" color="orange" leftSection={<IconEyeOff size={16} />} onClick={onHide} disabled={busy}>
-        Masquer
+        {tt('testimonies.card.hide')}
       </Button>,
     );
   }
   if (onUnhide && t.hidden.isHidden) {
     actions.push(
       <Button key="unhide" size="sm" variant="light" color="teal" leftSection={<IconEye size={16} />} onClick={onUnhide} disabled={busy}>
-        Réafficher
+        {tt('testimonies.card.unhide')}
       </Button>,
     );
   }
@@ -75,10 +77,10 @@ export function TestimonyCard({
           <Group gap={8} wrap="wrap">
             <IconUserCircle size={20} stroke={1.5} color="var(--mantine-color-dimmed)" />
             <Text fw={600} size="sm">
-              {t.anonymous ? 'Un fidèle (anonyme)' : t.author.displayName}
+              {t.anonymous ? tt('testimonies.card.anonymous') : t.author.displayName}
             </Text>
             {t.anonymous && (
-              <Tooltip label="Le nom n’est jamais affiché dans l’application. Visible ici seulement pour la relecture.">
+              <Tooltip label={tt('testimonies.card.anonymousTooltip')}>
                 <Text size="xs" c="dimmed">
                   {t.author.name}
                 </Text>
@@ -94,7 +96,7 @@ export function TestimonyCard({
         </Group>
 
         <Text size="md" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55 }}>
-          « {t.text} »
+          {tt('testimonies.card.quote', { text: t.text })}
         </Text>
 
         <Group gap={6} wrap="wrap">
@@ -128,7 +130,7 @@ export function TestimonyCard({
             </Stack>
             {canListen && (
               <Button size="xs" variant={listening ? 'light' : 'default'} leftSection={<IconPlayerPlay size={14} />} onClick={() => setListening((v) => !v)}>
-                {listening ? 'Fermer le lecteur' : 'Écouter'}
+                {listening ? tt('testimonies.card.closePlayer') : tt('testimonies.card.listen')}
               </Button>
             )}
           </Group>
@@ -142,31 +144,31 @@ export function TestimonyCard({
 
         {t.status === 'REJECTED' && t.rejectionReason && (
           <Text size="sm" c="dimmed">
-            Motif communiqué au fidèle : {t.rejectionReason}
+            {tt('testimonies.card.rejectionReason', { reason: t.rejectionReason })}
           </Text>
         )}
         {t.hidden.isHidden && (
           <Text size="sm" c="orange.8">
-            {t.hidden.byAdmin ? 'Retiré par l’équipe Eclesify' : 'Masqué dans l’application'}
-            {t.hidden.reason ? ` : ${t.hidden.reason}` : ''}
-            {hiddenByReports && onApprove ? ' — relisez-le, puis republiez-le ou retirez-le.' : ''}
+            {t.hidden.byAdmin ? tt('testimonies.card.removedByAdmin') : tt('testimonies.card.hiddenInApp')}
+            {t.hidden.reason ? tt('testimonies.card.hiddenReason', { reason: t.hidden.reason }) : ''}
+            {hiddenByReports && onApprove ? tt('testimonies.card.reviewHint') : ''}
           </Text>
         )}
         {t.reports.count > 0 && (
           <Group gap={6} wrap="wrap">
             <Badge size="sm" color="orange" variant="light" leftSection={<IconFlag size={12} />}>
-              {t.reports.count} signalement{t.reports.count > 1 ? 's' : ''}
+              {tt('testimonies.card.reportCount', { count: t.reports.count })}
             </Badge>
             {t.reports.notes.slice(0, 3).map((note, i) => (
               <Text key={i} size="xs" c="dimmed" fs="italic">
-                « {note} »
+                {tt('testimonies.card.quote', { text: note })}
               </Text>
             ))}
           </Group>
         )}
         {t.moderatedBy && t.moderatedAt && (
           <Text size="xs" c="dimmed">
-            {t.status === 'REJECTED' ? 'Refusé' : 'Publié'} par {t.moderatedBy.name} le {formatDateTime(t.moderatedAt)}
+            {tt(t.status === 'REJECTED' ? 'testimonies.card.rejectedBy' : 'testimonies.card.publishedBy', { name: t.moderatedBy.name, date: formatDateTime(t.moderatedAt) })}
           </Text>
         )}
 

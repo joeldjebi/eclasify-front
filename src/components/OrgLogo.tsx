@@ -1,5 +1,6 @@
 import { Avatar } from '@mantine/core';
 import { IconBuildingChurch } from '@tabler/icons-react';
+import { useT } from '@/i18n';
 
 /** Initiales d'un ministère (« Église Parole de Vie » → « EP »). */
 function orgInitials(name: string): string {
@@ -27,13 +28,14 @@ export function OrgLogo({
   radius?: number | string;
   color?: string;
 }) {
+  const { t } = useT();
   const initials = acronym || orgInitials(name);
   // Sigle long : texte plus petit pour tenir dans la vignette
   const fontSize = initials.length > 3 ? Math.max(9, Math.round((size * 1.1) / initials.length)) : undefined;
   return (
     <Avatar
       src={logoUrl || null}
-      alt={`Logo de ${name}`}
+      alt={t('misc.orgLogoAlt', { name })}
       size={size}
       radius={radius}
       color={color}

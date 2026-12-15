@@ -1,4 +1,5 @@
 import { Avatar, type AvatarProps } from '@mantine/core';
+import { useT } from '@/i18n';
 import { fullName } from '@/utils/format';
 
 type Person = { firstName: string | null; lastName: string | null; avatarUrl?: string | null } | null | undefined;
@@ -21,10 +22,11 @@ export function UserAvatar({
   size = 36,
   ...props
 }: { user: Person; src?: string | null; size?: number } & Omit<AvatarProps, 'src' | 'size' | 'children'>) {
+  const { t } = useT();
   return (
     <Avatar
       src={src ?? user?.avatarUrl ?? null}
-      alt={`Photo de ${fullName(user)}`}
+      alt={t('misc.userPhotoAlt', { name: fullName(user) })}
       size={size}
       radius="xl"
       color="gray"

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import type { SeriesType } from '@/api/types';
+import { t } from '@/i18n';
 // Fuseaux horaires (dayjs.tz)
 import '../teaching-editor/schedule';
 
@@ -10,10 +11,18 @@ export const kindToSeriesType = (k: TeachingKind): SeriesType | null => (k === '
 export const seriesTypeToKind = (t: SeriesType | null | undefined): TeachingKind => (t === 'PODCAST' ? 'podcast' : t === 'SERIES' ? 'series' : 'single');
 
 /** « la série » / « le podcast » (et autres formes) selon le type. */
-export const kindWords = (k: TeachingKind) =>
-  k === 'podcast'
-    ? { the: 'le podcast', a: 'un podcast', new: 'Nouveau podcast', create: 'Créer le podcast', name: 'Nom du podcast', of: 'du podcast', Label: 'Podcast' }
-    : { the: 'la série', a: 'une série', new: 'Nouvelle série', create: 'Créer la série', name: 'Nom de la série', of: 'de la série', Label: 'Série' };
+export const kindWords = (k: TeachingKind) => {
+  const p = `teachingForm.kind.${k === 'podcast' ? 'podcast' : 'series'}`;
+  return {
+    the: t(`${p}.the`),
+    a: t(`${p}.a`),
+    new: t(`${p}.new`),
+    create: t(`${p}.create`),
+    name: t(`${p}.name`),
+    of: t(`${p}.of`),
+    Label: t(`${p}.label`),
+  };
+};
 
 /** Choix de publication (étape « Publication »). */
 export interface PublishPlan {

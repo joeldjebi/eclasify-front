@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import type { SeriesDraftPlan } from '@/api/types';
+import { getLanguage } from '@/i18n';
 import { localToIso } from '../teaching-editor/schedule';
 
 /** Dates de publication prévues par le calendrier (ISO), dans l'ordre des épisodes ; null = à l'envoi. */
@@ -27,5 +28,7 @@ export function isoToLocalInput(iso: string, tz: string): string {
   return dayjs(iso).tz(tz).format('YYYY-MM-DDTHH:mm');
 }
 
-/** « samedi 5 janvier 2030 à 08:00 » dans le fuseau du ministère. */
-export const formatPlanned = (iso: string, tz: string) => dayjs(iso).tz(tz).format('dddd D MMMM YYYY [à] HH:mm');
+const PLANNED_FORMAT = { fr: 'dddd D MMMM YYYY [à] HH:mm', en: 'dddd, MMMM D, YYYY [at] h:mm A' } as const;
+
+/** « samedi 5 janvier 2030 à 08:00 » / « Saturday, January 5, 2030 at 8:00 AM » dans le fuseau du ministère. */
+export const formatPlanned = (iso: string, tz: string) => dayjs(iso).tz(tz).format(PLANNED_FORMAT[getLanguage()]);

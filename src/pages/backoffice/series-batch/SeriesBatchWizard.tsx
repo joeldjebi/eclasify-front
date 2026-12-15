@@ -11,6 +11,7 @@ import type { Branch, BranchRole, Member, Series, SeriesDraft, SeriesDraftPublis
 import { useAuth } from '@/auth/AuthContext';
 import { LoadingState } from '@/components/LoadingState';
 import { useOrg } from '@/layouts/OrgContext';
+import { useT } from '@/i18n';
 import { formatDuration, fullName } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { buildTree, flattenTree, subtreeIds } from '@/utils/tree';
@@ -28,12 +29,7 @@ import { clearLocalDraft, readLocalDraft, useSeriesBatch } from './useSeriesBatc
 
 const PUBLISHER_ROLES: BranchRole[] = ['ORG_ADMIN', 'BRANCH_ADMIN', 'PREACHER'];
 
-const STEPS = [
-  { label: 'La série', description: 'Nom, image, prédicateur' },
-  { label: 'Les épisodes', description: 'Fichiers, titres, descriptions' },
-  { label: 'Publication', description: 'Quand publier ?' },
-  { label: 'Vérifier et envoyer', description: 'Récapitulatif' },
-];
+const STEP_KEYS = ['series', 'episodes', 'publish', 'review'] as const;
 
 /**
  * Assistant « Une série / un podcast » : plusieurs épisodes envoyés en une fois. Le brouillon est
@@ -46,6 +42,8 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   const { org } = useOrg();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, tr } = useT();
+  const STEPS = STEP_KEYS.map((k) => ({ label: t(`seriesBatch.steps.${k}.label`), description: t(`seriesBatch.steps.${k}.description`) }));
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const isPhone = useMediaQuery('(max-width: 40em)');
@@ -93,12 +91,13 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   }, [branch.data, isManager]);
 
   const preacherOptions = [
-    ...(user ? [{ value: user.id, label: `${fullName(user)} (moi)` }] : []),
+    ...(user ? [{ value: user.id, label: t('seriesBatch.me', { name: fullName(user) }) }] : []),
     ...(members.data ?? []).filter((m) => PUBLISHER_ROLES.includes(m.role) && m.user.id !== user?.id).map((m) => ({ value: m.user.id, label: fullName(m.user) })),
   ].filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i);
   const preacherName = (id: string | null) => {
     const target = id ?? s.preacherId ?? user?.id ?? null;
-    return preacherOptions.find((o) => o.value === target)?.label.replace(' (moi)', '') ?? fullName(user);
+    if (target === user?.id) return fullName(user);
+    return preacherOptions.find((o) => o.value === target)?.label ?? fullName(user);
   };
 
   // ── Reprise d'un brouillon ──────────────────
@@ -151,14 +150,11 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
     modals.openConfirmModal({
-      title: 'Des fichiers sont encore en cours d’envoi',
+      title: t('seriesBatch.wizard.leaveTitle'),
       children: (
-        <Text size="sm">
-          Si vous quittez maintenant, les envois en cours s’arrêtent et il faudra rajouter ces fichiers. Ce qui est déjà envoyé reste enregistré dans
-          le brouillon.
-        </Text>
+        <Text size="sm">{t('seriesBatch.wizard.leaveText')}</Text>
       ),
-      labels: { confirm: 'Quitter quand même', cancel: 'Rester et attendre' },
+      labels: { confirm: t('seriesBatch.wizard.leaveConfirm'), cancel: t('seriesBatch.wizard.leaveCancel') },
       confirmProps: { color: 'orange' },
       onConfirm: () => blocker.proceed(),
       onCancel: () => blocker.reset(),
@@ -185,7 +181,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   if (!publishable.length) {
     return (
       <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-        Vous n’avez pas de rôle de prédicateur ou de responsable : demandez à votre administrateur de vous ajouter à une branche.
+        {t('seriesBatch.wizard.noRole')}
       </Alert>
     );
   }
@@ -205,27 +201,27 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   // ── Ce qui manque avant l'envoi ─────────────
   const planned = plannedDates(plan, episodes.length, tz);
   const blockers: Blocker[] = [];
-  if (org.verificationStatus !== 'VERIFIED' && plan.mode !== 'DRAFT') blockers.push({ text: 'Votre ministère doit d’abord être vérifié par l’équipe Eclesify (vous pouvez garder l’envoi en brouillon en attendant).', step: 2 });
-  if (episodes.length === 0) blockers.push({ text: 'Ajoutez au moins un épisode.', step: 1 });
+  if (org.verificationStatus !== 'VERIFIED' && plan.mode !== 'DRAFT') blockers.push({ text: t('seriesBatch.wizard.blockers.verification'), step: 2, kind: 'verification' });
+  if (episodes.length === 0) blockers.push({ text: t('seriesBatch.wizard.blockers.noEpisode'), step: 1 });
   const inFlight = batch.uploading;
-  if (inFlight > 0) blockers.push({ text: `${inFlight} fichier${inFlight > 1 ? 's sont' : ' est'} encore en cours d’envoi : patientez un instant, le bouton s’activera tout seul.` });
+  if (inFlight > 0) blockers.push({ text: t('seriesBatch.wizard.blockers.uploading', { count: inFlight }) });
   episodes.forEach((e, i) => {
     const n = i + 1;
-    if (e.upload.state === 'error') blockers.push({ text: `Épisode ${n} : l’envoi du fichier n’a pas abouti. Réessayez ou retirez-le.`, episodeKey: e.key });
-    if (e.mediaStatus === 'FAILED') blockers.push({ text: `Épisode ${n} : le fichier n’a pas pu être lu. Retirez-le et envoyez-en un autre.`, episodeKey: e.key });
-    if (e.title.trim().length < 2) blockers.push({ text: `Épisode ${n} : ajoutez un titre.`, episodeKey: e.key });
+    if (e.upload.state === 'error') blockers.push({ text: t('seriesBatch.wizard.blockers.uploadFailed', { n }), episodeKey: e.key });
+    if (e.mediaStatus === 'FAILED') blockers.push({ text: t('seriesBatch.wizard.blockers.unreadable', { n }), episodeKey: e.key });
+    if (e.title.trim().length < 2) blockers.push({ text: t('seriesBatch.wizard.blockers.noTitle', { n }), episodeKey: e.key });
     if (plan.mode !== 'DRAFT') {
       const iso = overrideToIso(e.dateOverride, tz) ?? planned[i];
-      if (iso && new Date(iso).getTime() <= now + 60_000) blockers.push({ text: `Épisode ${n} : la date de publication est passée.`, episodeKey: e.dateOverride ? e.key : undefined, step: e.dateOverride ? undefined : 2 });
+      if (iso && new Date(iso).getTime() <= now + 60_000) blockers.push({ text: t('seriesBatch.wizard.blockers.pastDate', { n }), episodeKey: e.dateOverride ? e.key : undefined, step: e.dateOverride ? undefined : 2 });
     }
   });
-  if (plan.mode === 'SCHEDULE' && (!plan.startDate || !plan.time)) blockers.push({ text: 'Indiquez le jour et l’heure du premier épisode.', step: 2 });
+  if (plan.mode === 'SCHEDULE' && (!plan.startDate || !plan.time)) blockers.push({ text: t('seriesBatch.wizard.blockers.firstDate'), step: 2 });
 
   // ── Navigation entre les étapes ─────────────
   const next = async () => {
     if (step === 0) {
-      if (s.choice === 'new' && s.title.trim().length < 2) return setErrors({ title: 'Donnez un nom à la série (au moins 2 lettres).' });
-      if (s.choice === 'existing' && !s.seriesId) return setErrors({ seriesId: 'Choisissez la série à compléter.' });
+      if (s.choice === 'new' && s.title.trim().length < 2) return setErrors({ title: t('seriesBatch.wizard.errors.title') });
+      if (s.choice === 'existing' && !s.seriesId) return setErrors({ seriesId: t('seriesBatch.wizard.errors.seriesId') });
       setErrors({});
       setBusy(true);
       let seriesIdNow = s.seriesId;
@@ -263,7 +259,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       return;
     }
     if (step === 1) {
-      if (episodes.length === 0) return setErrors({ episodes: 'Ajoutez au moins un fichier audio ou vidéo pour continuer.' });
+      if (episodes.length === 0) return setErrors({ episodes: t('seriesBatch.wizard.errors.episodes') });
       setErrors({});
       saveQuietly();
       goStep(2);
@@ -271,8 +267,8 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
     }
     if (step === 2) {
       if (plan.mode === 'SCHEDULE') {
-        if (!plan.startDate || !plan.time) return setErrors({ plan: 'Indiquez le jour et l’heure du premier épisode.' });
-        if (planned[0] && new Date(planned[0]).getTime() <= Date.now() + 60_000) return setErrors({ plan: 'Choisissez une date et une heure à venir.' });
+        if (!plan.startDate || !plan.time) return setErrors({ plan: t('seriesBatch.wizard.blockers.firstDate') });
+        if (planned[0] && new Date(planned[0]).getTime() <= Date.now() + 60_000) return setErrors({ plan: t('seriesBatch.wizard.errors.futureDate') });
       }
       setErrors({});
       saveQuietly();
@@ -285,7 +281,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
     try {
       await batch.saveDraft();
       if (plan.mode === 'DRAFT') {
-        notifySuccess('Brouillon enregistré. Reprenez-le quand vous voulez depuis « Nouvel enseignement ».');
+        notifySuccess(t('seriesBatch.wizard.notify.draftSaved'));
         leaving.current = true;
         clearLocalDraft(org.id);
         await queryClient.invalidateQueries({ queryKey: ['organizations', org.id] });
@@ -296,7 +292,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       leaving.current = true;
       clearLocalDraft(org.id);
       setResult(res);
-      notifySuccess(res.status === 'PENDING_APPROVAL' ? 'Épisodes envoyés à votre responsable pour validation.' : 'Épisodes envoyés.');
+      notifySuccess(t(res.status === 'PENDING_APPROVAL' ? 'seriesBatch.wizard.notify.sentForApproval' : 'seriesBatch.wizard.notify.sent'));
       await queryClient.invalidateQueries({ queryKey: ['organizations'] });
       await queryClient.invalidateQueries({ queryKey: ['branches', branchId, 'series'] });
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -328,18 +324,18 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   const n = episodes.length;
   const primaryLabel =
     plan.mode === 'DRAFT'
-      ? 'Enregistrer le brouillon'
+      ? t('common.saveDraft')
       : needsApproval
-        ? `Envoyer pour validation (${n})`
+        ? t('seriesBatch.wizard.primary.sendForApproval', { n })
         : plan.mode === 'SCHEDULE'
-          ? `Programmer ${n > 1 ? `les ${n} épisodes` : 'l’épisode'}`
-          : `Publier ${n > 1 ? `les ${n} épisodes` : 'l’épisode'}`;
+          ? t('seriesBatch.wizard.primary.schedule', { count: n })
+          : t('seriesBatch.wizard.primary.publish', { count: n });
   const primaryDisabled = plan.mode === 'DRAFT' ? inFlight > 0 : blockers.length > 0;
   const total = episodes.reduce((sum, e) => sum + (e.durationSec ?? 0), 0);
   const doneCount = episodes.filter((e) => e.upload.state === 'done').length;
 
   const stepContent = [
-    <EditorCard key="s" title="La série" description="Choisissez une série existante ou créez-en une. Ces informations s’appliquent à tous les épisodes.">
+    <EditorCard key="s" title={STEPS[0].label} description={t('seriesBatch.wizard.cards.series')}>
       <SeriesStep
         batch={batch}
         branchOptions={publishable.map((b) => ({ value: b.id, label: `${'— '.repeat(b.depth)}${b.name}` }))}
@@ -350,7 +346,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
         errors={errors}
       />
     </EditorCard>,
-    <EditorCard key="e" title="Les épisodes" description="Ajoutez tous les fichiers d’un coup et écoutez-les. Chaque épisode porte son propre message : donnez-lui un titre et, si possible, une petite description.">
+    <EditorCard key="e" title={STEPS[1].label} description={t('seriesBatch.wizard.cards.episodes')}>
       {errors.episodes && (
         <Alert color="orange" radius="lg" mb="md">
           {errors.episodes}
@@ -358,15 +354,15 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       )}
       <EpisodesStep batch={batch} isManager={isManager} preacherOptions={preacherOptions} defaultPreacherLabel={preacherName(null)} tz={tz} focusKey={focusKey} />
     </EditorCard>,
-    <EditorCard key="p" title="Publication" description="Quand les fidèles pourront-ils écouter ces épisodes ?">
+    <EditorCard key="p" title={STEPS[2].label} description={t('seriesBatch.wizard.cards.publish')}>
       <PublishStep batch={batch} tz={tz} needsApproval={needsApproval} planError={errors.plan} />
     </EditorCard>,
-    <EditorCard key="v" title="Vérifier et envoyer" description="Dernier coup d’œil avant l’envoi. Vous pouvez encore écouter chaque épisode.">
+    <EditorCard key="v" title={STEPS[3].label} description={t('seriesBatch.wizard.cards.review')}>
       <ReviewStep
         batch={batch}
         tz={tz}
         needsApproval={needsApproval}
-        blockers={plan.mode === 'DRAFT' ? blockers.filter((b) => !b.text.startsWith('Votre ministère')) : blockers}
+        blockers={plan.mode === 'DRAFT' ? blockers.filter((b) => b.kind !== 'verification') : blockers}
         branchName={branchName}
         preacherName={preacherName}
         onGo={(b) => {
@@ -384,14 +380,16 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
     <div className={editorClasses.editor}>
       {resumeMissing && (
         <Alert color="blue" radius="lg" mb="md" icon={<IconInfoCircle size={20} />} withCloseButton onClose={() => setResumeMissing(false)}>
-          Ce brouillon a déjà été envoyé ou supprimé. Vous pouvez commencer un nouvel envoi.
+          {t('seriesBatch.wizard.resumeMissing')}
         </Alert>
       )}
       <Group justify="space-between" align="flex-end" mb="md" wrap="wrap" gap="xs">
         <div>
-          <Title order={2}>{s.title.trim() ? `${s.type === 'PODCAST' ? 'Podcast' : 'Série'} « ${s.title.trim()} »` : 'Nouvelle série ou nouveau podcast'}</Title>
+          <Title order={2}>{s.title.trim()
+              ? t('seriesBatch.kindTitle', { kind: s.type === 'PODCAST' ? t('labels.seriesType.PODCAST') : t('seriesBatch.series'), title: s.title.trim() })
+              : t('seriesBatch.wizard.newTitle')}</Title>
           <Text c="dimmed" size="sm" mt={4}>
-            Suivez les étapes ; le brouillon est enregistré à chaque étape et vous pouvez revenir en arrière à tout moment.
+            {t('seriesBatch.wizard.intro')}
           </Text>
         </div>
         {!isWide && <DraftSaveIndicator save={batch.save} onRetry={saveQuietly} />}
@@ -411,14 +409,18 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       </Stepper>
       {isPhone && (
         <Text fw={700} mb="sm">
-          Étape {step + 1} sur 4 · {STEPS[step].label}
+          {t('seriesBatch.wizard.stepOf', { n: step + 1, label: STEPS[step].label })}
         </Text>
       )}
 
       {!isWide && (
-        <Card radius="lg" p="sm" mb="md" aria-label="Résumé">
+        <Card radius="lg" p="sm" mb="md" aria-label={t('seriesBatch.summary.title')}>
           <Text size="sm">
-            <b>{n}</b> épisode{n > 1 ? 's' : ''} · {total ? formatDuration(total) : 'durée —'} · envois {doneCount}/{n}
+            {tr(
+              'seriesBatch.wizard.summaryLine',
+              { n: <b>{n}</b> },
+              { count: n, duration: total ? formatDuration(total) : t('seriesBatch.wizard.noDuration'), done: doneCount, total: n },
+            )}
             {s.title.trim() ? ` · ${s.title.trim()}` : ''}
           </Text>
         </Card>
@@ -436,14 +438,14 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
       <Group justify="space-between" className={editorClasses.stickyBar} wrap="nowrap" gap="sm">
         {step > 0 ? (
           <Button size="lg" variant="default" leftSection={<IconArrowLeft size={18} />} onClick={() => goStep(step - 1)} disabled={busy}>
-            Retour
+            {t('common.back')}
           </Button>
         ) : (
           <span />
         )}
         {step < 3 ? (
           <Button size="lg" rightSection={<IconArrowRight size={18} />} loading={busy} onClick={() => void next()}>
-            Suivant
+            {t('common.next')}
           </Button>
         ) : (
           <Stack gap={4} align="flex-end" style={{ minWidth: 0 }}>
@@ -458,7 +460,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
             </Button>
             {primaryDisabled && (
               <Text size="xs" c="dimmed" ta="right">
-                {inFlight > 0 ? 'Patientez : des fichiers sont encore en cours d’envoi.' : 'Voir les points à compléter ci-dessus.'}
+                {inFlight > 0 ? t('seriesBatch.wizard.waitUploads') : t('seriesBatch.wizard.seeAbove')}
               </Text>
             )}
           </Stack>

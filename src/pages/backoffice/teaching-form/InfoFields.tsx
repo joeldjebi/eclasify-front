@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { useState } from 'react';
 import type { PublicTheme, Teaching } from '@/api/types';
 import { ContentLanguageField } from '@/components/ContentLanguageField';
+import { useT } from '@/i18n';
 import editorClasses from '../teaching-editor/editor.module.css';
 import { BibleReferencesField, ThemeChipsField } from '../teaching-editor/fields';
 import { ImageSection } from '../teaching-editor/sections';
@@ -47,19 +48,20 @@ export function InfoFields({
   /** Ouvre « Plus d'options » (lien « Corriger » vers un de ces champs) */
   forceOpen?: boolean;
 }) {
+  const { t, tr, lang } = useT();
   const [more, setMore] = useState(false);
   // Lien « Modifier » vers un champ rangé dans « Plus d'options » : on l'ouvre et il reste ouvert
   if (forceOpen && !more) setMore(true);
   const open = more || forceOpen;
   const v = form.values;
-  const preacherLabel = preacherOptions.find((o) => o.value === (v.preacherId ?? preacherOptions[0]?.value))?.label ?? 'Vous';
+  const preacherLabel = preacherOptions.find((o) => o.value === (v.preacherId ?? preacherOptions[0]?.value))?.label ?? t('teachingForm.info.you');
 
   const title = (
     <TextInput
       id="teaching-title"
-      label={episode ? 'Titre de l’épisode' : 'Titre du message'}
-      description="Le titre que les fidèles verront dans l’application."
-      placeholder="Ex. : La foi qui déplace les montagnes"
+      label={episode ? t('teachingForm.info.episodeTitle') : t('teachingForm.info.messageTitle')}
+      description={t('teachingForm.info.titleDescription')}
+      placeholder={t('teachingForm.info.titlePlaceholder')}
       withAsterisk
       size="md"
       maxLength={150}
@@ -70,9 +72,9 @@ export function InfoFields({
   const description = episode ? (
     <Textarea
       id="teaching-description"
-      label="Petite description"
-      description="Facultatif, mais conseillé : chaque épisode porte son propre message."
-      placeholder="En une ou deux phrases, de quoi parle ce message ?"
+      label={t('teachingForm.info.shortDescription')}
+      description={t('teachingForm.info.shortDescriptionHelp')}
+      placeholder={t('teachingForm.info.shortDescriptionPlaceholder')}
       autosize
       minRows={3}
       maxRows={6}
@@ -83,9 +85,9 @@ export function InfoFields({
   ) : (
     <Textarea
       id="teaching-description"
-      label="Courte présentation"
-      description="Facultatif. Deux ou trois phrases pour donner envie d’écouter."
-      placeholder="Ex. : Dans ce message, le pasteur nous montre comment garder la foi dans l’épreuve."
+      label={t('teachingForm.info.presentation')}
+      description={t('teachingForm.info.presentationHelp')}
+      placeholder={t('teachingForm.info.presentationPlaceholder')}
       autosize
       minRows={3}
       maxRows={8}
@@ -98,8 +100,8 @@ export function InfoFields({
   const preacher = isManager ? (
     <Select
       id="teaching-preacher"
-      label="Prédicateur"
-      description="La personne qui a prêché ce message."
+      label={t('teachingForm.info.preacher')}
+      description={t('teachingForm.info.preacherHelp')}
       data={preacherOptions}
       size="md"
       allowDeselect={false}
@@ -109,7 +111,7 @@ export function InfoFields({
     />
   ) : (
     <div>
-      <Text className={editorClasses.label}>Prédicateur</Text>
+      <Text className={editorClasses.label}>{t('teachingForm.info.preacher')}</Text>
       <Text size="sm" c="dimmed">
         {preacherLabel}
       </Text>
@@ -120,8 +122,8 @@ export function InfoFields({
     <TextInput
       id="teaching-date"
       type="date"
-      label="Date du message"
-      description="Le jour où il a été prêché (culte, réunion…)."
+      label={t('teachingForm.info.date')}
+      description={t('teachingForm.info.dateHelp')}
       size="md"
       max={today}
       w={{ base: '100%', xs: 240 }}
@@ -138,9 +140,9 @@ export function InfoFields({
       <BibleReferencesField value={v.bibleReferences} onChange={(x) => form.setFieldValue('bibleReferences', x)} />
       <ThemeChipsField themes={[...themes, ...extraThemes]} value={v.themeIds} onChange={(x) => form.setFieldValue('themeIds', x)} max={MAX_THEMES} />
       <div>
-        <Text className={editorClasses.label}>Image (pochette)</Text>
+        <Text className={editorClasses.label}>{t('teachingForm.info.image')}</Text>
         <Text size="sm" c="dimmed" mb="xs">
-          Facultatif. {episode ? 'Sinon, on utilise celle de la série ou du podcast.' : 'Sinon, une image est choisie ou créée automatiquement.'}
+          {episode ? t('teachingForm.info.imageHelpEpisode') : t('teachingForm.info.imageHelpSingle')}
         </Text>
         <ImageSection form={form} branchId={branchId} teaching={teaching} />
       </div>
@@ -148,13 +150,13 @@ export function InfoFields({
         id="teaching-language"
         value={v.language}
         onChange={(x) => form.setFieldValue('language', x)}
-        description={episode ? 'Par défaut, celle de la série. Les fidèles peuvent filtrer les messages par langue.' : 'Français par défaut. Les fidèles peuvent filtrer les messages par langue.'}
+        description={episode ? t('teachingForm.info.languageHelpEpisode') : t('teachingForm.info.languageHelpSingle')}
       />
       <Switch
         id="teaching-comments"
         size="md"
-        label="Autoriser les commentaires"
-        description="Les fidèles connectés pourront commenter ce message dans l’application. Vous pourrez changer d’avis plus tard."
+        label={t('teachingForm.info.comments')}
+        description={t('teachingForm.info.commentsHelp')}
         checked={v.commentsEnabled}
         onChange={(e) => form.setFieldValue('commentsEnabled', e.currentTarget.checked)}
       />
@@ -177,16 +179,24 @@ export function InfoFields({
       <div>
         {description}
         <Text id="teaching-description-count" size="xs" c={v.description.length >= EPISODE_SUMMARY_MAX ? 'orange.8' : 'dimmed'} ta="right" mt={4} aria-live="polite">
-          {v.description.length} / {EPISODE_SUMMARY_MAX} caractères
+          {t('teachingForm.info.charCount', { count: v.description.length, max: EPISODE_SUMMARY_MAX })}
         </Text>
       </div>
       <div className={classes.panel}>
         <Group justify="space-between" wrap="wrap" gap="xs">
           <Text size="sm">
-            Le reste est repris {seriesLabel ?? 'de la série'} : prédicateur <b>{preacherLabel.replace(' (moi)', '')}</b>
-            {v.themeIds.length ? `, ${v.themeIds.length} thème${v.themeIds.length > 1 ? 's' : ''}` : ''}
-            {v.preachedOn ? `, message du ${dayjs(v.preachedOn).format('D MMMM YYYY')}` : ''}
-            {v.language === 'en' ? ', en anglais' : ''}.
+            {tr(
+              'teachingForm.info.inherited',
+              { preacher: <b>{preacherLabel.replace(t('teachingForm.me', { name: '' }), '')}</b> },
+              {
+                source: seriesLabel ?? t('teachingForm.info.fromSeries'),
+                details: [
+                  v.themeIds.length ? t('teachingForm.info.themes', { count: v.themeIds.length }) : '',
+                  v.preachedOn ? t('teachingForm.info.preachedOn', { date: dayjs(v.preachedOn).format(lang === 'en' ? 'MMMM D, YYYY' : 'D MMMM YYYY') }) : '',
+                  v.language !== lang ? t(v.language === 'en' ? 'teachingForm.info.inEnglish' : 'teachingForm.info.inFrench') : '',
+                ].join(''),
+              },
+            )}
           </Text>
           <Button
             variant="subtle"
@@ -197,7 +207,7 @@ export function InfoFields({
             aria-expanded={open}
             aria-controls="teaching-more"
           >
-            {open ? 'Moins d’options' : 'Plus d’options'}
+            {open ? t('teachingForm.info.fewerOptions') : t('teachingForm.info.moreOptions')}
           </Button>
         </Group>
       </div>

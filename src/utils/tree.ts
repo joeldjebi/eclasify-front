@@ -1,4 +1,5 @@
 import type { Branch } from '@/api/types';
+import { t } from '@/i18n';
 
 export interface BranchNode extends Branch {
   children: BranchNode[];
@@ -36,5 +37,5 @@ export function subtreeIds(node: BranchNode): string[] {
 export const branchOptions = (branches: Branch[]) =>
   flattenTree(buildTree(branches)).map((b) => ({
     value: b.id,
-    label: `${'— '.repeat(b.depth)}${b.name}${b.isActive ? '' : ' (désactivée)'}`,
+    label: `${'— '.repeat(b.depth)}${b.name}${b.isActive ? '' : ` ${t('branches.disabledSuffix')}`}`,
   }));

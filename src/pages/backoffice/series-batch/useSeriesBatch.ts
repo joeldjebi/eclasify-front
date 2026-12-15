@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { friendlyError } from '@/api/errors';
 import type { ContentLanguage, Media, MediaStatus, SeriesDraft, SeriesDraftPlan, SeriesType } from '@/api/types';
+import { t } from '@/i18n';
+import { formatNumber } from '@/utils/format';
+import { defaultContentLanguage } from '@/utils/languages';
 import { splitFileDate } from '../teaching-form/kinds';
 import { naturalCompare, titleFromFileName } from './filename';
 import { readLocalDuration } from './media';
@@ -63,7 +66,8 @@ export interface SeriesForm {
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'error'; at: Date | null; error?: string };
 
-const EMPTY_SERIES: SeriesForm = {
+/** Nouvelle série : la langue proposée est celle de l'interface (modifiable). */
+const emptySeries = (): SeriesForm => ({
   choice: 'new',
   seriesId: null,
   createdSeries: false,
@@ -75,8 +79,8 @@ const EMPTY_SERIES: SeriesForm = {
   branchId: null,
   preacherId: null,
   themeIds: [],
-  language: 'fr',
-};
+  language: defaultContentLanguage(),
+});
 
 const DEFAULT_PLAN: SeriesDraftPlan = { mode: 'NOW', rhythm: 'WEEKLY', time: '08:00' };
 
@@ -102,6 +106,9 @@ export function readLocalDraft(orgId: string): Stored | null {
 }
 export const clearLocalDraft = (orgId: string) => localStorage.removeItem(storageKey(orgId));
 
+/** Fichier au-delà de la taille permise : inutile de réessayer l'envoi. */
+export const isTooBig = (e: Pick<Episode, 'kind' | 'sizeBytes'>) => e.sizeBytes > (e.kind === 'VIDEO' ? MAX_VIDEO_BYTES : MAX_AUDIO_BYTES);
+
 let counter = 0;
 const newKey = () => `ep${Date.now().toString(36)}${(counter++).toString(36)}`;
 
@@ -110,7 +117,7 @@ export function safeTitle(e: Episode, index: number): string {
   if (e.title.trim().length >= 2) return e.title.trim().slice(0, 200);
   // Une date dans le nom (« 2026-12-13 culte… ») ne fait pas partie du titre
   const fromFile = titleFromFileName(splitFileDate(e.fileName).rest).title;
-  return fromFile.length >= 2 ? fromFile.slice(0, 200) : `Épisode ${index + 1}`;
+  return fromFile.length >= 2 ? fromFile.slice(0, 200) : t('seriesBatch.episodeN', { n: index + 1 });
 }
 
 /**
@@ -119,7 +126,7 @@ export function safeTitle(e: Episode, index: number): string {
  * de chaque envoi, toujours dans l'ordre) et dans le navigateur.
  */
 export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: string; userId: string | undefined }) {
-  const [series, setSeries] = useState<SeriesForm>(EMPTY_SERIES);
+  const [series, setSeries] = useState<SeriesForm>(emptySeries);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [plan, setPlan] = useState<SeriesDraftPlan>(DEFAULT_PLAN);
   const [step, setStep] = useState(0);
@@ -162,7 +169,10 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
             ? {
                 state: 'error',
                 percent: 0,
-                error: `Ce fichier est trop lourd (${Math.round(file.size / MB)} Mo) : ${kind === 'VIDEO' ? '1 Go' : '300 Mo'} au maximum. Retirez-le ou envoyez une version plus légère.`,
+                error: t('seriesBatch.tooBig', {
+                  size: formatNumber(Math.round(file.size / MB)),
+                  max: t(kind === 'VIDEO' ? 'seriesBatch.maxVideo' : 'seriesBatch.maxAudio'),
+                }),
               }
             : { state: 'queued', percent: 0 },
         };
@@ -244,7 +254,7 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
 
   // Retour du réseau : les envois interrompus repartent tout seuls
   useWindowEvent('online', () => {
-    setEpisodes((list) => list.map((e) => (e.upload.state === 'error' && e.file && !/lourd/.test(e.upload.error ?? '') ? { ...e, upload: { state: 'queued', percent: 0 } } : e)));
+    setEpisodes((list) => list.map((e) => (e.upload.state === 'error' && e.file && !isTooBig(e) ? { ...e, upload: { state: 'queued', percent: 0 } } : e)));
   });
 
   const removeEpisode = (key: string) => {
@@ -395,7 +405,7 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
       return {
         key: mine?.key ?? newKey(),
         id: x.id,
-        fileName: x.media?.originalName ?? 'Fichier envoyé',
+        fileName: x.media?.originalName ?? t('seriesBatch.uploadedFile'),
         sizeBytes: x.media?.sizeBytes ?? 0,
         kind: x.media?.kind === 'VIDEO' ? 'VIDEO' : 'AUDIO',
         durationSec: x.media?.durationSec ?? mine?.durationSec ?? null,
@@ -435,7 +445,7 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
     for (const e of latest.current.episodes) if (e.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(e.previewUrl);
     clearLocalDraft(orgId);
     idsByKey.current.clear();
-    setSeries(EMPTY_SERIES);
+    setSeries(emptySeries());
     setEpisodes([]);
     setPlan(DEFAULT_PLAN);
     setStep(0);

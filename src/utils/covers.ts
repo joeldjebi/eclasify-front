@@ -1,4 +1,5 @@
 import type { CoverSource } from '@/api/types';
+import { translatedLabels } from '@/i18n';
 
 /**
  * Couvertures générées par l'app mobile (direction « Blanc épuré ») : même choix par identifiant
@@ -26,13 +27,13 @@ export function coverBackground(seed: string): string {
 }
 
 /** Libellé de l'image utilisée par l'app, selon son origine. */
-export const coverSourceLabels: Record<CoverSource | 'none', string> = {
-  teaching: 'image de l’enseignement',
-  series: 'image de la série',
-  video: 'miniature de la vidéo (extraite automatiquement)',
-  logo: 'logo du ministère',
-  none: 'couverture générée (couleur et titre)',
-};
+export const coverSourceLabels: Record<CoverSource | 'none', string> = translatedLabels('covers.source', [
+  'teaching',
+  'series',
+  'video',
+  'logo',
+  'none',
+]);
 
 /** Vrai si l'enseignement n'a pas d'image choisie (ni la sienne, ni celle de sa série). */
 export const lacksOwnImage = (source: CoverSource | null | undefined) => source !== 'teaching' && source !== 'series';

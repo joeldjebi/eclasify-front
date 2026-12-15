@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, tokenStore, type Tokens } from '@/api/client';
 import type { Me } from '@/api/types';
+import { t } from '@/i18n';
 import { notifySuccess } from '@/utils/notify';
 
 interface AuthValue {
@@ -47,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setHasSession(true);
       await queryClient.fetchQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/auth/me') });
       // Reconnexion pendant le délai de grâce : la suppression programmée du compte est annulée
-      if (tokens.deletionCancelled) notifySuccess('Bon retour ! La suppression de votre compte a été annulée.');
+      if (tokens.deletionCancelled) notifySuccess(t('auth.deletionCancelled'));
     },
     [queryClient],
   );

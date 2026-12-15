@@ -42,18 +42,21 @@ import { SectionCard } from "@/components/SectionCard";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useOrg } from "@/layouts/OrgContext";
-import { formatDuration, fullName } from "@/utils/format";
+import { useT } from "@/i18n";
+import { formatDuration, formatNumber, formatPercent, fullName } from "@/utils/format";
 import {
   financialModeLabels,
   teachingStatusLabels,
   verificationLabels,
 } from "@/utils/labels";
 
-const greeting = () => (new Date().getHours() < 18 ? "Bonjour" : "Bonsoir");
+const greetingKey = () =>
+  new Date().getHours() < 18 ? "dashboard.goodMorning" : "dashboard.goodEvening";
 
 export function DashboardPage() {
   const { org } = useOrg();
   const { user } = useAuth();
+  const { t, lang } = useT();
   const [days, setDays] = useState("30");
   const [topPeriod, setTopPeriod] = useState<"7" | "30">("7");
   const base = `/o/${org.id}`;
@@ -65,32 +68,33 @@ export function DashboardPage() {
     placeholderData: keepPreviousData,
   });
   const d = query.data;
-  const t = d?.teachings;
-  const totalTeachings = t
-    ? t.published + t.draft + t.pendingApproval + t.archived
+  const tc = d?.teachings;
+  const totalTeachings = tc
+    ? tc.published + tc.draft + tc.pendingApproval + tc.archived
     : 0;
   const pct = (n: number) =>
     totalTeachings ? Math.round((n * 100) / totalTeachings) : 0;
 
-  const statusRows = t
+  const statusRows = tc
     ? [
-        { label: "Publiés", value: t.published, color: "green" },
-        { label: "Brouillons", value: t.draft, color: "blue" },
+        { label: t("dashboard.statusPublished"), value: tc.published, color: "green" },
+        { label: t("dashboard.statusDrafts"), value: tc.draft, color: "blue" },
         {
-          label: "En attente de validation",
-          value: t.pendingApproval,
+          label: t("dashboard.statusPending"),
+          value: tc.pendingApproval,
           color: "orange",
         },
-        { label: "Archivés", value: t.archived, color: "gray" },
+        { label: t("dashboard.statusArchived"), value: tc.archived, color: "gray" },
       ]
     : [];
+  const lastDays = d ? t("dashboard.lastDays", { count: d.days }) : "";
 
   return (
     <>
       <PageHeader
-        title={`${greeting()}${user?.firstName ? `, ${user.firstName}` : ""}`}
+        title={`${t(greetingKey())}${user?.firstName ? `, ${user.firstName}` : ""}`}
         description={dayjs()
-          .format("dddd D MMMM YYYY")
+          .format(lang === "en" ? "dddd, MMMM D, YYYY" : "dddd D MMMM YYYY")
           .replace(/^./, (c) => c.toUpperCase())}
         actions={
           <Button
@@ -98,7 +102,7 @@ export function DashboardPage() {
             to={`${base}/teachings/new`}
             leftSection={<IconPlus size={18} />}
           >
-            Nouvel enseignement
+            {t("dashboard.newTeaching")}
           </Button>
         }
       />
@@ -109,44 +113,44 @@ export function DashboardPage() {
           variant="light"
           radius="lg"
           mb="lg"
-          title="Complétez votre profil"
+          title={t("dashboard.profileTitle")}
         >
-          Votre nom s’affichera sur vos enseignements et dans les équipes.{" "}
+          {t("dashboard.profileText")}{" "}
           <Anchor component={Link} to={`${base}/profile`} fw={600}>
-            Compléter mon profil
+            {t("dashboard.profileLink")}
           </Anchor>
         </Alert>
       )}
 
       {query.isLoading ? (
         <LoadingState />
-      ) : query.error || !d || !t ? (
+      ) : query.error || !d || !tc ? (
         <ErrorState error={query.error} />
       ) : (
         <Stack gap="lg">
           <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
             <StatCard
-              label="Enseignements publiés"
-              value={t.published}
-              caption={`${t.draft} brouillon(s) · ${t.pendingApproval} en attente`}
+              label={t("dashboard.publishedTeachings")}
+              value={tc.published}
+              caption={`${t("dashboard.drafts", { count: tc.draft })} · ${t("dashboard.pending", { count: tc.pendingApproval })}`}
               icon={IconMicrophone}
             />
             <StatCard
-              label="Écoutes"
+              label={t("dashboard.listens")}
               value={d.listens.total}
-              caption={`Sur les ${d.days} derniers jours`}
+              caption={lastDays}
               icon={IconHeadphones}
             />
             <StatCard
-              label="Temps d’écoute"
+              label={t("dashboard.listeningTime")}
               value={formatDuration(d.listens.secondsListened)}
-              caption="Cumulé sur la période"
+              caption={t("dashboard.cumulative")}
               icon={IconClockHour4}
             />
             <StatCard
-              label="Équipe"
+              label={t("dashboard.team")}
               value={d.teamMembers}
-              caption={`${d.activeBranches} branche(s) active(s)`}
+              caption={t("dashboard.activeBranchesCount", { count: d.activeBranches })}
               icon={IconUsersGroup}
             />
           </SimpleGrid>
@@ -154,37 +158,36 @@ export function DashboardPage() {
           {d.engagement && (
             <SimpleGrid cols={{ base: 1, xs: 2, lg: 5 }}>
               <StatCard
-                label="Auditeurs qualifiés"
+                label={t("dashboard.qualifiedListeners")}
                 value={d.engagement.uniqueListeners}
-                caption={`${d.engagement.qualifiedListens} écoute(s) d’au moins 25 % ou 10 min`}
+                caption={t("dashboard.qualifiedListens", { count: d.engagement.qualifiedListens })}
                 icon={IconUserCheck}
               />
               <StatCard
-                label="J’aime"
+                label={t("dashboard.likes")}
                 value={d.engagement.likes}
-                caption={`Sur les ${d.days} derniers jours`}
+                caption={lastDays}
                 icon={IconHeart}
               />
               <StatCard
-                label="Partages ouverts"
+                label={t("dashboard.openedShares")}
                 value={d.engagement.openedShares}
-                caption={`Sur ${d.engagement.shares} lien(s) partagé(s)`}
+                caption={t("dashboard.sharedLinks", { count: d.engagement.shares })}
                 icon={IconShare3}
               />
               <StatCard
-                label="Commentaires"
+                label={t("dashboard.comments")}
                 value={d.engagement.comments ?? 0}
-                caption={`Sur les ${d.days} derniers jours`}
+                caption={lastDays}
                 icon={IconMessageCircle}
               />
               <StatCard
-                label="Écoutés jusqu’au bout"
-                value={
-                  d.engagement.completionRate === null
-                    ? "—"
-                    : `${Math.round(d.engagement.completionRate * 100)} %`
-                }
-                caption={`${d.engagement.completedPlays} sur ${d.engagement.startedPlays} écoute(s) suivie(s)`}
+                label={t("dashboard.completed")}
+                value={formatPercent(d.engagement.completionRate)}
+                caption={t("dashboard.completedCaption", {
+                  completed: formatNumber(d.engagement.completedPlays),
+                  count: d.engagement.startedPlays,
+                })}
                 icon={IconProgressCheck}
               />
             </SimpleGrid>
@@ -194,10 +197,9 @@ export function DashboardPage() {
             <Card>
               <Group justify="space-between" align="flex-start" mb="md">
                 <div>
-                  <Title order={4}>Top des enseignements</Title>
+                  <Title order={4}>{t("dashboard.topTitle")}</Title>
                   <Text size="sm" c="dimmed">
-                    Score = auditeurs qualifiés + 3 × J’aime + 5 × partages
-                    ouverts. L’équipe de l’église n’est pas comptée.
+                    {t("dashboard.topScore")}
                   </Text>
                 </div>
                 <SegmentedControl
@@ -205,8 +207,8 @@ export function DashboardPage() {
                   value={topPeriod}
                   onChange={(v) => setTopPeriod(v as "7" | "30")}
                   data={[
-                    { value: "7", label: "7 j" },
-                    { value: "30", label: "30 j" },
+                    { value: "7", label: t("dashboard.daysShort", { n: 7 }) },
+                    { value: "30", label: t("dashboard.daysShort", { n: 30 }) },
                   ]}
                 />
               </Group>
@@ -224,9 +226,9 @@ export function DashboardPage() {
               <Card h="100%">
                 <Group justify="space-between" align="flex-start" mb="md">
                   <div>
-                    <Title order={4}>Activité</Title>
+                    <Title order={4}>{t("dashboard.activityTitle")}</Title>
                     <Text size="sm" c="dimmed">
-                      Écoutes de vos enseignements par jour.
+                      {t("dashboard.activityText")}
                     </Text>
                   </div>
                   <SegmentedControl
@@ -234,20 +236,21 @@ export function DashboardPage() {
                     value={days}
                     onChange={setDays}
                     data={[
-                      { value: "7", label: "7 j" },
-                      { value: "30", label: "30 j" },
-                      { value: "90", label: "90 j" },
+                      { value: "7", label: t("dashboard.daysShort", { n: 7 }) },
+                      { value: "30", label: t("dashboard.daysShort", { n: 30 }) },
+                      { value: "90", label: t("dashboard.daysShort", { n: 90 }) },
                     ]}
                   />
                 </Group>
                 <AreaChart
                   h={260}
                   data={d.listens.perDay.map((p) => ({
-                    day: dayjs(p.day).format("DD MMM"),
-                    Écoutes: p.listens,
+                    day: dayjs(p.day).format(lang === "en" ? "MMM D" : "DD MMM"),
+                    listens: p.listens,
                   }))}
                   dataKey="day"
-                  series={[{ name: "Écoutes", color: "blue.6" }]}
+                  series={[{ name: "listens", label: t("dashboard.listens"), color: "blue.6" }]}
+                  valueFormatter={(v) => formatNumber(v)}
                   curveType="monotone"
                   withDots={false}
                   gridAxis="x"
@@ -264,15 +267,15 @@ export function DashboardPage() {
             <Grid.Col span={{ base: 12, lg: 4 }}>
               <SectionCard
                 h="100%"
-                title="Enseignements"
-                description="Tous statuts confondus."
+                title={t("dashboard.teachingsTitle")}
+                description={t("dashboard.allStatuses")}
               >
                 <Group gap={6} align="baseline" mb="md">
                   <Text fz={30} fw={700} style={{ letterSpacing: "-0.02em" }}>
-                    {pct(t.published)} %
+                    {formatPercent(pct(tc.published) / 100)}
                   </Text>
                   <Text size="sm" c="dimmed">
-                    publiés
+                    {t("dashboard.publishedLower")}
                   </Text>
                 </Group>
                 <Divider mb="sm" color="var(--app-border)" />
@@ -282,9 +285,9 @@ export function DashboardPage() {
                       <Group justify="space-between" mb={6}>
                         <Text size="sm">{r.label}</Text>
                         <Text size="sm">
-                          <b>{r.value}</b>{" "}
+                          <b>{formatNumber(r.value)}</b>{" "}
                           <Text span c="dimmed" size="sm">
-                            {pct(r.value)} %
+                            {formatPercent(pct(r.value) / 100)}
                           </Text>
                         </Text>
                       </Group>
@@ -304,14 +307,14 @@ export function DashboardPage() {
 
           <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }}>
             <SectionCard
-              title="Les plus écoutés"
-              description={`Sur les ${d.days} derniers jours`}
-              action={{ label: "Tout voir", to: `${base}/teachings` }}
+              title={t("dashboard.mostListened")}
+              description={lastDays}
+              action={{ label: t("common.seeAll"), to: `${base}/teachings` }}
             >
               {d.topTeachings.length === 0 ? (
                 <EmptyHint
                   icon={IconHeadphones}
-                  text="Aucune écoute sur la période."
+                  text={t("dashboard.noListens")}
                 />
               ) : (
                 <Stack gap={0}>
@@ -342,7 +345,7 @@ export function DashboardPage() {
                         c="dimmed"
                         style={{ whiteSpace: "nowrap" }}
                       >
-                        {tt.listens} écoute(s)
+                        {t("dashboard.listensCount", { count: tt.listens })}
                       </Text>
                     </Group>
                   ))}
@@ -351,15 +354,15 @@ export function DashboardPage() {
             </SectionCard>
 
             <SectionCard
-              title="Dernières modifications"
-              action={{ label: "Tout voir", to: `${base}/teachings` }}
+              title={t("dashboard.recentChanges")}
+              action={{ label: t("common.seeAll"), to: `${base}/teachings` }}
             >
               {d.recentTeachings.length === 0 ? (
                 <EmptyHint
                   icon={IconMicrophone}
-                  text="Aucun enseignement pour le moment."
+                  text={t("dashboard.noTeachings")}
                   link={{
-                    label: "Créer un enseignement",
+                    label: t("dashboard.createTeaching"),
                     to: `${base}/teachings/new`,
                   }}
                 />
@@ -400,7 +403,7 @@ export function DashboardPage() {
                           </Anchor>
                           <Text size="xs" c="dimmed" truncate>
                             {fullName(rt.preacher)} · {rt.branch.name} ·{" "}
-                            {dayjs(rt.updatedAt).format("D MMM")}
+                            {dayjs(rt.updatedAt).format(lang === "en" ? "MMM D" : "D MMM")}
                           </Text>
                         </div>
                       </Group>
@@ -412,27 +415,27 @@ export function DashboardPage() {
             </SectionCard>
 
             <SectionCard
-              title="Mon ministère"
+              title={t("dashboard.myMinistry")}
               description={org.country.name}
               action={
                 org.isOrgAdmin
-                  ? { label: "Gérer", to: `${base}/settings` }
+                  ? { label: t("dashboard.manage"), to: `${base}/settings` }
                   : undefined
               }
             >
               <Stack gap="sm">
-                <Row label="Statut">
+                <Row label={t("dashboard.status")}>
                   <StatusBadge
                     value={verificationLabels[org.verificationStatus]}
                     dot
                   />
                 </Row>
-                <Row label="Branches actives">{d.activeBranches}</Row>
-                <Row label="Validation des contenus">
-                  {org.requireContentApproval ? "Activée" : "Désactivée"}
+                <Row label={t("dashboard.activeBranches")}>{formatNumber(d.activeBranches)}</Row>
+                <Row label={t("dashboard.contentApproval")}>
+                  {org.requireContentApproval ? t("dashboard.enabled") : t("dashboard.disabled")}
                 </Row>
-                <Row label="Semences">
-                  {financialModeLabels[org.financialMode].split(" :")[0]}
+                <Row label={t("dashboard.seeds")}>
+                  {financialModeLabels[org.financialMode].split(":")[0].trim()}
                 </Row>
               </Stack>
             </SectionCard>
@@ -444,11 +447,12 @@ export function DashboardPage() {
 }
 
 function TopList({ base, items }: { base: string; items: RankedTeaching[] }) {
+  const { t } = useT();
   if (items.length === 0) {
     return (
       <EmptyHint
         icon={IconTrophy}
-        text="Pas encore d’auditeurs qualifiés, de J’aime ni de partages sur la période."
+        text={t("dashboard.topEmpty")}
       />
     );
   }
@@ -478,10 +482,11 @@ function TopList({ base, items }: { base: string; items: RankedTeaching[] }) {
             </Anchor>
           </Group>
           <Text size="sm" c="dimmed" style={{ whiteSpace: "nowrap" }}>
-            {it.listeners} auditeur(s) · {it.likes} J’aime · {it.openedShares}{" "}
-            partage(s) ·{" "}
+            {t("dashboard.listenersCount", { count: it.listeners })} ·{" "}
+            {t("dashboard.likesCount", { count: it.likes })} ·{" "}
+            {t("dashboard.sharesCount", { count: it.openedShares })} ·{" "}
             <Text span fw={600} c="dark" size="sm">
-              {it.score} pts
+              {t("dashboard.points", { count: it.score })}
             </Text>
           </Text>
         </Group>

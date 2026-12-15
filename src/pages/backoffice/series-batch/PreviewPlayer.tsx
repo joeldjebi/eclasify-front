@@ -1,6 +1,7 @@
 import { ActionIcon, Group, NativeSelect, Slider, Stack, Text } from '@mantine/core';
 import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '@/i18n';
 import { clock } from './media';
 
 /** Un seul aperçu joue à la fois : chaque lecteur écoute cet événement et se met en pause. */
@@ -13,6 +14,7 @@ const RATES = ['0.75', '1', '1.25', '1.5', '2'];
  * local (lien `blob:`) ou, à la reprise d'un brouillon, le fichier déjà envoyé.
  */
 export function PreviewPlayer({ id, src, kind, label }: { id: string; src: string; kind: 'AUDIO' | 'VIDEO'; label: string }) {
+  const { t, lang } = useT();
   const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -61,7 +63,7 @@ export function PreviewPlayer({ id, src, kind, label }: { id: string; src: strin
   if (failed) {
     return (
       <Text size="sm" c="dimmed">
-        L’écoute n’est pas possible dans ce navigateur pour ce format. Le fichier sera tout de même envoyé et préparé pour l’application.
+        {t('seriesBatch.player.cantPlay')}
       </Text>
     );
   }
@@ -79,7 +81,7 @@ export function PreviewPlayer({ id, src, kind, label }: { id: string; src: strin
           radius="xl"
           variant={playing ? 'filled' : 'light'}
           onClick={toggle}
-          aria-label={playing ? `Mettre en pause « ${label} »` : `Écouter « ${label} »`}
+          aria-label={playing ? t('seriesBatch.player.pause', { label }) : t('seriesBatch.player.play', { label })}
         >
           {playing ? <IconPlayerPauseFilled size={20} /> : <IconPlayerPlayFilled size={20} />}
         </ActionIcon>
@@ -95,7 +97,7 @@ export function PreviewPlayer({ id, src, kind, label }: { id: string; src: strin
           }}
           label={(v) => clock(v)}
           size="sm"
-          aria-label={`Position dans « ${label} »`}
+          aria-label={t('seriesBatch.player.position', { label })}
         />
         <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {clock(time)} / {clock(duration)}
@@ -103,10 +105,10 @@ export function PreviewPlayer({ id, src, kind, label }: { id: string; src: strin
         <NativeSelect
           size="xs"
           w={78}
-          aria-label="Vitesse de lecture"
+          aria-label={t('seriesBatch.player.speed')}
           value={rate}
           onChange={(e) => setRate(e.currentTarget.value)}
-          data={RATES.map((r) => ({ value: r, label: `${r.replace('.', ',')}×` }))}
+          data={RATES.map((r) => ({ value: r, label: `${lang === 'fr' ? r.replace('.', ',') : r}×` }))}
         />
       </Group>
     </Stack>

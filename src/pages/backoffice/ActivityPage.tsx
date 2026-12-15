@@ -9,57 +9,13 @@ import { PageHeader } from '@/components/PageHeader';
 import { useOrg } from '@/layouts/OrgContext';
 import { formatDateTime, fullName } from '@/utils/format';
 import { roleLabels } from '@/utils/labels';
+import { hasKey, type TFunction, useT } from '@/i18n';
 import type { BranchRole } from '@/api/types';
 
-/** Libellés des actions tracées (les inconnues s'affichent telles quelles). */
-const ACTION_LABELS: Record<string, string> = {
-  'organization.create': 'a inscrit le ministère',
-  'organization.update': 'a modifié les paramètres du ministère',
-  'organization.verification': 'a changé le statut de vérification (Eclesify)',
-  'organization.admin_update': 'a modifié le ministère (Eclesify)',
-  'branch.create': 'a créé la branche',
-  'branch.update': 'a modifié la branche',
-  'branch_role.create': 'a ajouté un membre à',
-  'branch_role.delete': 'a retiré un membre de',
-  'teaching.create': 'a créé le brouillon',
-  'teaching.submit': 'a envoyé pour validation',
-  'teaching.publish': 'a publié',
-  'teaching.approve': 'a validé',
-  'teaching.reject': 'a refusé',
-  'teaching.archive': 'a archivé',
-  'teaching.comments_enable': 'a autorisé les commentaires sur',
-  'teaching.comments_disable': 'a désactivé les commentaires sur',
-  'series.create': 'a créé la série',
-  'series.update': 'a modifié la série',
-  'series.delete': 'a supprimé la série',
-  'series.reorder': 'a réordonné les épisodes de',
-  'live.create': 'a ajouté le live',
-  'live.update': 'a modifié le live',
-  'live.start': 'a lancé le live',
-  'live.end': 'a terminé le live',
-  'live.delete': 'a retiré le live',
-  'live.admin_end': 'a terminé le live (Eclesify)',
-  'live.admin_hide': 'a masqué le live (Eclesify)',
-  'live.admin_unhide': 'a réaffiché le live (Eclesify)',
-  'live.approve': 'a validé le live (Eclesify)',
-  'live.reject': 'a refusé le live (Eclesify)',
-  'organization.live_trust_grant': 'a autorisé vos lives sans validation (Eclesify)',
-  'organization.live_trust_revoke': 'a rétabli la validation de vos lives (Eclesify)',
-  'comment.hide': 'a masqué un commentaire',
-  'comment.unhide': 'a réaffiché un commentaire',
-  'comment.pin': 'a épinglé un commentaire',
-  'comment.unpin': 'a désépinglé un commentaire',
-  'comment.dismiss': 'a ignoré les signalements d’un commentaire',
-  'comment.delete': 'a supprimé un commentaire',
-  'comment.auto_hide': 'Commentaire masqué automatiquement (3 signalements)',
-  'testimony.approve': 'a publié un témoignage',
-  'testimony.reject': 'a refusé un témoignage',
-  'testimony.admin_hide': 'Témoignage masqué par l’équipe Eclesify',
-  'testimony.admin_unhide': 'Témoignage réaffiché par l’équipe Eclesify',
-  'testimony.auto_hide': 'Témoignage masqué automatiquement (3 signalements)',
-  'preacher.profile.update': 'a modifié la présentation de',
-  'media.retry': 'a relancé la préparation du fichier',
-  'media.delete': 'a supprimé le fichier',
+/** Libellé d'une action tracée (les inconnues s'affichent telles quelles). */
+const actionLabel = (t: TFunction, action: string) => {
+  const key = `activity.actions.${action.replace(/\./g, '_')}`;
+  return hasKey(key) ? t(key) : action;
 };
 
 /** Champs des chaînes de diffusion (lives) dans une modification du ministère. */
@@ -70,6 +26,7 @@ const DEFAULT_FILTERS = { entityType: '' };
 /** Journal d'activité du ministère (lecture seule, administrateur). */
 export function ActivityPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS });
   const base = `/o/${org.id}`;
   const query = useQuery({
@@ -87,7 +44,7 @@ export function ActivityPage() {
   if (!org.isOrgAdmin) return <Navigate to={base} replace />;
 
   const target = (e: ActivityEntry) => {
-    if (!e.entityLabel) return e.entityType === 'organization' ? null : <Text span c="dimmed">(élément supprimé)</Text>;
+    if (!e.entityLabel) return e.entityType === 'organization' ? null : <Text span c="dimmed">{t('activity.deleted')}</Text>;
     if (e.entityType === 'live' && !e.action.endsWith('.delete'))
       return (
         <Anchor component={Link} to={`${base}/lives`} onClick={(ev) => ev.stopPropagation()}>
@@ -106,43 +63,43 @@ export function ActivityPage() {
   const detail = (e: ActivityEntry) => {
     const d = e.data ?? {};
     if (typeof d.role === 'string') return roleLabels[d.role as BranchRole] ?? d.role;
-    if (typeof d.note === 'string') return `Motif : ${d.note}`;
-    if (typeof d.reason === 'string') return `Motif : ${d.reason}`;
-    if (typeof d.title === 'string' && e.action.endsWith('.delete')) return `« ${d.title} »`;
+    if (typeof d.note === 'string') return t('activity.reason', { reason: d.note });
+    if (typeof d.reason === 'string') return t('activity.reason', { reason: d.reason });
+    if (typeof d.title === 'string' && e.action.endsWith('.delete')) return t('activity.quoted', { title: d.title });
     if (typeof d.originalName === 'string') return d.originalName;
     if (e.action === 'organization.update' && CHANNEL_KEYS.some((k) => k in d || (Array.isArray(d.fields) && d.fields.includes(k))))
-      return 'Chaînes de diffusion (YouTube, Facebook, TikTok)';
+      return t('activity.channels');
     return null;
   };
 
   const columns: DataTableColumn<ActivityEntry>[] = [
-    { key: 'createdAt', header: 'Date', width: 190, card: 'subtitle', value: (e) => e.createdAt, render: (e) => formatDateTime(e.createdAt) },
+    { key: 'createdAt', header: t('activity.colDate'), width: 190, card: 'subtitle', value: (e) => e.createdAt, render: (e) => formatDateTime(e.createdAt) },
     {
       key: 'action',
-      header: 'Action',
+      header: t('activity.colAction'),
       card: 'title',
-      value: (e) => `${e.actor ? fullName(e.actor) : 'Système'} ${ACTION_LABELS[e.action] ?? e.action} ${e.entityLabel ?? ''}`,
+      value: (e) => `${e.actor ? fullName(e.actor) : t('activity.system')} ${actionLabel(t, e.action)} ${e.entityLabel ?? ''}`,
       render: (e) => (
         <Text size="sm">
           <Text span fw={600}>
-            {e.actor ? fullName(e.actor) : 'Automatique'}
+            {e.actor ? fullName(e.actor) : t('activity.automatic')}
           </Text>{' '}
-          {ACTION_LABELS[e.action] ?? e.action} {target(e)}
+          {actionLabel(t, e.action)} {target(e)}
         </Text>
       ),
     },
-    { key: 'detail', header: 'Détail', visibleFrom: 'md', value: (e) => detail(e), render: (e) => <Text size="sm" c="dimmed" lineClamp={2}>{detail(e) ?? '—'}</Text> },
+    { key: 'detail', header: t('activity.colDetail'), visibleFrom: 'md', value: (e) => detail(e), render: (e) => <Text size="sm" c="dimmed" lineClamp={2}>{detail(e) ?? '—'}</Text> },
   ];
 
   return (
     <>
-      <PageHeader title="Journal d’activité" description="Qui a fait quoi dans votre ministère : publications, validations, équipe, modération." />
+      <PageHeader title={t('activity.title')} description={t('activity.description')} />
       <DataTable
         columns={columns}
         data={query.data?.items}
         total={query.data?.total}
         rowKey={(e) => e.id}
-        unit={['action', 'actions']}
+        unit={[t('activity.unitOne'), t('activity.unitOther')]}
         state={table}
         loading={query.isLoading}
         fetching={query.isFetching}
@@ -150,24 +107,24 @@ export function ActivityPage() {
         onRetry={() => void query.refetch()}
         filters={
           <FilterSelect
-            label="Tout"
+            label={t('activity.filterAll')}
             value={table.filters.entityType}
             onChange={(v) => table.setFilter('entityType', v)}
             data={[
-              { value: 'teaching', label: 'Enseignements' },
-              { value: 'series', label: 'Séries' },
-              { value: 'live', label: 'Lives' },
-              { value: 'branch', label: 'Branches et équipe' },
-              { value: 'comment', label: 'Commentaires' },
-              { value: 'testimony', label: 'Témoignages' },
-              { value: 'media', label: 'Fichiers' },
-              { value: 'user', label: 'Prédicateurs' },
-              { value: 'organization', label: 'Ministère' },
+              { value: 'teaching', label: t('activity.filterTeaching') },
+              { value: 'series', label: t('activity.filterSeries') },
+              { value: 'live', label: t('activity.filterLive') },
+              { value: 'branch', label: t('activity.filterBranch') },
+              { value: 'comment', label: t('activity.filterComment') },
+              { value: 'testimony', label: t('activity.filterTestimony') },
+              { value: 'media', label: t('activity.filterMedia') },
+              { value: 'user', label: t('activity.filterUser') },
+              { value: 'organization', label: t('activity.filterOrganization') },
             ]}
           />
         }
-        empty={{ icon: IconHistory, title: 'Aucune activité', description: 'Les actions de votre équipe apparaîtront ici.' }}
-        exportName="journal-activite"
+        empty={{ icon: IconHistory, title: t('activity.emptyTitle'), description: t('activity.emptyDescription') }}
+        exportName={t('activity.exportName')}
       />
     </>
   );

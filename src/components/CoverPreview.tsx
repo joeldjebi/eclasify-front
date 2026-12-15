@@ -1,5 +1,6 @@
 import { Box, Group, Stack, Text } from '@mantine/core';
 import type { CoverSource } from '@/api/types';
+import { useT } from '@/i18n';
 import { coverBackground, coverSourceLabels } from '@/utils/covers';
 
 /**
@@ -71,29 +72,30 @@ export function CoverPreview({
   /** Précision affichée sous l'origine (ex : aperçu avant enregistrement) */
   note?: string;
 }) {
+  const { t } = useT();
   const square = squareUrl ?? null;
   const wide = wideUrl ?? null;
   return (
     <Stack gap="xs">
       <Text size="sm" fw={500}>
-        Aperçu dans l’application
+        {t('covers.previewTitle')}
       </Text>
       <Group gap="md" align="flex-end" wrap="wrap">
         <Stack gap={4} align="center">
           <Tile width={96} height={96} url={square} fallbackUrl={null} seed={seed} title={title} />
           <Text size="xs" c="dimmed">
-            Carré · audio
+            {t('covers.square')}
           </Text>
         </Stack>
         <Stack gap={4} align="center">
           <Tile width={171} height={96} url={wide} fallbackUrl={wide ? null : square} seed={seed} title={title} />
           <Text size="xs" c="dimmed">
-            16:9 · vidéo
+            {t('covers.wide')}
           </Text>
         </Stack>
       </Group>
       <Text size="xs" c="dimmed">
-        Image utilisée : {coverSourceLabels[source ?? 'none']}
+        {t('covers.imageUsed', { source: coverSourceLabels[source ?? 'none'] })}
         {note ? ` · ${note}` : ''}
       </Text>
     </Stack>

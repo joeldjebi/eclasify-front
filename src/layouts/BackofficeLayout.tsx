@@ -26,6 +26,7 @@ import type { CommentModerationPage, Teaching } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { OrgLogo } from '@/components/OrgLogo';
 import { OrgName } from '@/components/OrgName';
+import { useT } from '@/i18n';
 import { roleLabels, verificationLabels } from '@/utils/labels';
 import { AppFrame, type NavSection, WorkspaceBlock } from './AppFrame';
 import type { OrgContext } from './OrgContext';
@@ -33,6 +34,7 @@ import type { OrgContext } from './OrgContext';
 export function BackofficeLayout() {
   const { orgId = '' } = useParams();
   const navigate = useNavigate();
+  const { t } = useT();
   const mine = useMyOrganizations();
   const org = useOrganization(orgId);
   const pending = useQuery({
@@ -67,37 +69,37 @@ export function BackofficeLayout() {
   const o = org.data;
   const base = `/o/${orgId}`;
   const myRoles = mine.data?.find((m) => m.id === orgId)?.roles ?? [];
-  const roleLabel = o.isOrgAdmin ? 'Administrateur' : myRoles[0] ? roleLabels[myRoles[0].role] : 'Membre';
+  const roleLabel = o.isOrgAdmin ? t('nav.roleAdmin') : myRoles[0] ? roleLabels[myRoles[0].role] : t('nav.roleMember');
 
   const sections: NavSection[] = [
     {
-      label: 'Pilotage',
+      label: t('nav.sectionSteering'),
       links: [
-        { to: base, label: 'Tableau de bord', icon: IconLayoutDashboard, exact: true },
-        { to: `${base}/teachings`, label: 'Enseignements', icon: IconMicrophone },
-        { to: `${base}/series`, label: 'Séries et podcasts', icon: IconPlaylist },
-        ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: 'Lives', icon: IconBroadcast }] : []),
-        { to: `${base}/audience`, label: 'Audience', icon: IconChartBar },
+        { to: base, label: t('nav.dashboard'), icon: IconLayoutDashboard, exact: true },
+        { to: `${base}/teachings`, label: t('nav.teachings'), icon: IconMicrophone },
+        { to: `${base}/series`, label: t('nav.series'), icon: IconPlaylist },
+        ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: t('nav.lives'), icon: IconBroadcast }] : []),
+        { to: `${base}/audience`, label: t('nav.audience'), icon: IconChartBar },
         ...(canModerate
-          ? [{ to: `${base}/comments`, label: 'Commentaires', icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
+          ? [{ to: `${base}/comments`, label: t('nav.comments'), icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
           : []),
         ...(canModerate
-          ? [{ to: `${base}/testimonies`, label: 'Témoignages', icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
+          ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
           : []),
-        ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: 'À valider', icon: IconChecklist, count: pending.data?.length }] : []),
+        ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),
       ],
     },
     {
-      label: 'Organisation',
+      label: t('nav.sectionOrganization'),
       links: [
-        ...(canModerate ? [{ to: `${base}/media`, label: 'Médiathèque', icon: IconFolder }] : []),
-        { to: `${base}/branches`, label: 'Branches et équipes', icon: IconSitemap },
+        ...(canModerate ? [{ to: `${base}/media`, label: t('nav.media'), icon: IconFolder }] : []),
+        { to: `${base}/branches`, label: t('nav.branches'), icon: IconSitemap },
         ...(o.isOrgAdmin
           ? [
-              { to: `${base}/team`, label: 'Prédicateurs', icon: IconUsers },
-              { to: `${base}/activity`, label: 'Journal d’activité', icon: IconHistory },
-              { to: `${base}/settings`, label: 'Paramètres', icon: IconSettings },
-              { to: `${base}/verification`, label: 'Vérification', icon: IconShieldCheck },
+              { to: `${base}/team`, label: t('nav.team'), icon: IconUsers },
+              { to: `${base}/activity`, label: t('nav.activity'), icon: IconHistory },
+              { to: `${base}/settings`, label: t('nav.settings'), icon: IconSettings },
+              { to: `${base}/verification`, label: t('nav.verification'), icon: IconShieldCheck },
             ]
           : []),
       ],
@@ -112,13 +114,13 @@ export function BackofficeLayout() {
             icon={<OrgLogo name={o.name} acronym={o.acronym} logoUrl={o.logoUrl} size={36} radius={10} />}
             bareIcon
             title={<OrgName name={o.name} acronym={o.acronym} />}
-            subtitle={o.verificationStatus === 'VERIFIED' ? 'Vérifié · Back-office' : 'En vérification · Back-office'}
+            subtitle={o.verificationStatus === 'VERIFIED' ? t('nav.workspaceVerified') : t('nav.workspacePending')}
             onClick={() => undefined}
           />
         </div>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Label>Mes ministères</Menu.Label>
+        <Menu.Label>{t('nav.myMinistries')}</Menu.Label>
         {(mine.data ?? []).map((m) => (
           <Menu.Item
             key={m.id}
@@ -131,7 +133,7 @@ export function BackofficeLayout() {
         ))}
         <Menu.Divider />
         <Menu.Item leftSection={<IconPlus size={16} />} onClick={() => navigate('/onboarding')}>
-          Inscrire un autre ministère
+          {t('nav.addMinistry')}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
@@ -140,16 +142,16 @@ export function BackofficeLayout() {
   const context: OrgContext = { org: o };
 
   return (
-    <AppFrame workspace={workspace} sections={sections} rootLabel={<OrgName name={o.name} acronym={o.acronym} />} roleLabel={roleLabel} profilePath={`${base}/profile`}>
+    <AppFrame workspace={workspace} sections={sections} rootLabel={<OrgName name={o.name} acronym={o.acronym} />} roleLabel={roleLabel} profilePath={`${base}/profile`} showLanguageSwitcher>
       {o.verificationStatus !== 'VERIFIED' && (
         <Alert mt="md" radius="lg" color={o.verificationStatus === 'PENDING' ? 'blue' : 'orange'} variant="light" title={verificationLabels[o.verificationStatus].label}>
           {o.verificationStatus === 'PENDING'
-            ? "L'équipe Eclesify vérifie votre ministère. Vous pouvez déjà préparer vos branches, votre équipe et vos enseignements ; la publication sera possible après la vérification."
-            : `Encore une étape avant de publier : complétez les éléments demandés et l’équipe Eclesify reprendra la vérification.${o.verificationNote ? ` Note de l’équipe : ${o.verificationNote}` : ''}`}
+            ? t('nav.verificationPending')
+            : `${t('nav.verificationAction')}${o.verificationNote ? ` ${t('nav.verificationNote', { note: o.verificationNote })}` : ''}`}
           {o.isOrgAdmin && (
             <>
               {' '}
-              <Link to={`${base}/verification`}>Envoyer ou suivre mes documents</Link>
+              <Link to={`${base}/verification`}>{t('nav.verificationLink')}</Link>
             </>
           )}
         </Alert>

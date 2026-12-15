@@ -14,6 +14,7 @@ import type {
 } from '@/api/types';
 import { DataTable, type DataTableColumn, FilterChips, useTableState } from '@/components/DataTable';
 import { runBulk } from '@/utils/bulk';
+import { useT } from '@/i18n';
 import { formatDateTime, formatShortDate } from '@/utils/format';
 import { commentReportReasonLabels } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -21,25 +22,6 @@ import { notifyError, notifySuccess } from '@/utils/notify';
 /** Clé de cache commune aux listes de modération (back-office et Super Admin). */
 export const COMMENTS_MODERATION_KEY = 'comments-moderation';
 
-const tabLabels: Record<CommentModerationFilter, string> = {
-  REPORTED: 'Signalés',
-  VISIBLE: 'Visibles',
-  HIDDEN: 'Masqués',
-};
-
-const emptyLabels: Record<CommentModerationFilter, string> = {
-  REPORTED: 'Aucun signalement en attente.',
-  VISIBLE: 'Aucun commentaire visible.',
-  HIDDEN: 'Aucun commentaire masqué.',
-};
-
-const successLabels: Record<CommentModerationAction, string> = {
-  hide: 'Commentaire masqué.',
-  unhide: 'Commentaire réaffiché.',
-  pin: 'Commentaire épinglé en tête de l’enseignement.',
-  unpin: 'Commentaire désépinglé.',
-  dismiss: 'Signalements ignorés : le commentaire reste visible.',
-};
 
 /**
  * Liste de modération des commentaires, en onglets Signalés / Visibles / Masqués.
@@ -59,6 +41,7 @@ export function CommentModeration({
   showOrganization?: boolean;
   tabs?: CommentModerationFilter[];
 }) {
+  const { t } = useT();
   const queryClient = useQueryClient();
   const table = useTableState({ defaultFilters: { status: tabs[0] as string } });
   const status = (tabs.includes(table.filters.status as CommentModerationFilter) ? table.filters.status : tabs[0]) as CommentModerationFilter;
@@ -86,7 +69,7 @@ export function CommentModeration({
     mutationFn: ({ id, action, reason }: { id: string; action: CommentModerationAction; reason?: string }) =>
       api.patch<ModeratedComment>(`/comments/${id}/moderation`, { action, reason }),
     onSuccess: async (_c, v) => {
-      notifySuccess(successLabels[v.action]);
+      notifySuccess(t(`comments.success.${v.action}`));
       setHiding(null);
       if (v.action === 'hide' || v.action === 'unhide' || v.action === 'dismiss') setDetail(null);
       await refresh();
@@ -97,7 +80,7 @@ export function CommentModeration({
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/comments/${id}`),
     onSuccess: async () => {
-      notifySuccess('Commentaire supprimé.');
+      notifySuccess(t('comments.success.deleted'));
       setDetail(null);
       await refresh();
     },
@@ -106,35 +89,26 @@ export function CommentModeration({
 
   const confirmDelete = (c: ModeratedComment) =>
     modals.openConfirmModal({
-      title: 'Supprimer ce commentaire ?',
-      children: (
-        <Text size="sm">
-          Il disparaîtra de l’app. S’il a des réponses, elles restent visibles sous la mention « Commentaire supprimé ». Cette action est définitive.
-        </Text>
-      ),
-      labels: { confirm: 'Supprimer', cancel: 'Annuler' },
+      title: t('comments.deleteTitle'),
+      children: <Text size="sm">{t('comments.deleteBody')}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: () => remove.mutate(c.id),
     });
 
   const confirmPin = (c: ModeratedComment) =>
     modals.openConfirmModal({
-      title: 'Épingler ce commentaire ?',
-      children: <Text size="sm">Il s’affichera en tête des commentaires de l’enseignement. Un éventuel autre commentaire épinglé sera désépinglé.</Text>,
-      labels: { confirm: 'Épingler', cancel: 'Annuler' },
+      title: t('comments.pinTitle'),
+      children: <Text size="sm">{t('comments.pinBody')}</Text>,
+      labels: { confirm: t('comments.pin'), cancel: t('common.cancel') },
       onConfirm: () => moderate.mutate({ id: c.id, action: 'pin' }),
     });
 
   const confirmSimple = (c: ModeratedComment, action: 'unhide' | 'unpin' | 'dismiss') => {
-    const texts = {
-      unhide: { title: 'Réafficher ce commentaire ?', body: 'Il redeviendra visible dans l’app et ses signalements seront considérés comme traités.', confirm: 'Réafficher' },
-      unpin: { title: 'Désépingler ce commentaire ?', body: 'Il reprendra sa place parmi les autres commentaires.', confirm: 'Désépingler' },
-      dismiss: { title: 'Ignorer les signalements ?', body: 'Le commentaire reste visible et quitte la liste des signalements.', confirm: 'Ignorer' },
-    }[action];
     modals.openConfirmModal({
-      title: texts.title,
-      children: <Text size="sm">{texts.body}</Text>,
-      labels: { confirm: texts.confirm, cancel: 'Annuler' },
+      title: t(`comments.confirm.${action}.title`),
+      children: <Text size="sm">{t(`comments.confirm.${action}.body`)}</Text>,
+      labels: { confirm: t(`comments.confirm.${action}.confirm`), cancel: t('common.cancel') },
       onConfirm: () => moderate.mutate({ id: c.id, action }),
     });
   };
@@ -144,7 +118,7 @@ export function CommentModeration({
   const columns: DataTableColumn<ModeratedComment>[] = [
     {
       key: 'body',
-      header: 'Commentaire',
+      header: t('comments.columnComment'),
       card: 'title',
       value: (c) => `${c.author.name} : ${c.body}`,
       render: (c) => (
@@ -157,12 +131,12 @@ export function CommentModeration({
               </Text>
               {c.parentId && (
                 <Badge size="xs" variant="light" color="gray">
-                  Réponse
+                  {t('comments.reply')}
                 </Badge>
               )}
               {c.isPinned && (
                 <Badge size="xs" variant="light" color="blue" leftSection={<IconPin size={10} />}>
-                  Épinglé
+                  {t('comments.pinned')}
                 </Badge>
               )}
             </Group>
@@ -170,7 +144,7 @@ export function CommentModeration({
               {c.body}
             </Text>
             <Text size="xs" c="dimmed" lineClamp={1}>
-              Sur « {c.teaching.title} »{showOrganization ? ` · ${c.organization.name}` : ''} · {c.branch.name}
+              {t('comments.onTeaching', { title: c.teaching.title })}{showOrganization ? ` · ${c.organization.name}` : ''} · {c.branch.name}
             </Text>
           </Stack>
         </Group>
@@ -178,7 +152,7 @@ export function CommentModeration({
     },
     {
       key: 'reports',
-      header: 'Signalements',
+      header: t('comments.columnReports'),
       numeric: true,
       value: (c) => c.reports.count,
       render: (c) =>
@@ -199,13 +173,13 @@ export function CommentModeration({
           '—'
         ),
     },
-    { key: 'likes', header: 'J’aime', numeric: true, visibleFrom: 'lg', value: (c) => c.likeCount },
-    { key: 'createdAt', header: 'Date', visibleFrom: 'sm', value: (c) => c.createdAt, render: (c) => formatShortDate(c.createdAt) },
+    { key: 'likes', header: t('comments.columnLikes'), numeric: true, visibleFrom: 'lg', value: (c) => c.likeCount },
+    { key: 'createdAt', header: t('comments.columnDate'), visibleFrom: 'sm', value: (c) => c.createdAt, render: (c) => formatShortDate(c.createdAt) },
   ];
 
   const bulk = (action: CommentModerationAction, rows: ModeratedComment[]) =>
     runBulk(rows, (c) => api.patch(`/comments/${c.id}/moderation`, { action }), {
-      done: (n) => `${n} commentaire(s) traité(s).`,
+      done: (n) => t('comments.bulkDone', { count: n }),
       label: (c) => c.author.name,
     }).then(refresh);
 
@@ -213,10 +187,10 @@ export function CommentModeration({
     <>
       <Group mb="md">
         <FilterChips
-          label="Onglet"
+          label={t('comments.tab')}
           value={status}
           onChange={(v) => table.setFilter('status', v)}
-          options={tabs.map((t) => ({ value: t, label: tabLabels[t], count: counts?.[t] }))}
+          options={tabs.map((tab) => ({ value: tab, label: t(`comments.tabs.${tab}`), count: counts?.[tab] }))}
         />
       </Group>
       <DataTable
@@ -224,34 +198,34 @@ export function CommentModeration({
         data={query.data?.items}
         total={query.data?.total}
         rowKey={(c) => c.id}
-        unit={['commentaire', 'commentaires']}
+        unit={[t('comments.unitOne'), t('comments.unitOther')]}
         state={table}
         loading={query.isLoading}
         fetching={query.isFetching}
         error={query.error}
         onRetry={() => void query.refetch()}
-        search={{ placeholder: 'Rechercher dans les commentaires…' }}
-        empty={{ icon: IconMessageCircle, title: emptyLabels[status], description: status === 'REPORTED' ? 'Bonne nouvelle : rien à vérifier pour le moment.' : undefined }}
+        search={{ placeholder: t('comments.searchPlaceholder') }}
+        empty={{ icon: IconMessageCircle, title: t(`comments.empty.${status}`), description: status === 'REPORTED' ? t('comments.emptyReportedDescription') : undefined }}
         onRowClick={setDetail}
-        rowLabel={(c) => `Ouvrir le commentaire de ${c.author.name}`}
+        rowLabel={(c) => t('comments.openRow', { name: c.author.name })}
         rowStyle={(c) => (c.status === 'HIDDEN' ? { opacity: 0.75 } : undefined)}
         rowActions={(c) => [
-          { label: 'Voir et modérer', icon: IconEye, onClick: () => setDetail(c) },
-          { label: 'Masquer', icon: IconEyeOff, hidden: c.status !== 'VISIBLE', onClick: () => setHiding(c) },
-          { label: 'Réafficher', icon: IconEye, hidden: c.status === 'VISIBLE', onClick: () => confirmSimple(c, 'unhide') },
-          { label: 'Ignorer les signalements', icon: IconX, hidden: !(c.status === 'VISIBLE' && c.reports.count > 0), onClick: () => confirmSimple(c, 'dismiss') },
-          { label: 'Épingler', icon: IconPin, hidden: c.status !== 'VISIBLE' || Boolean(c.parentId) || c.isPinned, onClick: () => confirmPin(c) },
-          { label: 'Désépingler', icon: IconPinnedOff, hidden: !c.isPinned, onClick: () => confirmSimple(c, 'unpin') },
-          { label: 'Supprimer', icon: IconTrash, color: 'red', divider: true, onClick: () => confirmDelete(c) },
+          { label: t('comments.viewModerate'), icon: IconEye, onClick: () => setDetail(c) },
+          { label: t('comments.hide'), icon: IconEyeOff, hidden: c.status !== 'VISIBLE', onClick: () => setHiding(c) },
+          { label: t('comments.unhide'), icon: IconEye, hidden: c.status === 'VISIBLE', onClick: () => confirmSimple(c, 'unhide') },
+          { label: t('comments.dismiss'), icon: IconX, hidden: !(c.status === 'VISIBLE' && c.reports.count > 0), onClick: () => confirmSimple(c, 'dismiss') },
+          { label: t('comments.pin'), icon: IconPin, hidden: c.status !== 'VISIBLE' || Boolean(c.parentId) || c.isPinned, onClick: () => confirmPin(c) },
+          { label: t('comments.unpin'), icon: IconPinnedOff, hidden: !c.isPinned, onClick: () => confirmSimple(c, 'unpin') },
+          { label: t('common.delete'), icon: IconTrash, color: 'red', divider: true, onClick: () => confirmDelete(c) },
         ]}
         bulkActions={[
           ...(status !== 'HIDDEN'
             ? [
                 {
-                  label: 'Masquer',
+                  label: t('comments.hide'),
                   icon: IconEyeOff,
                   color: 'orange',
-                  confirm: (rows: ModeratedComment[]) => `${rows.length} commentaire(s) ne seront plus visibles dans l’app (réponses comprises).`,
+                  confirm: (rows: ModeratedComment[]) => t('comments.bulkHideConfirm', { count: rows.length }),
                   onClick: (rows: ModeratedComment[]) => bulk('hide', rows.filter((c) => c.status === 'VISIBLE')),
                 },
               ]
@@ -259,9 +233,9 @@ export function CommentModeration({
           ...(status === 'REPORTED'
             ? [
                 {
-                  label: 'Ignorer les signalements',
+                  label: t('comments.dismiss'),
                   icon: IconX,
-                  confirm: (rows: ModeratedComment[]) => `${rows.length} commentaire(s) restent visibles et quittent la liste des signalements.`,
+                  confirm: (rows: ModeratedComment[]) => t('comments.bulkDismissConfirm', { count: rows.length }),
                   onClick: (rows: ModeratedComment[]) => bulk('dismiss', rows.filter((c) => c.status === 'VISIBLE')),
                 },
               ]
@@ -269,10 +243,10 @@ export function CommentModeration({
           ...(status === 'HIDDEN'
             ? [
                 {
-                  label: 'Réafficher',
+                  label: t('comments.unhide'),
                   icon: IconEye,
                   color: 'green',
-                  confirm: (rows: ModeratedComment[]) => `${rows.length} commentaire(s) redeviendront visibles dans l’app.`,
+                  confirm: (rows: ModeratedComment[]) => t('comments.bulkUnhideConfirm', { count: rows.length }),
                   onClick: (rows: ModeratedComment[]) => bulk('unhide', rows),
                 },
               ]
@@ -280,7 +254,7 @@ export function CommentModeration({
         ]}
       />
 
-      <Drawer opened={detail !== null} onClose={() => setDetail(null)} position="right" size="lg" title={<Text fw={700}>Commentaire</Text>}>
+      <Drawer opened={detail !== null} onClose={() => setDetail(null)} position="right" size="lg" title={<Text fw={700}>{t('comments.columnComment')}</Text>}>
         {detailRow && (
           <CommentRow
             comment={detailRow}
@@ -330,6 +304,7 @@ function CommentRow({
   onDismiss: () => void;
   onDelete: () => void;
 }) {
+  const { t, tr } = useT();
   const reasons = (Object.entries(c.reports.reasons) as [CommentReportReason, number][]).filter(([, n]) => n > 0);
   return (
     <Group align="flex-start" wrap="nowrap" gap="md" px="lg" py="md" style={{ borderBottom: '1px solid var(--app-border)' }}>
@@ -341,29 +316,32 @@ function CommentRow({
           </Text>
           <Text size="xs" c="dimmed">
             {formatDateTime(c.createdAt)}
-            {c.editedAt ? ' · modifié' : ''}
+            {c.editedAt ? ` · ${t('comments.edited')}` : ''}
           </Text>
           {c.parentId && (
             <Badge size="xs" variant="light" color="gray">
-              Réponse
+              {t('comments.reply')}
             </Badge>
           )}
           {c.isPinned && (
             <Badge size="xs" variant="light" color="blue" leftSection={<IconPin size={10} />}>
-              Épinglé
+              {t('comments.pinned')}
             </Badge>
           )}
           {c.status === 'HIDDEN' && (
             <Badge size="xs" variant="light" color="orange">
-              Masqué
+              {t('comments.hidden')}
             </Badge>
           )}
         </Group>
         <Text size="xs" c="dimmed">
-          Sur{' '}
-          <Anchor component={Link} to={teachingLink} size="xs">
-            {c.teaching.title}
-          </Anchor>
+          {tr('comments.onTeachingLink', {
+            link: (
+              <Anchor component={Link} to={teachingLink} size="xs">
+                {c.teaching.title}
+              </Anchor>
+            ),
+          })}
           {showOrganization ? ` · ${c.organization.name}` : ''} · {c.branch.name}
         </Text>
         <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
@@ -371,14 +349,14 @@ function CommentRow({
         </Text>
         {c.status === 'HIDDEN' && c.hiddenReason && (
           <Text size="xs" c="orange.8">
-            Motif : {c.hiddenReason}
+            {t('comments.hiddenReason', { reason: c.hiddenReason })}
           </Text>
         )}
         {c.reports.count > 0 && (
           <Stack gap={4}>
             <Group gap={6} wrap="wrap">
               <Badge size="sm" color="red" variant="light" leftSection={<IconFlag size={12} />}>
-                {c.reports.count} signalement{c.reports.count > 1 ? 's' : ''}
+                {t('comments.reportCount', { count: c.reports.count })}
               </Badge>
               {reasons.map(([reason, n]) => (
                 <Badge key={reason} size="sm" color="gray" variant="outline">
@@ -389,7 +367,7 @@ function CommentRow({
             </Group>
             {c.reports.notes.map((note, i) => (
               <Text key={i} size="xs" c="dimmed" fs="italic">
-                « {note} »
+                {t('comments.quote', { note })}
               </Text>
             ))}
           </Stack>
@@ -397,33 +375,33 @@ function CommentRow({
         <Group gap="xs" mt={4} wrap="wrap">
           {c.status === 'VISIBLE' ? (
             <Button size="xs" variant="light" color="orange" leftSection={<IconEyeOff size={14} />} onClick={onHide} disabled={busy}>
-              Masquer
+              {t('comments.hide')}
             </Button>
           ) : (
             <Button size="xs" variant="light" color="green" leftSection={<IconEye size={14} />} onClick={onUnhide} disabled={busy}>
-              Réafficher
+              {t('comments.unhide')}
             </Button>
           )}
           {c.status === 'VISIBLE' && c.reports.count > 0 && (
             <Button size="xs" variant="default" leftSection={<IconX size={14} />} onClick={onDismiss} disabled={busy}>
-              Ignorer les signalements
+              {t('comments.dismiss')}
             </Button>
           )}
           {c.status === 'VISIBLE' &&
             !c.parentId &&
             (c.isPinned ? (
               <Button size="xs" variant="default" leftSection={<IconPinnedOff size={14} />} onClick={onUnpin} disabled={busy}>
-                Désépingler
+                {t('comments.unpin')}
               </Button>
             ) : (
-              <Tooltip label="Afficher en tête des commentaires de l’enseignement">
+              <Tooltip label={t('comments.pinTooltip')}>
                 <Button size="xs" variant="default" leftSection={<IconPin size={14} />} onClick={onPin} disabled={busy}>
-                  Épingler
+                  {t('comments.pin')}
                 </Button>
               </Tooltip>
             ))}
           <Button size="xs" variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={onDelete} disabled={busy}>
-            Supprimer
+            {t('common.delete')}
           </Button>
         </Group>
       </Stack>
@@ -442,6 +420,7 @@ function HideModal({
   onClose: () => void;
   onConfirm: (reason?: string) => void;
 }) {
+  const { t } = useT();
   const [reason, setReason] = useState('');
   return (
     <Modal
@@ -450,13 +429,13 @@ function HideModal({
         setReason('');
         onClose();
       }}
-      title="Masquer ce commentaire ?"
+      title={t('comments.hideTitle')}
     >
       <Stack>
-        <Text size="sm">Il ne sera plus visible dans l’app ; s’il s’agit d’un commentaire principal, ses réponses sont masquées avec lui. Vous pourrez le réafficher plus tard.</Text>
+        <Text size="sm">{t('comments.hideBody')}</Text>
         <Textarea
-          label="Motif (facultatif)"
-          description="Visible uniquement par l’équipe de modération."
+          label={t('comments.reasonLabel')}
+          description={t('comments.reasonDescription')}
           maxLength={500}
           autosize
           minRows={2}
@@ -471,7 +450,7 @@ function HideModal({
             setReason('');
           }}
         >
-          Masquer
+          {t('comments.hide')}
         </Button>
       </Stack>
     </Modal>

@@ -2,6 +2,7 @@ import { Alert, Box, Group, Paper, Stack, Text, TextInput, UnstyledButton } from
 import { IconCalendarClock, IconDeviceFloppy, IconInfoCircle, IconSend, type Icon } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useRef, type KeyboardEvent } from 'react';
+import { useT } from '@/i18n';
 import editorClasses from '../teaching-editor/editor.module.css';
 import { tzCity } from '../teaching-editor/schedule';
 import type { PublishPlan } from './kinds';
@@ -26,29 +27,26 @@ export function PublishChoice({
   verified: boolean;
   error?: string | null;
 }) {
+  const { t, lang } = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const city = tzCity(tz);
   const choices: { mode: PublishPlan['mode']; title: string; text: string; icon: Icon }[] = [
     {
       mode: 'NOW',
-      title: needsApproval ? 'Envoyer pour validation' : 'Publier maintenant',
-      text: needsApproval
-        ? 'Votre responsable reçoit le message ; il apparaît dans l’application dès qu’il est validé.'
-        : 'Le message est visible tout de suite dans l’application.',
+      title: needsApproval ? t('teachingForm.publish.nowApproval') : t('teachingForm.publish.now'),
+      text: needsApproval ? t('teachingForm.publish.nowApprovalText') : t('teachingForm.publish.nowText'),
       icon: IconSend,
     },
     {
       mode: 'SCHEDULE',
-      title: 'Programmer',
-      text: needsApproval
-        ? `Choisissez le jour et l’heure (heure de ${city}). Après validation, le message apparaîtra à ce moment-là.`
-        : `Choisissez le jour et l’heure (heure de ${city}) : le message apparaîtra tout seul.`,
+      title: t('teachingForm.publish.schedule'),
+      text: needsApproval ? t('teachingForm.publish.scheduleApprovalText', { city }) : t('teachingForm.publish.scheduleText', { city }),
       icon: IconCalendarClock,
     },
     {
       mode: 'DRAFT',
-      title: 'Garder en brouillon',
-      text: 'Rien n’est publié. Vous pourrez reprendre ce message plus tard depuis « Enseignements ».',
+      title: t('teachingForm.publish.draft'),
+      text: t('teachingForm.publish.draftText'),
       icon: IconDeviceFloppy,
     },
   ];
@@ -66,11 +64,10 @@ export function PublishChoice({
     <Stack gap="md">
       {!verified && (
         <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-          Votre ministère n’est pas encore vérifié par l’équipe Eclesify : en attendant, gardez ce message en brouillon. Vous pourrez le publier dès la
-          vérification.
+          {t('teachingForm.publish.notVerified')}
         </Alert>
       )}
-      <Stack gap="sm" role="radiogroup" aria-label="Quand publier ?">
+      <Stack gap="sm" role="radiogroup" aria-label={t('teachingForm.publish.when')}>
         {choices.map((c, i) => {
           const checked = value.mode === c.mode;
           return (
@@ -106,13 +103,13 @@ export function PublishChoice({
             <TextInput
               id="teaching-schedule-date"
               type="date"
-              label="Jour"
+              label={t('teachingForm.publish.day')}
               size="md"
               value={value.date}
               min={dayjs().tz(tz).format('YYYY-MM-DD')}
               onChange={(e) => set({ date: e.currentTarget.value })}
             />
-            <TextInput type="time" label={`Heure (${city})`} size="md" value={value.time} onChange={(e) => set({ time: e.currentTarget.value })} />
+            <TextInput type="time" label={t('teachingForm.publish.time', { city })} size="md" value={value.time} onChange={(e) => set({ time: e.currentTarget.value })} />
           </Group>
           {error ? (
             <Text c="orange.8" size="sm" mt="xs" role="alert">
@@ -122,7 +119,9 @@ export function PublishChoice({
             value.date &&
             value.time && (
               <Text size="sm" mt="xs">
-                Publication le {dayjs(`${value.date} ${value.time}`).format('dddd D MMMM YYYY [à] HH:mm')}.
+                {t('teachingForm.publish.on', {
+                  date: dayjs(`${value.date} ${value.time}`).format(lang === 'en' ? 'dddd, MMMM D, YYYY [at] h:mm A' : 'dddd D MMMM YYYY [à] HH:mm'),
+                })}
               </Text>
             )
           )}

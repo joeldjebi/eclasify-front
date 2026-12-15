@@ -6,6 +6,8 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
 import { UserAvatar } from '@/components/UserAvatar';
+import { useT } from '@/i18n';
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { fullName } from '@/utils/format';
 import classes from './AppFrame.module.css';
 
@@ -33,6 +35,7 @@ export function AppFrame({
   rootLabel,
   roleLabel,
   profilePath,
+  showLanguageSwitcher = false,
   children,
 }: {
   /** Libellé affiché à côté du logo Eclesify (ex. « Super Admin ») */
@@ -42,16 +45,19 @@ export function AppFrame({
   rootLabel: ReactNode;
   roleLabel: string;
   profilePath: string;
+  /** Choix FR / EN dans la barre du haut (back-office seulement : la console reste en français) */
+  showLanguageSwitcher?: boolean;
   children: ReactNode;
 }) {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useT();
 
   const isActive = (l: NavLinkItem) => (l.exact ? pathname === l.to : pathname === l.to || pathname.startsWith(`${l.to}/`));
   const current = sections.flatMap((s) => s.links).find(isActive);
-  const pageLabel = pathname === profilePath ? 'Mon profil' : current?.label;
+  const pageLabel = pathname === profilePath ? t('frame.myProfile') : current?.label;
 
   return (
     <AppShell layout="alt" header={{ height: 56 }} navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding={0}>
@@ -70,11 +76,14 @@ export function AppFrame({
               )}
             </Breadcrumbs>
           </Group>
-          <Tooltip label="Mon profil">
-            <UnstyledButton component={Link} to={profilePath} aria-label="Mon profil" style={{ borderRadius: '50%' }}>
-              <UserAvatar user={user} size={32} />
-            </UnstyledButton>
-          </Tooltip>
+          <Group gap="sm" wrap="nowrap">
+            {showLanguageSwitcher && <LanguageSwitcher />}
+            <Tooltip label={t('frame.myProfile')}>
+              <UnstyledButton component={Link} to={profilePath} aria-label={t('frame.myProfile')} style={{ borderRadius: '50%' }}>
+                <UserAvatar user={user} size={32} />
+              </UnstyledButton>
+            </Tooltip>
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -115,11 +124,11 @@ export function AppFrame({
                 </div>
               </Group>
             </UnstyledButton>
-            <Tooltip label="Se déconnecter">
+            <Tooltip label={t('frame.logout')}>
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                aria-label="Se déconnecter"
+                aria-label={t('frame.logout')}
                 onClick={async () => {
                   await logout();
                   navigate('/login', { replace: true });

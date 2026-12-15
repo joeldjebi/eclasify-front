@@ -19,13 +19,14 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { ContentLanguageField } from '@/components/ContentLanguageField';
-import { formatBytes, formatDuration } from '@/utils/format';
+import { useT } from '@/i18n';
+import { formatBytes, formatDuration, formatPercent } from '@/utils/format';
 import { languageLabel } from '@/utils/languages';
 import classes from './batch.module.css';
 import { PreviewPlayer } from './PreviewPlayer';
 import { formatPlanned, overrideToIso, plannedDates } from './schedule';
 import { EPISODE_SUMMARY_MAX } from '../teaching-editor/useTeachingEditor';
-import { type Episode, MAX_VIDEO_BYTES, type SeriesBatch } from './useSeriesBatch';
+import { type Episode, isTooBig, MAX_VIDEO_BYTES, type SeriesBatch } from './useSeriesBatch';
 
 const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac'];
 const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-matroska', 'video/x-m4v'];
@@ -48,6 +49,7 @@ export function EpisodesStep({
   focusKey: string | null;
 }) {
   const { episodes, series } = batch;
+  const { t, tr } = useT();
   const [rejected, setRejected] = useState<string | null>(null);
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [overKey, setOverKey] = useState<string | null>(null);
@@ -55,11 +57,11 @@ export function EpisodesStep({
   const accept = series.format === 'VIDEO' ? [...VIDEO_TYPES, ...AUDIO_TYPES] : [...AUDIO_TYPES, ...VIDEO_TYPES];
 
   const onReject = (files: FileRejection[]) => {
-    const names = files.map((f) => `« ${f.file.name} »`).join(', ');
+    const names = files.map((f) => t('seriesBatch.quoted', { name: f.file.name })).join(', ');
     setRejected(
       files.some((f) => f.errors.some((e) => e.code === 'file-too-large'))
-        ? `Certains fichiers sont trop lourds (${names}) : 300 Mo par audio et 1 Go par vidéo au maximum.`
-        : `Ces fichiers ne sont pas des audios ou des vidéos acceptés : ${names}. Formats possibles : MP3, M4A, WAV, OGG, MP4, MOV, WebM.`,
+        ? t('seriesBatch.episodes.rejectedTooBig', { names })
+        : t('seriesBatch.episodes.rejectedType', { names }),
     );
   };
 
@@ -77,7 +79,7 @@ export function EpisodesStep({
         radius="lg"
         p="lg"
         style={{ borderWidth: 2 }}
-        aria-label="Déposer des fichiers audio ou vidéo"
+        aria-label={t('seriesBatch.episodes.dropAria')}
       >
         <Stack align="center" gap="xs" ta="center" style={{ pointerEvents: 'none' }}>
           <Dropzone.Accept>
@@ -92,13 +94,13 @@ export function EpisodesStep({
             </ThemeIcon>
           </Dropzone.Idle>
           <Text fw={700} size="lg">
-            Glissez ici tous les fichiers de la série
+            {t('seriesBatch.episodes.dropTitle')}
           </Text>
           <Button size="md" leftSection={<IconUpload size={18} />} style={{ pointerEvents: 'all' }} component="span">
-            Ajouter des fichiers
+            {t('seriesBatch.episodes.addFiles')}
           </Button>
           <Text size="sm" c="dimmed" maw={480}>
-            Vous pouvez en choisir plusieurs d’un coup. L’envoi démarre aussitôt, en arrière-plan : continuez à remplir pendant ce temps.
+            {t('seriesBatch.episodes.dropHint')}
           </Text>
         </Stack>
       </Dropzone>
@@ -106,8 +108,7 @@ export function EpisodesStep({
       <Group gap="xs" className={classes.tip} wrap="nowrap">
         <IconBulb size={18} color="var(--app-accent-text)" style={{ flexShrink: 0 }} />
         <Text size="sm">
-          Astuce : nommez vos fichiers <b>01-…</b>, <b>02-…</b> pour les ranger automatiquement. Le titre est repris du nom du fichier ; vous pouvez le
-          changer.
+          {tr('seriesBatch.episodes.tip', { first: <b>01-…</b>, second: <b>02-…</b> })}
         </Text>
       </Group>
 
@@ -118,7 +119,7 @@ export function EpisodesStep({
       )}
       {batch.lostFiles.length > 0 && (
         <Alert color="orange" radius="lg" icon={<IconAlertTriangle size={18} />} withCloseButton onClose={batch.dismissLostFiles}>
-          L’envoi de ces fichiers n’était pas terminé quand vous avez quitté la page : ajoutez-les à nouveau. {batch.lostFiles.join(', ')}
+          {t('seriesBatch.episodes.lostFiles', { files: batch.lostFiles.join(', ') })}
         </Alert>
       )}
 
@@ -126,10 +127,10 @@ export function EpisodesStep({
 
       {episodes.length === 0 ? (
         <Text c="dimmed" ta="center" py="md">
-          Aucun épisode pour l’instant.
+          {t('seriesBatch.episodes.empty')}
         </Text>
       ) : (
-        <Stack gap="sm" aria-label="Épisodes, dans l’ordre de publication">
+        <Stack gap="sm" aria-label={t('seriesBatch.episodes.listAria')}>
           {episodes.map((e, i) => (
             <EpisodeCard
               key={e.key}
@@ -199,11 +200,12 @@ function EpisodeCard({
   onDragEnd: () => void;
   onDrop: () => void;
 }) {
+  const { t } = useT();
   const [more, setMore] = useState(Boolean(e.preacherId || e.dateOverride));
   const [draggable, setDraggable] = useState(false);
   const n = index + 1;
   const titleMissing = e.title.trim().length < 2;
-  const label = e.title.trim() || `Épisode ${n}`;
+  const label = e.title.trim() || t('seriesBatch.episodeN', { n });
   const set = (patch: Partial<Episode>) => batch.patchEpisode(e.key, patch);
 
   return (
@@ -229,11 +231,11 @@ function EpisodeCard({
         onDragEnd();
       }}
       role="group"
-      aria-label={`Épisode ${n} sur ${count}`}
+      aria-label={t('seriesBatch.episodes.episodeOf', { n, total: count })}
     >
       <Stack gap="sm">
         <Group gap="sm" wrap="wrap" align="flex-start">
-          <Tooltip label="Glisser pour changer l’ordre">
+          <Tooltip label={t('seriesBatch.episodes.dragHint')}>
             <span className={classes.handle} onMouseDown={() => setDraggable(true)} onMouseUp={() => setDraggable(false)} aria-hidden style={{ marginTop: 8 }}>
               <IconGripVertical size={20} />
             </span>
@@ -243,23 +245,23 @@ function EpisodeCard({
           </span>
           <TextInput
             id={`episode-title-${e.key}`}
-            aria-label={`Titre de l’épisode ${n}`}
-            placeholder="Titre de l’épisode"
+            aria-label={t('seriesBatch.episodes.titleAria', { n })}
+            placeholder={t('seriesBatch.episodes.titlePlaceholder')}
             size="md"
             maxLength={200}
             style={{ flex: '1 1 260px', minWidth: 0 }}
             value={e.title}
             onChange={(ev) => set({ title: ev.currentTarget.value })}
-            error={titleMissing ? 'Donnez un titre à cet épisode (au moins 2 lettres).' : undefined}
+            error={titleMissing ? t('seriesBatch.episodes.titleMissing') : undefined}
           />
           <Group gap={4} wrap="nowrap">
-            <ActionIcon variant="subtle" color="gray" size="lg" disabled={index === 0} onClick={() => batch.moveEpisode(e.key, index - 1)} aria-label={`Monter l’épisode ${n}`}>
+            <ActionIcon variant="subtle" color="gray" size="lg" disabled={index === 0} onClick={() => batch.moveEpisode(e.key, index - 1)} aria-label={t('seriesBatch.episodes.moveUp', { n })}>
               <IconArrowUp size={18} />
             </ActionIcon>
-            <ActionIcon variant="subtle" color="gray" size="lg" disabled={index === count - 1} onClick={() => batch.moveEpisode(e.key, index + 1)} aria-label={`Descendre l’épisode ${n}`}>
+            <ActionIcon variant="subtle" color="gray" size="lg" disabled={index === count - 1} onClick={() => batch.moveEpisode(e.key, index + 1)} aria-label={t('seriesBatch.episodes.moveDown', { n })}>
               <IconArrowDown size={18} />
             </ActionIcon>
-            <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => batch.removeEpisode(e.key)} aria-label={`Retirer l’épisode ${n}`}>
+            <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => batch.removeEpisode(e.key)} aria-label={t('seriesBatch.episodes.remove', { n })}>
               <IconTrash size={18} />
             </ActionIcon>
           </Group>
@@ -278,8 +280,8 @@ function EpisodeCard({
           <div>
             <Textarea
               id={`episode-desc-${e.key}`}
-              aria-label={`Petite description de l’épisode ${n}`}
-              placeholder="En une ou deux phrases, de quoi parle ce message ?"
+              aria-label={t('seriesBatch.episodes.descriptionAria', { n })}
+              placeholder={t('seriesBatch.episodes.descriptionPlaceholder')}
               autosize
               minRows={2}
               maxRows={5}
@@ -288,7 +290,7 @@ function EpisodeCard({
               onChange={(ev) => set({ description: ev.currentTarget.value })}
             />
             <Text size="xs" c={e.description.length >= EPISODE_SUMMARY_MAX ? 'orange.8' : 'dimmed'} ta="right" mt={2}>
-              {e.description.trim() ? `${e.description.length} / ${EPISODE_SUMMARY_MAX}` : 'Petite description facultative, mais conseillée'}
+              {e.description.trim() ? `${e.description.length} / ${EPISODE_SUMMARY_MAX}` : t('seriesBatch.episodes.descriptionHint')}
             </Text>
           </div>
           <UploadLine episode={e} onRetry={() => batch.retryUpload(e.key)} />
@@ -302,15 +304,15 @@ function EpisodeCard({
             onClick={() => setMore((m) => !m)}
             aria-expanded={more}
           >
-            {more ? 'Moins d’options' : 'Plus d’options'}
+            {more ? t('seriesBatch.episodes.lessOptions') : t('seriesBatch.episodes.moreOptions')}
           </Button>
           <Collapse expanded={more}>
             <Stack gap="md">
               {isManager && (
                 <Select
-                  label="Prédicateur"
-                  description="À changer seulement si ce n’est pas le prédicateur de la série."
-                  data={[{ value: '', label: `Comme la série (${defaultPreacherLabel})` }, ...preacherOptions]}
+                  label={t('seriesBatch.seriesStep.preacher')}
+                  description={t('seriesBatch.episodes.preacherDescription')}
+                  data={[{ value: '', label: t('seriesBatch.episodes.sameAsSeries', { name: defaultPreacherLabel }) }, ...preacherOptions]}
                   value={e.preacherId ?? ''}
                   onChange={(v) => set({ preacherId: v || null })}
                   allowDeselect={false}
@@ -318,13 +320,13 @@ function EpisodeCard({
               )}
               <TextInput
                 type="datetime-local"
-                label="Date de publication particulière"
-                description={plannedLabel && !e.dateOverride ? `Sinon : ${plannedLabel} (calendrier de l’étape 3).` : 'Facultatif. Sinon, selon le calendrier choisi à l’étape 3.'}
+                label={t('seriesBatch.episodes.dateOverride')}
+                description={plannedLabel && !e.dateOverride ? t('seriesBatch.episodes.dateOtherwise', { date: plannedLabel }) : t('seriesBatch.episodes.dateOptional')}
                 value={e.dateOverride ?? ''}
                 onChange={(ev) => set({ dateOverride: ev.currentTarget.value || null })}
                 rightSection={
                   e.dateOverride ? (
-                    <ActionIcon variant="subtle" color="gray" onClick={() => set({ dateOverride: null })} aria-label="Effacer la date">
+                    <ActionIcon variant="subtle" color="gray" onClick={() => set({ dateOverride: null })} aria-label={t('seriesBatch.episodes.clearDate')}>
                       <IconX size={16} />
                     </ActionIcon>
                   ) : null
@@ -332,8 +334,8 @@ function EpisodeCard({
               />
               <ContentLanguageField
                 id={`episode-language-${e.key}`}
-                label="Langue de l’épisode"
-                description={`Par défaut, celle de la série (${languageLabel(batch.series.language)}).`}
+                label={t('seriesBatch.episodes.language')}
+                description={t('seriesBatch.episodes.languageDescription', { language: languageLabel(batch.series.language) })}
                 value={e.language ?? batch.series.language}
                 onChange={(language) => set({ language: language === batch.series.language ? null : language })}
               />
@@ -347,6 +349,7 @@ function EpisodeCard({
 
 /** « 3 / 8 épisodes avec une description », et un lien vers le prochain épisode à compléter. */
 function DescriptionProgress({ episodes }: { episodes: Episode[] }) {
+  const { t } = useT();
   const done = episodes.filter((e) => e.description.trim()).length;
   const nextMissing = episodes.find((e) => !e.description.trim());
   return (
@@ -355,7 +358,7 @@ function DescriptionProgress({ episodes }: { episodes: Episode[] }) {
         <IconFileDescription size={18} color="var(--app-accent-text)" style={{ flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <Text size="sm" fw={600}>
-            {done} / {episodes.length} épisode{episodes.length > 1 ? 's' : ''} avec une description
+            {t('seriesBatch.episodes.descriptionProgress', { done, count: episodes.length })}
           </Text>
           <Progress value={(done * 100) / episodes.length} size="sm" radius="xl" mt={4} aria-hidden />
         </div>
@@ -370,31 +373,32 @@ function DescriptionProgress({ episodes }: { episodes: Episode[] }) {
             el?.focus({ preventScroll: true });
           }}
         >
-          Compléter le suivant
+          {t('seriesBatch.episodes.nextMissing')}
         </Button>
       ) : (
         <Text size="sm" c="green.8">
-          Merci, chaque épisode a sa description !
+          {t('seriesBatch.episodes.allDescribed')}
         </Text>
       )}
     </Group>
   );
 }
 
-function remaining(sec: number | null | undefined) {
+function remaining(t: (key: string, params?: Record<string, number>) => string, sec: number | null | undefined) {
   if (sec === null || sec === undefined) return '';
-  if (sec < 60) return ` · environ ${Math.max(1, sec)} s`;
-  return ` · environ ${Math.round(sec / 60)} min`;
+  if (sec < 60) return ` · ${t('seriesBatch.episodes.remainingSec', { s: Math.max(1, sec) })}`;
+  return ` · ${t('seriesBatch.episodes.remainingMin', { m: Math.round(sec / 60) })}`;
 }
 
 /** État de l'envoi d'un épisode : en attente, en cours, envoyé, ou à réessayer. */
 function UploadLine({ episode: e, onRetry }: { episode: Episode; onRetry: () => void }) {
+  const { t } = useT();
   const u = e.upload;
   if (u.state === 'queued')
     return (
       <Group gap={6} c="dimmed">
         <IconCloudUpload size={16} />
-        <Text size="sm">En attente d’envoi (2 fichiers à la fois)…</Text>
+        <Text size="sm">{t('seriesBatch.episodes.queued')}</Text>
       </Group>
     );
   if (u.state === 'uploading')
@@ -402,13 +406,14 @@ function UploadLine({ episode: e, onRetry }: { episode: Episode; onRetry: () => 
       <Stack gap={4}>
         <Group justify="space-between">
           <Text size="sm">
-            Envoi en cours{remaining(u.remainingSec)}
+            {t('seriesBatch.episodes.uploading')}
+            {remaining(t, u.remainingSec)}
           </Text>
           <Text size="sm" fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {u.percent} %
+            {formatPercent(u.percent / 100)}
           </Text>
         </Group>
-        <Progress value={u.percent} size="md" radius="xl" animated striped aria-label={`Envoi de « ${e.fileName} »`} />
+        <Progress value={u.percent} size="md" radius="xl" animated striped aria-label={t('seriesBatch.episodes.uploadAria', { name: e.fileName })} />
       </Stack>
     );
   if (u.state === 'error')
@@ -416,11 +421,11 @@ function UploadLine({ episode: e, onRetry }: { episode: Episode; onRetry: () => 
       <Alert color="orange" variant="light" radius="md" p="xs" icon={<IconAlertTriangle size={16} />}>
         <Group justify="space-between" gap="xs" wrap="wrap">
           <Text size="sm" style={{ flex: 1, minWidth: 180 }}>
-            {u.error ?? 'L’envoi n’a pas abouti.'}
+            {u.error ?? t('seriesBatch.episodes.uploadFailed')}
           </Text>
-          {e.file && !/lourd/.test(u.error ?? '') && (
+          {e.file && !isTooBig(e) && (
             <Button size="xs" variant="white" leftSection={<IconRefresh size={14} />} onClick={onRetry}>
-              Réessayer
+              {t('common.retry')}
             </Button>
           )}
         </Group>
@@ -430,12 +435,12 @@ function UploadLine({ episode: e, onRetry }: { episode: Episode; onRetry: () => 
     <Group gap={6} c="green.8" wrap="nowrap" align="flex-start">
       <IconCircleCheck size={16} style={{ flexShrink: 0, marginTop: 2 }} />
       <Text size="sm">
-        Envoyé
-        {e.mediaStatus === 'PROCESSING' || e.mediaStatus === 'UPLOADED' ? ' · préparation pour l’application en cours' : ''}
+        {t('seriesBatch.episodes.sent')}
+        {e.mediaStatus === 'PROCESSING' || e.mediaStatus === 'UPLOADED' ? ` · ${t('seriesBatch.episodes.preparing')}` : ''}
       </Text>
       {e.mediaStatus === 'FAILED' && (
         <Text size="sm" c="orange.8">
-          · ce fichier n’a pas pu être lu : retirez-le et envoyez-en un autre.
+          · {t('seriesBatch.episodes.unreadable')}
         </Text>
       )}
     </Group>

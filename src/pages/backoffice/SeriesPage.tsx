@@ -29,6 +29,8 @@ import { useOrg } from '@/layouts/OrgContext';
 import { coverSourceLabels } from '@/utils/covers';
 import { formatDate, formatDuration } from '@/utils/format';
 import { seriesTypeLabels, teachingDisplayStatus } from '@/utils/labels';
+import { useT } from '@/i18n';
+import { defaultContentLanguage } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
 const DEFAULT_FILTERS = { type: '' };
@@ -36,6 +38,7 @@ const DEFAULT_FILTERS = { type: '' };
 export function SeriesPage() {
   const { org } = useOrg();
   const queryClient = useQueryClient();
+  const { t } = useT();
   const { branchId, select } = useSelectedBranch();
   const [editing, setEditing] = useState<Series | 'new' | null>(null);
   const [episodesOf, setEpisodesOf] = useState<Series | null>(null);
@@ -61,13 +64,13 @@ export function SeriesPage() {
 
   const remove = (s: Series) =>
     modals.openConfirmModal({
-      title: `Supprimer « ${s.title} » ?`,
-      children: <Text size="sm">La série est vide : elle disparaîtra de l’application. Cette action est définitive.</Text>,
-      labels: { confirm: 'Supprimer', cancel: 'Annuler' },
+      title: t('series.deleteTitle', { title: s.title }),
+      children: <Text size="sm">{t('series.deleteText')}</Text>,
+      labels: { confirm: t('common.delete'), cancel: t('common.cancel') },
       confirmProps: { color: 'red' },
       onConfirm: () =>
         void api.delete(`/series/${s.id}`).then(async () => {
-          notifySuccess('Série supprimée.');
+          notifySuccess(t('series.deleted'));
           await queryClient.invalidateQueries({ queryKey: ['branches', branchId, 'series'] });
         }, notifyError),
     });
@@ -75,7 +78,7 @@ export function SeriesPage() {
   const columns: DataTableColumn<Series>[] = [
     {
       key: 'title',
-      header: 'Titre',
+      header: t('series.colTitle'),
       sortable: true,
       card: 'title',
       value: (s) => s.title,
@@ -93,42 +96,42 @@ export function SeriesPage() {
             )}
           </div>
           {s.coverSource !== 'series' && (
-            <Tooltip multiline w={260} label={`Ajoutez une image pour être plus visible. Image utilisée pour l’instant : ${coverSourceLabels[s.coverSource ?? 'none']}.`}>
+            <Tooltip multiline w={260} label={t('series.noImageHint', { source: coverSourceLabels[s.coverSource ?? 'none'] })}>
               <span>
-                <StatusBadge value={{ label: 'Sans image', color: 'gray' }} />
+                <StatusBadge value={{ label: t('series.noImage'), color: 'gray' }} />
               </span>
             </Tooltip>
           )}
         </Group>
       ),
     },
-    { key: 'type', header: 'Type', value: (s) => seriesTypeLabels[s.type], render: (s) => <StatusBadge value={{ label: s.type === 'PODCAST' ? 'Podcast' : 'Série', color: s.type === 'PODCAST' ? 'violet' : 'blue' }} /> },
-    { key: 'teachings', header: 'Épisodes', numeric: true, sortable: true, value: (s) => s._count?.teachings ?? 0 },
-    { key: 'createdAt', header: 'Créée le', sortable: true, visibleFrom: 'sm', value: (s) => s.createdAt, render: (s) => formatDate(s.createdAt) },
+    { key: 'type', header: t('series.colType'), value: (s) => seriesTypeLabels[s.type], render: (s) => <StatusBadge value={{ label: s.type === 'PODCAST' ? t('series.podcast') : t('series.series'), color: s.type === 'PODCAST' ? 'violet' : 'blue' }} /> },
+    { key: 'teachings', header: t('series.colEpisodes'), numeric: true, sortable: true, value: (s) => s._count?.teachings ?? 0 },
+    { key: 'createdAt', header: t('series.colCreated'), sortable: true, visibleFrom: 'sm', value: (s) => s.createdAt, render: (s) => formatDate(s.createdAt) },
   ];
 
   return (
     <>
       <PageHeader
-        title="Séries et podcasts"
-        description="Regroupez vos enseignements en séries de prédications ou en podcasts, et choisissez l’ordre des épisodes."
+        title={t('series.title')}
+        description={t('series.description')}
         actions={
           isManager && (
             <Button size="md" leftSection={<IconPlus size={18} />} onClick={() => setEditing('new')}>
-              Nouvelle série
+              {t('series.new')}
             </Button>
           )
         }
       />
       <Group justify="space-between" align="flex-end" mb="md" wrap="wrap">
         <FilterChips
-          label="Type"
+          label={t('series.colType')}
           value={table.filters.type}
           onChange={(v) => table.setFilter('type', v)}
           options={[
-            { value: '', label: 'Toutes' },
-            { value: 'SERIES', label: 'Séries de prédications' },
-            { value: 'PODCAST', label: 'Podcasts' },
+            { value: '', label: t('series.filterAll') },
+            { value: 'SERIES', label: t('series.filterSeries') },
+            { value: 'PODCAST', label: t('series.filterPodcasts') },
           ]}
         />
         <BranchPicker value={branchId} onChange={select} />
@@ -140,31 +143,31 @@ export function SeriesPage() {
           columns={columns}
           data={series.data}
           rowKey={(s) => s.id}
-          unit={['série', 'séries']}
+          unit={[t('series.unitOne'), t('series.unitOther')]}
           state={table}
           mode="client"
           loading={series.isLoading}
           fetching={series.isFetching}
           error={series.error}
           onRetry={() => void series.refetch()}
-          search={{ placeholder: 'Rechercher une série…' }}
+          search={{ placeholder: t('series.searchPlaceholder') }}
           empty={{
             icon: IconPlaylist,
-            title: 'Aucune série dans cette branche',
-            description: 'Une série regroupe plusieurs messages sur un même sujet ; un podcast, une émission régulière.',
+            title: t('series.emptyTitle'),
+            description: t('series.emptyText'),
             action: isManager && (
               <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
-                Créer une série
+                {t('series.create')}
               </Button>
             ),
           }}
           onRowClick={(s) => setEpisodesOf(s)}
-          rowLabel={(s) => `Voir les épisodes de ${s.title}`}
+          rowLabel={(s) => t('series.viewEpisodes', { title: s.title })}
           rowActions={(s) => [
-            { label: 'Épisodes et ordre', icon: IconListNumbers, onClick: () => setEpisodesOf(s) },
-            { label: 'Modifier', icon: IconPencil, hidden: !isManager, onClick: () => setEditing(s) },
+            { label: t('series.episodesOrder'), icon: IconListNumbers, onClick: () => setEpisodesOf(s) },
+            { label: t('common.edit'), icon: IconPencil, hidden: !isManager, onClick: () => setEditing(s) },
             {
-              label: 'Supprimer',
+              label: t('common.delete'),
               icon: IconTrash,
               color: 'red',
               divider: true,
@@ -173,7 +176,7 @@ export function SeriesPage() {
               onClick: () => remove(s),
             },
           ]}
-          exportName="series"
+          exportName={t('series.exportName')}
         />
       )}
       {branchId && <SeriesModal branchId={branchId} editing={editing} onClose={() => setEditing(null)} />}
@@ -185,6 +188,7 @@ export function SeriesPage() {
 /** Épisodes d'une série dans l'ordre, avec flèches pour le changer (responsables). */
 function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series | null; orgId: string; canReorder: boolean; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { t } = useT();
   const episodes = useQuery({
     queryKey: ['branches', series?.branchId, 'teachings', 'series', series?.id],
     queryFn: () =>
@@ -193,13 +197,13 @@ function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series
   });
   const [order, setOrder] = useState<string[] | null>(null);
   const items = episodes.data?.items ?? [];
-  const ids = order ?? items.map((t) => t.id);
-  const sorted = ids.map((id) => items.find((t) => t.id === id)!).filter(Boolean);
+  const ids = order ?? items.map((ep) => ep.id);
+  const sorted = ids.map((id) => items.find((ep) => ep.id === id)!).filter(Boolean);
 
   const save = useMutation({
     mutationFn: () => api.patch(`/series/${series!.id}/episodes`, { teachingIds: ids }),
     onSuccess: async () => {
-      notifySuccess('Ordre des épisodes enregistré.');
+      notifySuccess(t('series.orderSaved'));
       setOrder(null);
       await queryClient.invalidateQueries({ queryKey: ['branches', series?.branchId] });
       await queryClient.invalidateQueries({ queryKey: ['organizations', orgId, 'teachings'] });
@@ -230,39 +234,39 @@ function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series
       ) : sorted.length === 0 ? (
         <Stack align="center" py="xl" gap="sm">
           <Text c="dimmed" ta="center">
-            Aucun épisode pour le moment. Choisissez cette série dans la fiche d’un enseignement pour l’y ajouter.
+            {t('series.noEpisodes')}
           </Text>
           <Button component={Link} to={`/o/${orgId}/teachings/new?branch=${series?.branchId}`} leftSection={<IconPlus size={16} />}>
-            Nouvel enseignement
+            {t('teachings.new')}
           </Button>
         </Stack>
       ) : (
         <Stack gap="xs">
           <Text size="sm" c="dimmed">
-            Les fidèles écoutent les épisodes dans cet ordre. {canReorder ? 'Utilisez les flèches pour le changer, puis enregistrez.' : ''}
+            {t('series.orderHint')} {canReorder ? t('series.orderHintArrows') : ''}
           </Text>
-          {sorted.map((t, i) => (
-            <Group key={t.id} wrap="nowrap" gap="sm" p="sm" style={{ border: '1px solid var(--app-border)', borderRadius: 12 }}>
+          {sorted.map((ep, i) => (
+            <Group key={ep.id} wrap="nowrap" gap="sm" p="sm" style={{ border: '1px solid var(--app-border)', borderRadius: 12 }}>
               <Text fw={700} w={28} ta="right" c="dimmed">
                 {i + 1}
               </Text>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <Text fw={600} truncate component={Link} to={`/o/${orgId}/teachings/${t.id}`} c="dark" style={{ display: 'block' }}>
-                  {t.title}
+                <Text fw={600} truncate component={Link} to={`/o/${orgId}/teachings/${ep.id}`} c="dark" style={{ display: 'block' }}>
+                  {ep.title}
                 </Text>
                 <Group gap={6}>
-                  <StatusBadge value={teachingDisplayStatus(t)} />
+                  <StatusBadge value={teachingDisplayStatus(ep)} />
                   <Text size="xs" c="dimmed">
-                    {formatDuration(t.media?.durationSec)}
+                    {formatDuration(ep.media?.durationSec)}
                   </Text>
                 </Group>
               </div>
               {canReorder && (
                 <Group gap={2} wrap="nowrap">
-                  <ActionIcon variant="subtle" color="gray" size="lg" aria-label={`Monter ${t.title}`} disabled={i === 0} onClick={() => move(i, -1)}>
+                  <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('series.moveUp', { title: ep.title })} disabled={i === 0} onClick={() => move(i, -1)}>
                     <IconArrowUp size={18} />
                   </ActionIcon>
-                  <ActionIcon variant="subtle" color="gray" size="lg" aria-label={`Descendre ${t.title}`} disabled={i === sorted.length - 1} onClick={() => move(i, 1)}>
+                  <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('series.moveDown', { title: ep.title })} disabled={i === sorted.length - 1} onClick={() => move(i, 1)}>
                     <IconArrowDown size={18} />
                   </ActionIcon>
                 </Group>
@@ -273,11 +277,11 @@ function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series
             <Group justify="flex-end" mt="md">
               {order && (
                 <Button variant="default" onClick={() => setOrder(null)}>
-                  Annuler
+                  {t('common.cancel')}
                 </Button>
               )}
               <Button loading={save.isPending} disabled={!order} onClick={() => save.mutate()}>
-                Enregistrer l’ordre
+                {t('series.saveOrder')}
               </Button>
             </Group>
           )}
@@ -289,10 +293,11 @@ function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series
 
 function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing: Series | 'new' | null; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const { t } = useT();
   const existing = editing !== 'new' ? editing : null;
   const form = useForm({
-    initialValues: { title: '', description: '', type: 'SERIES' as SeriesType, coverId: null as string | null, language: 'fr' as ContentLanguage },
-    validate: { title: (v) => (v.trim().length >= 2 ? null : 'Titre requis') },
+    initialValues: { title: '', description: '', type: 'SERIES' as SeriesType, coverId: null as string | null, language: defaultContentLanguage() as ContentLanguage },
+    validate: { title: (v) => (v.trim().length >= 2 ? null : t('series.titleRequired')) },
   });
   const [openedFor, setOpenedFor] = useState<typeof editing>(null);
   if (editing !== openedFor) {
@@ -300,7 +305,7 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
     form.setValues(
       existing
         ? { title: existing.title, description: existing.description ?? '', type: existing.type, coverId: existing.coverId, language: existing.language ?? 'fr' }
-        : { title: '', description: '', type: 'SERIES', coverId: null, language: 'fr' },
+        : { title: '', description: '', type: 'SERIES', coverId: null, language: defaultContentLanguage() },
     );
   }
 
@@ -319,7 +324,7 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
       return existing ? api.patch(`/series/${existing.id}`, body) : api.post(`/branches/${branchId}/series`, body);
     },
     onSuccess: async () => {
-      notifySuccess('Série enregistrée.');
+      notifySuccess(t('series.saved'));
       onClose();
       await queryClient.invalidateQueries({ queryKey: ['branches', branchId, 'series'] });
     },
@@ -327,57 +332,57 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
   });
 
   return (
-    <Modal opened={editing !== null} onClose={onClose} title={existing ? 'Modifier la série' : 'Nouvelle série'} size="lg">
+    <Modal opened={editing !== null} onClose={onClose} title={existing ? t('series.editTitle') : t('series.new')} size="lg">
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack>
           <SegmentedControl
             data={[
-              { value: 'SERIES', label: 'Série de prédications' },
-              { value: 'PODCAST', label: 'Podcast' },
+              { value: 'SERIES', label: t('labels.seriesType.SERIES') },
+              { value: 'PODCAST', label: t('labels.seriesType.PODCAST') },
             ]}
             {...form.getInputProps('type')}
           />
-          <TextInput label="Titre" {...form.getInputProps('title')} />
-          <Textarea label="Description" minRows={3} {...form.getInputProps('description')} />
+          <TextInput label={t('series.colTitle')} {...form.getInputProps('title')} />
+          <Textarea label={t('series.descriptionLabel')} minRows={3} {...form.getInputProps('description')} />
           <ContentLanguageField
             id="series-language"
-            label="Langue"
-            description={existing ? 'Proposée par défaut pour les prochains épisodes (les épisodes déjà envoyés gardent la leur).' : 'Proposée par défaut pour chaque épisode.'}
+            label={t('series.language')}
+            description={existing ? t('series.languageHintExisting') : t('series.languageHintNew')}
             value={form.values.language}
             onChange={(language) => form.setFieldValue('language', language)}
           />
           <Text fw={600} size="sm">
-            Image d’illustration (pochette)
+            {t('series.coverLabel')}
           </Text>
           <MediaUploader branchId={branchId} kind="IMAGE" compact mediaId={form.values.coverId} onUploaded={(m) => form.setFieldValue('coverId', m.id)} />
           {form.values.coverId && (
             <Button variant="subtle" color="gray" size="xs" leftSection={<IconPhotoOff size={14} />} onClick={() => form.setFieldValue('coverId', null)} style={{ alignSelf: 'flex-start' }}>
-              Retirer l’image
+              {t('series.removeImage')}
             </Button>
           )}
           {pendingCoverId ? (
             <CoverPreview
               seed={existing?.id ?? 'nouvelle'}
-              title={form.values.title || 'Titre'}
+              title={form.values.title || t('series.colTitle')}
               squareUrl={pendingCover.data?.previewUrl}
               wideUrl={pendingCover.data?.previewUrl}
               source="series"
-              note="aperçu avant enregistrement"
+              note={t('series.previewBeforeSave')}
             />
           ) : existing && !(existing.coverId && !form.values.coverId) ? (
             <CoverPreview seed={existing.id} title={existing.title} squareUrl={existing.coverUrl} wideUrl={existing.coverWideUrl} source={existing.coverSource} />
           ) : (
             <CoverPreview
               seed={existing?.id ?? 'nouvelle'}
-              title={form.values.title || 'Titre'}
+              title={form.values.title || t('series.colTitle')}
               squareUrl={null}
               wideUrl={null}
               source={null}
-              note="enregistrez pour voir l’image de secours (miniature du premier épisode vidéo ou logo du ministère)"
+              note={t('series.fallbackNote')}
             />
           )}
           <Button type="submit" loading={save.isPending}>
-            Enregistrer
+            {t('common.save')}
           </Button>
         </Stack>
       </form>

@@ -9,8 +9,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api, type UploadProgress } from '@/api/client';
 import type { LibraryMedia, Media, Series, Teaching } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
-import { formatDuration, fullName } from '@/utils/format';
+import { dateFormat, formatDuration, fullName } from '@/utils/format';
 import { languageLabel } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { titleFromFileName } from '../series-batch/filename';
@@ -29,18 +30,13 @@ import { InfoFields } from './InfoFields';
 import { defaultPlan, forget, kindToSeriesType, kindWords, remember, remembered, seriesTypeToKind, splitFileDate, todayIn, type PublishPlan, type TeachingKind } from './kinds';
 import { PublishChoice } from './PublishChoice';
 import { type FormBlocker, type RecapRow, ReviewPanel } from './ReviewPanel';
-import { EMPTY_NEW_SERIES, type NewSeriesDraft, useCreateSeries } from './newSeries';
+import { emptyNewSeries, type NewSeriesDraft, useCreateSeries } from './newSeries';
 import { SeriesPicker } from './SeriesPicker';
 import { TypeChoice } from './TypeChoice';
 import { useMedia, usePublishableBranches, useTeachingData } from './useTeachingData';
 
-const STEPS = [
-  { label: 'Type', description: 'Seul ou épisode' },
-  { label: 'Fichier', description: 'Audio ou vidéo' },
-  { label: 'Informations', description: 'Titre, description…' },
-  { label: 'Publication', description: 'Quand ?' },
-  { label: 'Vérifier et envoyer', description: 'Récapitulatif' },
-];
+/** Étapes (libellés : teachingForm.wizard.step.<clé> et <clé>Desc). */
+const STEPS = ['type', 'file', 'info', 'publish', 'review'] as const;
 const LAST = STEPS.length - 1;
 
 /** Champs rangés dans « Plus d'options » pour un épisode */
@@ -56,6 +52,7 @@ const pauseAll = () => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail
  */
 export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null; onBatch: () => void }) {
   const { org } = useOrg();
+  const { t, lang } = useT();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -70,14 +67,14 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const [draftId, setDraftId] = useState<string | null>(resumeId);
   const draftIdRef = useRef(resumeId);
   const teaching = useQuery({ queryKey: ['teachings', draftId], queryFn: () => api.get<Teaching>(`/teachings/${draftId}`), enabled: Boolean(draftId) });
-  const t = teaching.data;
+  const draft = teaching.data;
 
   // ── Branche ──
   const { publishable, loading: branchesLoading } = usePublishableBranches(org.id);
   const fromUrl = params.get('branch');
   const [chosenBranch, setChosenBranch] = useState<string | null>(null);
-  const branchId = t?.branchId ?? chosenBranch ?? (publishable.some((b) => b.id === fromUrl) ? fromUrl : (publishable[0]?.id ?? null));
-  const data = useTeachingData(branchId, t);
+  const branchId = draft?.branchId ?? chosenBranch ?? (publishable.some((b) => b.id === fromUrl) ? fromUrl : (publishable[0]?.id ?? null));
+  const data = useTeachingData(branchId, draft);
   const seriesList = data.series.data ?? [];
 
   // ── État de l'assistant ──
@@ -85,7 +82,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
   const [plan, setPlan] = useState<PublishPlan>(() => defaultPlan(tz));
-  const [newSeries, setNewSeries] = useState<NewSeriesDraft>(EMPTY_NEW_SERIES);
+  const [newSeries, setNewSeries] = useState<NewSeriesDraft>(emptyNewSeries);
   const [local, setLocal] = useState<LocalFile | null>(null);
   const [upload, setUpload] = useState<{ percent: number; fileName: string } | null>(null);
   const [errors, setErrors] = useState<{ kind?: string; series?: string; file?: string; plan?: string | null }>({});
@@ -94,7 +91,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const createSeries = useCreateSeries(branchId);
 
   const editor = useTeachingEditor({
-    teaching: t,
+    teaching: draft,
     branchId,
     autosave: false,
     uploading: Boolean(upload),
@@ -107,12 +104,12 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
 
   // ── Reprise d'un brouillon (une seule fois) : type, étape atteinte, choix de publication ──
   const [resumedFor, setResumedFor] = useState<string | null>(null);
-  if (t && resumeId === t.id && resumedFor !== t.id) {
-    setResumedFor(t.id);
-    setKind(seriesTypeToKind(t.series?.type));
-    const mem = remembered(t.id);
+  if (draft && resumeId === draft.id && resumedFor !== draft.id) {
+    setResumedFor(draft.id);
+    setKind(seriesTypeToKind(draft.series?.type));
+    const mem = remembered(draft.id);
     const raw = params.get('etape');
-    setStep(raw !== null && Number.isFinite(Number(raw)) ? Math.min(LAST, Math.max(0, Number(raw))) : (mem?.step ?? (t.mediaId ? 2 : 1)));
+    setStep(raw !== null && Number.isFinite(Number(raw)) ? Math.min(LAST, Math.max(0, Number(raw))) : (mem?.step ?? (draft.mediaId ? 2 : 1)));
     setMaxStep(LAST);
     if (mem?.plan) setPlan(mem.plan);
   }
@@ -181,31 +178,31 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   });
 
   if (branchesLoading || (draftId && teaching.isLoading)) return <FormSkeleton />;
-  if (!publishable.length && !t) {
+  if (!publishable.length && !draft) {
     return (
       <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-        Vous n’avez pas encore de rôle de prédicateur ou de responsable : demandez à votre administrateur de vous ajouter à une branche.
+        {t('teachingForm.wizard.noRole')}
       </Alert>
     );
   }
   if (draftId && teaching.error) {
     return (
-      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title="Ce brouillon n’est plus disponible">
-        Il a peut-être été supprimé ou déjà envoyé.{' '}
+      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title={t('teachingForm.wizard.draftGoneTitle')}>
+        {t('teachingForm.wizard.draftGone')}{' '}
         <Anchor component={Link} to={`${base}/teachings/new`} reloadDocument>
-          Commencer un nouveau message
+          {t('teachingForm.wizard.startNew')}
         </Anchor>
       </Alert>
     );
   }
-  if (t && t.status !== 'DRAFT' && !busy) {
+  if (draft && draft.status !== 'DRAFT' && !busy) {
     return (
-      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title="Ce message a déjà été envoyé">
+      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title={t('teachingForm.wizard.alreadySentTitle')}>
         <Text size="sm" mb="sm">
-          « {t.title} » n’est plus un brouillon. Vous pouvez le modifier depuis sa fiche.
+          {t('teachingForm.wizard.alreadySent', { title: draft.title })}
         </Text>
-        <Button component={Link} to={`${base}/teachings/${t.id}`}>
-          Ouvrir la fiche
+        <Button component={Link} to={`${base}/teachings/${draft.id}`}>
+          {t('teachingForm.wizard.openPage')}
         </Button>
       </Alert>
     );
@@ -216,8 +213,8 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const verified = org.verificationStatus === 'VERIFIED';
   const isEpisode = kind === 'series' || kind === 'podcast';
   const w = kindWords(kind ?? 'series');
-  const branchName = publishable.find((b) => b.id === branchId)?.name ?? t?.branch.name;
-  const preacherLabel = (data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))?.label ?? fullName(user)).replace(' (moi)', '');
+  const branchName = publishable.find((b) => b.id === branchId)?.name ?? draft?.branch.name;
+  const preacherLabel = (data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))?.label ?? fullName(user)).replace(t('teachingForm.me', { name: '' }), '');
   const fileName = local?.name ?? media.data?.originalName ?? upload?.fileName ?? null;
 
   // ── Navigation ──
@@ -243,7 +240,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     if (k === 'single') {
       form.setFieldValue('seriesId', null);
       form.setFieldValue('episodeNumber', '');
-      setNewSeries(EMPTY_NEW_SERIES);
+      setNewSeries(emptyNewSeries());
     } else if (selectedSeries && selectedSeries.type !== kindToSeriesType(k)) {
       form.setFieldValue('seriesId', null);
       form.setFieldValue('episodeNumber', '');
@@ -301,8 +298,8 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const scheduleError = (): string | null => {
     if (plan.mode !== 'SCHEDULE') return null;
     const iso = localToIso(plan.date, plan.time, tz);
-    if (!iso) return 'Indiquez le jour et l’heure de publication.';
-    if (new Date(iso).getTime() <= now + 60_000) return 'Choisissez un jour et une heure à venir.';
+    if (!iso) return t('teachingForm.wizard.err.scheduleMissing');
+    if (new Date(iso).getTime() <= now + 60_000) return t('teachingForm.wizard.err.schedulePast');
     return null;
   };
 
@@ -310,7 +307,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     setBusy(true);
     try {
       if (step === 0) {
-        if (!kind) return setErrors({ kind: 'Choisissez une des trois réponses pour continuer.' });
+        if (!kind) return setErrors({ kind: t('teachingForm.wizard.err.kind') });
         if (isEpisode && !form.getValues().seriesId) {
           if (newSeries.open && newSeries.title.trim().length >= 2) {
             // Nouvelle série remplie mais pas encore créée : on la crée pour l'utilisateur
@@ -318,13 +315,13 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
             if (!s) return;
             selectSeries(s);
             form.setFieldValue('episodeNumber', 1);
-            setNewSeries(EMPTY_NEW_SERIES);
+            setNewSeries(emptyNewSeries());
           } else {
             setFocusField(newSeries.open ? 'teaching-new-series' : 'teaching-series');
             return setErrors({
               series: newSeries.open
-                ? `Donnez un nom ${w.of} (au moins 2 lettres).`
-                : `Choisissez ${w.the} dans la liste, ou créez-${kind === 'podcast' ? 'en un nouveau' : 'en une nouvelle'}.`,
+                ? t('teachingForm.wizard.err.seriesName', { of: w.of })
+                : t(kind === 'podcast' ? 'teachingForm.wizard.err.choosePodcast' : 'teachingForm.wizard.err.chooseSeries'),
             });
           }
         }
@@ -336,7 +333,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       if (step === 1) {
         if (!form.getValues().mediaId && !upload) {
           setFocusField('teaching-file');
-          return setErrors({ file: 'Ajoutez l’audio ou la vidéo du message, ou choisissez « Ajouter le fichier plus tard ».' });
+          return setErrors({ file: t('teachingForm.wizard.err.file') });
         }
         setErrors({});
         guessTitle(fileName);
@@ -373,7 +370,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       const saved = await saveDraft();
       if (!saved) return;
       if (plan.mode === 'DRAFT') {
-        notifySuccess('Brouillon enregistré. Reprenez-le quand vous voulez depuis « Nouvel enseignement » ou « Enseignements ».');
+        notifySuccess(t('teachingForm.wizard.draftSaved'));
         remember(saved.id, { step: LAST, plan });
         editor.allowLeave();
         await queryClient.invalidateQueries({ queryKey: ['organizations', org.id] });
@@ -385,10 +382,12 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       forget(saved.id);
       notifySuccess(
         updated.status === 'PENDING_APPROVAL'
-          ? 'Merci ! Votre message est envoyé à votre responsable pour validation.'
+          ? t('teachingForm.wizard.sentForApproval')
           : scheduledAt
-            ? `C’est programmé : votre message apparaîtra le ${dayjs(scheduledAt).tz(tz).format('dddd D MMMM [à] HH:mm')}.`
-            : 'Votre message est publié : il est visible dans l’application.',
+            ? t('teachingForm.wizard.scheduled', {
+                date: dayjs(scheduledAt).tz(tz).format(lang === 'en' ? 'dddd, MMMM D [at] h:mm A' : 'dddd D MMMM [à] HH:mm'),
+              })
+            : t('teachingForm.wizard.published'),
       );
       queryClient.setQueryData(['teachings', updated.id], (old: Teaching | undefined) => (old ? { ...old, ...updated } : updated));
       await queryClient.invalidateQueries({ queryKey: ['organizations'] });
@@ -404,9 +403,9 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const leaveToBatch = () => {
     if (!upload) return onBatch();
     modals.openConfirmModal({
-      title: 'Votre fichier est encore en cours d’envoi',
-      children: <Text size="sm">Si vous changez maintenant, l’envoi s’arrête. Ce qui est déjà enregistré reste dans le brouillon.</Text>,
-      labels: { confirm: 'Changer quand même', cancel: 'Rester et attendre' },
+      title: t('teachingForm.wizard.uploadingTitle'),
+      children: <Text size="sm">{t('teachingForm.wizard.uploadingText')}</Text>,
+      labels: { confirm: t('teachingForm.wizard.switchAnyway'), cancel: t('teachingForm.wizard.stayAndWait') },
       confirmProps: { color: 'orange' },
       onConfirm: onBatch,
     });
@@ -415,64 +414,89 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   // ── Ce qui manque avant l'envoi ──
   const publishing = plan.mode !== 'DRAFT';
   const blockers: FormBlocker[] = [];
-  if (!kind) blockers.push({ text: 'Dites s’il s’agit d’un message seul ou d’un épisode.', step: 0, field: 'teaching-kind' });
-  else if (isEpisode && !v.seriesId) blockers.push({ text: `Choisissez ${w.the} de cet épisode.`, step: 0, field: 'teaching-series' });
-  if (upload) blockers.push({ text: `Le fichier est encore en cours d’envoi (${upload.percent} %) : patientez, le bouton s’activera tout seul.` });
-  else if (!v.mediaId && publishing) blockers.push({ text: 'Ajoutez l’audio ou la vidéo du message.', step: 1, field: 'teaching-file' });
-  if (media.data?.status === 'FAILED') blockers.push({ text: 'Le fichier n’a pas pu être lu : envoyez-en un autre.', step: 1, field: 'teaching-file' });
-  if (v.title.trim().length < 2) blockers.push({ text: 'Donnez un titre au message.', step: 2, field: 'teaching-title' });
+  if (!kind) blockers.push({ text: t('teachingForm.wizard.block.kind'), step: 0, field: 'teaching-kind' });
+  else if (isEpisode && !v.seriesId) blockers.push({ text: t('teachingForm.wizard.block.series', { the: w.the }), step: 0, field: 'teaching-series' });
+  if (upload) blockers.push({ text: t('teachingForm.wizard.block.uploading', { percent: upload.percent }) });
+  else if (!v.mediaId && publishing) blockers.push({ text: t('teachingForm.wizard.block.file'), step: 1, field: 'teaching-file' });
+  if (media.data?.status === 'FAILED') blockers.push({ text: t('teachingForm.wizard.block.failed'), step: 1, field: 'teaching-file' });
+  if (v.title.trim().length < 2) blockers.push({ text: t('teachingForm.wizard.block.title'), step: 2, field: 'teaching-title' });
   if (publishing) {
-    if (!verified) blockers.push({ text: 'Votre ministère doit d’abord être vérifié par l’équipe Eclesify : choisissez « Garder en brouillon » en attendant.', step: 3, field: 'teaching-publish' });
+    if (!verified) blockers.push({ text: t('teachingForm.wizard.block.verify'), step: 3, field: 'teaching-publish' });
     if (media.data && (media.data.status === 'PROCESSING' || media.data.status === 'UPLOADED'))
-      blockers.push({ text: 'Le fichier est encore en préparation (quelques minutes). Le bouton s’activera tout seul ; vous pouvez aussi garder le message en brouillon.' });
+      blockers.push({ text: t('teachingForm.wizard.block.processing') });
     const err = scheduleError();
     if (err) blockers.push({ text: err, step: 3, field: 'teaching-schedule-date' });
   }
 
   // ── Textes du résumé et du récapitulatif ──
   const kindText = !kind
-    ? 'À choisir'
+    ? t('teachingForm.wizard.kind.toChoose')
     : kind === 'single'
-      ? 'Un message seul'
+      ? t('teachingForm.wizard.kind.single')
       : selectedSeries
-        ? `${w.Label} « ${selectedSeries.title} »${v.episodeNumber ? ` · épisode ${v.episodeNumber}` : ''}`
-        : `Épisode ${kind === 'podcast' ? 'd’un podcast' : 'd’une série'} (à choisir)`;
+        ? `${t('teachingForm.wizard.seriesLabel', { of: w.Label, title: selectedSeries.title })}${v.episodeNumber ? t('teachingForm.wizard.kind.episodeNumber', { n: v.episodeNumber }) : ''}`
+        : t(kind === 'podcast' ? 'teachingForm.wizard.kind.podcastEpisode' : 'teachingForm.wizard.kind.seriesEpisode');
   const fileText = upload
-    ? `Envoi en cours : ${upload.percent} %`
+    ? t('teachingForm.wizard.file.uploading', { percent: upload.percent })
     : v.mediaId
-      ? `${fileName ?? 'Fichier envoyé'}${media.data?.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}${
-          media.data?.status === 'READY' ? ' · prêt' : media.data?.status === 'FAILED' ? ' · illisible' : media.data ? ' · en préparation' : ''
+      ? `${fileName ?? t('teachingForm.wizard.file.sent')}${media.data?.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}${
+          media.data?.status === 'READY'
+            ? t('teachingForm.wizard.file.ready')
+            : media.data?.status === 'FAILED'
+              ? t('teachingForm.wizard.file.failed')
+              : media.data
+                ? t('teachingForm.wizard.file.preparing')
+                : ''
         }`
-      : 'Aucun pour l’instant';
+      : t('teachingForm.wizard.file.none');
   const planText =
     plan.mode === 'DRAFT'
-      ? 'Garder en brouillon'
+      ? t('teachingForm.wizard.plan.draft')
       : plan.mode === 'SCHEDULE'
-        ? `${needsApproval ? 'Après validation, le ' : 'Le '}${plan.date && plan.time ? dayjs(`${plan.date} ${plan.time}`).format('D MMMM YYYY [à] HH:mm') : '—'}`
+        ? t(needsApproval ? 'teachingForm.wizard.plan.scheduleAfterApproval' : 'teachingForm.wizard.plan.schedule', {
+            date:
+              plan.date && plan.time
+                ? dayjs(`${plan.date} ${plan.time}`).format(lang === 'en' ? 'MMMM D, YYYY [at] h:mm A' : 'D MMMM YYYY [à] HH:mm')
+                : '—',
+          })
         : needsApproval
-          ? 'Envoi pour validation'
-          : 'Publier maintenant';
+          ? t('teachingForm.wizard.plan.approval')
+          : t('teachingForm.wizard.plan.now');
   const themeNames = [...(data.themes.data ?? []), ...data.extraThemes].filter((th) => v.themeIds.includes(th.id)).map((th) => th.name);
-  const coverText = v.coverId ? 'Votre image' : selectedSeries?.coverId ? `Celle ${w.of}` : 'Choisie automatiquement';
+  const coverText = v.coverId
+    ? t('teachingForm.wizard.cover.yours')
+    : selectedSeries?.coverId
+      ? t('teachingForm.wizard.cover.series', { of: w.of })
+      : t('teachingForm.wizard.cover.auto');
   const rows: RecapRow[] = [
-    { label: 'Type', value: kindText, step: 0, field: isEpisode ? 'teaching-episode' : 'teaching-kind' },
-    { label: 'Fichier', value: fileText, step: 1, field: 'teaching-file' },
-    { label: 'Titre', value: v.title.trim() || '—', step: 2, field: 'teaching-title' },
+    { label: t('teachingForm.wizard.row.type'), value: kindText, step: 0, field: isEpisode ? 'teaching-episode' : 'teaching-kind' },
+    { label: t('teachingForm.wizard.row.file'), value: fileText, step: 1, field: 'teaching-file' },
+    { label: t('teachingForm.wizard.row.title'), value: v.title.trim() || '—', step: 2, field: 'teaching-title' },
     {
-      label: isEpisode ? 'Petite description' : 'Présentation',
-      value: v.description.trim() || (isEpisode ? 'Pas encore — conseillée pour donner envie d’écouter' : '—'),
+      label: isEpisode ? t('teachingForm.wizard.row.shortDescription') : t('teachingForm.wizard.row.presentation'),
+      value: v.description.trim() || (isEpisode ? t('teachingForm.wizard.row.noDescription') : '—'),
       step: 2,
       field: 'teaching-description',
     },
-    { label: 'Prédicateur', value: preacherLabel, step: 2, field: 'teaching-preacher' },
-    { label: 'Date du message', value: v.preachedOn ? dayjs(v.preachedOn).format('dddd D MMMM YYYY') : '—', step: 2, field: 'teaching-date' },
-    { label: 'Versets', value: v.bibleReferences.join(' · ') || '—', step: 2 },
-    { label: 'Thèmes', value: themeNames.join(', ') || '—', step: 2 },
-    { label: 'Image', value: coverText, step: 2 },
-    { label: 'Langue', value: languageLabel(v.language), step: 2, field: 'teaching-language' },
-    { label: 'Commentaires', value: v.commentsEnabled ? 'Autorisés' : 'Désactivés', step: 2, field: 'teaching-comments' },
-    ...(publishable.length > 1 && branchName ? [{ label: 'Branche', value: branchName, step: 0, field: 'teaching-branch' }] : []),
-    { label: 'Publication', value: planText, step: 3, field: 'teaching-publish' },
+    { label: t('teachingForm.wizard.row.preacher'), value: preacherLabel, step: 2, field: 'teaching-preacher' },
+    {
+      label: t('teachingForm.wizard.row.date'),
+      value: v.preachedOn ? dayjs(v.preachedOn).format(lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd D MMMM YYYY') : '—',
+      step: 2,
+      field: 'teaching-date',
+    },
+    { label: t('teachingForm.wizard.row.verses'), value: v.bibleReferences.join(' · ') || '—', step: 2 },
+    { label: t('teachingForm.wizard.row.themes'), value: themeNames.join(', ') || '—', step: 2 },
+    { label: t('teachingForm.wizard.row.image'), value: coverText, step: 2 },
+    { label: t('teachingForm.wizard.row.language'), value: languageLabel(v.language), step: 2, field: 'teaching-language' },
+    {
+      label: t('teachingForm.wizard.row.comments'),
+      value: v.commentsEnabled ? t('teachingForm.wizard.row.commentsOn') : t('teachingForm.wizard.row.commentsOff'),
+      step: 2,
+      field: 'teaching-comments',
+    },
+    ...(publishable.length > 1 && branchName ? [{ label: t('teachingForm.wizard.row.branch'), value: branchName, step: 0, field: 'teaching-branch' }] : []),
+    { label: t('teachingForm.wizard.row.publish'), value: planText, step: 3, field: 'teaching-publish' },
   ];
 
   const src = local?.url ?? media.data?.previewUrl ?? null;
@@ -480,26 +504,26 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     src && v.mediaId ? (
       <div className={classes.panel}>
         <Text fw={700} mb="xs">
-          Une dernière écoute ?
+          {t('teachingForm.wizard.lastListen')}
         </Text>
         <PreviewPlayer
           key={src}
           id="teaching-review-preview"
           src={src}
           kind={local?.kind ?? (media.data?.kind === 'VIDEO' ? 'VIDEO' : 'AUDIO')}
-          label={v.title.trim() || 'le message'}
+          label={v.title.trim() || t('teachingForm.file.theMessage')}
         />
       </div>
     ) : null;
 
   const preview = (
     <AppPreview
-      seed={t?.id ?? 'nouveau'}
+      seed={draft?.id ?? 'nouveau'}
       title={v.title}
       preacherName={preacherLabel}
       preacherTitle={v.preacherId && v.preacherId !== user?.id ? undefined : user?.preacherTitle}
       orgName={org.acronym ?? org.name}
-      coverUrl={v.coverId === (t?.coverId ?? null) ? (t?.coverUrl ?? selectedSeries?.coverUrl) : null}
+      coverUrl={v.coverId === (draft?.coverId ?? null) ? (draft?.coverUrl ?? selectedSeries?.coverUrl) : null}
       fallbackUrl={org.logoUrl}
       durationSec={media.data?.durationSec}
       kind={media.data?.kind === 'VIDEO' || local?.kind === 'VIDEO' ? 'VIDEO' : v.mediaId ? 'AUDIO' : null}
@@ -513,19 +537,19 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     <DraftSaveIndicator save={{ state: editor.saveState, at: editor.savedAt }} onRetry={() => void saveDraft()} />
   ) : (
     <Text size="sm" c="dimmed">
-      {v.title.trim().length >= 2 ? 'Le brouillon sera enregistré au prochain « Suivant ».' : 'Le brouillon sera enregistré dès que le message aura un titre.'}
+      {v.title.trim().length >= 2 ? t('teachingForm.wizard.saveOnNext') : t('teachingForm.wizard.saveWhenTitled')}
     </Text>
   );
 
   // ── Contenu des étapes (toutes montées : un envoi en cours continue quand on change d'étape) ──
   const stepContent: ReactNode[] = [
-    <EditorCard key="type" title="Qu’enregistrez-vous ?" description="Choisissez la réponse qui correspond à ce message.">
+    <EditorCard key="type" title={t('teachingForm.wizard.card.typeTitle')} description={t('teachingForm.wizard.card.typeDesc')}>
       <Stack gap="xl">
         {publishable.length > 1 && (
           <Select
             id="teaching-branch"
-            label="Église ou branche"
-            description={draftId ? 'Le brouillon est déjà enregistré dans cette branche.' : 'Là où ce message a été prêché.'}
+            label={t('teachingForm.wizard.branch')}
+            description={draftId ? t('teachingForm.wizard.branchLocked') : t('teachingForm.wizard.branchHelp')}
             size="md"
             data={publishable.map((b) => ({ value: b.id, label: `${'— '.repeat(b.depth)}${b.name}` }))}
             value={branchId}
@@ -534,7 +558,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
               setChosenBranch(id);
               form.setFieldValue('seriesId', null);
               form.setFieldValue('episodeNumber', '');
-              setNewSeries(EMPTY_NEW_SERIES);
+              setNewSeries(emptyNewSeries());
             }}
             allowDeselect={false}
             disabled={Boolean(draftId)}
@@ -545,10 +569,10 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         {isEpisode && kind && (
           <div>
             <Title order={4} mb={4}>
-              {kind === 'podcast' ? 'Quel podcast ?' : 'Quelle série ?'}
+              {kind === 'podcast' ? t('teachingForm.wizard.whichPodcast') : t('teachingForm.wizard.whichSeries')}
             </Title>
             <Text size="sm" c="dimmed" mb="md">
-              {kind === 'podcast' ? 'Choisissez le podcast auquel ajouter cet épisode.' : 'Choisissez la série à compléter : l’épisode se place à la suite.'}
+              {kind === 'podcast' ? t('teachingForm.wizard.whichPodcastHelp') : t('teachingForm.wizard.whichSeriesHelp')}
             </Text>
             <SeriesPicker
               kind={kind}
@@ -568,7 +592,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         )}
       </Stack>
     </EditorCard>,
-    <EditorCard key="file" title="Le fichier" description="L’enregistrement audio ou la vidéo du message. Écoutez-le avant de l’envoyer.">
+    <EditorCard key="file" title={t('teachingForm.wizard.card.fileTitle')} description={t('teachingForm.wizard.card.fileDesc')}>
       <Stack gap="md">
         <FileSection
           orgId={org.id}
@@ -589,26 +613,22 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         )}
         {upload && (
           <Text size="sm" c="dimmed">
-            Vous pouvez passer à l’étape suivante pendant l’envoi : il continue en arrière-plan. Gardez seulement cette page ouverte.
+            {t('teachingForm.wizard.uploadContinues')}
           </Text>
         )}
       </Stack>
     </EditorCard>,
     <EditorCard
       key="info"
-      title="Informations"
-      description={
-        isEpisode
-          ? 'Chaque épisode porte son propre message : donnez-lui un titre et, si possible, une petite description.'
-          : 'Le titre est obligatoire ; tout le reste est facultatif mais aide les fidèles à trouver ce message.'
-      }
+      title={t('teachingForm.wizard.card.infoTitle')}
+      description={isEpisode ? t('teachingForm.wizard.card.infoEpisode') : t('teachingForm.wizard.card.infoSingle')}
     >
       <InfoFields
         form={form}
         episode={isEpisode}
-        seriesLabel={selectedSeries ? `${w.of} « ${selectedSeries.title} »` : undefined}
+        seriesLabel={selectedSeries ? t('teachingForm.wizard.seriesLabel', { of: w.of, title: selectedSeries.title }) : undefined}
         branchId={branchId}
-        teaching={t}
+        teaching={draft}
         themes={data.themes.data ?? []}
         extraThemes={data.extraThemes}
         isManager={data.isManager}
@@ -617,7 +637,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         forceOpen={Boolean(focusField && MORE_FIELDS.includes(focusField))}
       />
     </EditorCard>,
-    <EditorCard key="publish" title="Publication" description="Quand les fidèles pourront-ils écouter ce message ?">
+    <EditorCard key="publish" title={t('teachingForm.wizard.card.publishTitle')} description={t('teachingForm.wizard.card.publishDesc')}>
       <PublishChoice
         value={plan}
         onChange={(p) => {
@@ -630,32 +650,39 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         error={errors.plan}
       />
     </EditorCard>,
-    <EditorCard key="review" title="Vérifier et envoyer" description="Un dernier coup d’œil : tout peut encore être modifié.">
+    <EditorCard key="review" title={t('teachingForm.wizard.card.reviewTitle')} description={t('teachingForm.wizard.card.reviewDesc')}>
       <ReviewPanel blockers={blockers} rows={rows} player={player} preview={preview} onGo={goTo} />
     </EditorCard>,
   ];
 
-  const primaryLabel = plan.mode === 'DRAFT' ? 'Enregistrer le brouillon' : needsApproval ? 'Envoyer pour validation' : plan.mode === 'SCHEDULE' ? 'Programmer la publication' : 'Publier maintenant';
+  const primaryLabel =
+    plan.mode === 'DRAFT'
+      ? t('common.saveDraft')
+      : needsApproval
+        ? t('teachingForm.publish.nowApproval')
+        : plan.mode === 'SCHEDULE'
+          ? t('teachingForm.wizard.primary.schedule')
+          : t('teachingForm.publish.now');
   const primaryIcon = plan.mode === 'DRAFT' ? <IconDeviceFloppy size={20} /> : plan.mode === 'SCHEDULE' ? <IconCalendarClock size={20} /> : <IconSend size={20} />;
   const primaryDisabled = blockers.length > 0;
 
   const summaryRows = [
-    { label: 'Type', value: kindText },
-    { label: 'Fichier', value: fileText },
-    { label: 'Titre', value: v.title.trim() || '—' },
-    { label: 'Prédicateur', value: preacherLabel },
-    { label: 'Date du message', value: v.preachedOn ? dayjs(v.preachedOn).format('D MMM YYYY') : '—' },
-    ...(publishable.length > 1 && branchName ? [{ label: 'Branche', value: branchName }] : []),
-    { label: 'Publication', value: planText },
+    { label: t('teachingForm.wizard.row.type'), value: kindText },
+    { label: t('teachingForm.wizard.row.file'), value: fileText },
+    { label: t('teachingForm.wizard.row.title'), value: v.title.trim() || '—' },
+    { label: t('teachingForm.wizard.row.preacher'), value: preacherLabel },
+    { label: t('teachingForm.wizard.row.date'), value: v.preachedOn ? dayjs(v.preachedOn).format(dateFormat()) : '—' },
+    ...(publishable.length > 1 && branchName ? [{ label: t('teachingForm.wizard.row.branch'), value: branchName }] : []),
+    { label: t('teachingForm.wizard.row.publish'), value: planText },
   ];
 
   return (
     <div className={`${editorClasses.editor} ${classes.form}`}>
       <Group justify="space-between" align="flex-end" mb="md" wrap="wrap" gap="xs">
         <div>
-          <Title order={2}>{v.title.trim() || (isEpisode ? 'Nouvel épisode' : 'Nouveau message')}</Title>
+          <Title order={2}>{v.title.trim() || (isEpisode ? t('teachingForm.wizard.newEpisode') : t('teachingForm.wizard.newMessage'))}</Title>
           <Text c="dimmed" size="sm" mt={4}>
-            Suivez les étapes ; vous pouvez revenir en arrière à tout moment sans rien perdre.
+            {t('teachingForm.wizard.intro')}
           </Text>
         </div>
         {!isWide && saveIndicator}
@@ -671,25 +698,25 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       >
         {STEPS.map((st, i) => (
           <Stepper.Step
-            key={st.label}
-            label={isPhone ? undefined : `${i + 1}. ${st.label}`}
-            description={isPhone ? undefined : st.description}
-            aria-label={`Étape ${i + 1} : ${st.label}`}
+            key={st}
+            label={isPhone ? undefined : `${i + 1}. ${t(`teachingForm.wizard.step.${st}`)}`}
+            description={isPhone ? undefined : t(`teachingForm.wizard.step.${st}Desc`)}
+            aria-label={t('teachingForm.wizard.stepAria', { n: i + 1, label: t(`teachingForm.wizard.step.${st}`) })}
             allowStepSelect={i <= maxStep}
           />
         ))}
       </Stepper>
       {isPhone && (
         <Text fw={700} mb="sm">
-          Étape {step + 1} sur {STEPS.length} · {STEPS[step].label}
+          {t('teachingForm.wizard.stepOf', { n: step + 1, total: STEPS.length, label: t(`teachingForm.wizard.step.${STEPS[step]}`) })}
         </Text>
       )}
 
       {!isWide && (
-        <Card radius="lg" p="sm" mb="md" aria-label="Résumé">
+        <Card radius="lg" p="sm" mb="md" aria-label={t('teachingForm.wizard.summary')}>
           <Text size="sm" lineClamp={2}>
             <b>{kindText}</b> · {fileText}
-            {v.title.trim() ? ` · « ${v.title.trim()} »` : ''} · {planText}
+            {v.title.trim() ? ` · ${lang === 'en' ? `“${v.title.trim()}”` : `« ${v.title.trim()} »`}` : ''} · {planText}
           </Text>
         </Card>
       )}
@@ -704,9 +731,9 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         </Grid.Col>
         {isWide && (
           <Grid.Col span={4}>
-            <Card radius="xl" p="lg" className={classes.summary} aria-label="Résumé">
+            <Card radius="xl" p="lg" className={classes.summary} aria-label={t('teachingForm.wizard.summary')}>
               <Title order={4} mb="sm">
-                Résumé
+                {t('teachingForm.wizard.summary')}
               </Title>
               <Stack gap="xs">
                 {summaryRows.map((r) => (
@@ -730,7 +757,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       <Group justify="space-between" className={editorClasses.stickyBar} wrap="nowrap" gap="sm">
         {step > 0 ? (
           <Button size="lg" variant="default" leftSection={<IconArrowLeft size={18} />} onClick={() => goStep(step - 1)} disabled={busy}>
-            Retour
+            {t('common.back')}
           </Button>
         ) : (
           <span />
@@ -739,11 +766,11 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
           <Group gap="sm" wrap="nowrap">
             {step === 1 && !v.mediaId && !upload && (
               <Button size="lg" variant="subtle" color="gray" onClick={() => goStep(2)} visibleFrom="sm">
-                Ajouter le fichier plus tard
+                {t('teachingForm.wizard.addLater')}
               </Button>
             )}
             <Button size="lg" rightSection={<IconArrowRight size={18} />} loading={busy || editor.saving} onClick={() => void next()}>
-              Suivant
+              {t('common.next')}
             </Button>
           </Group>
         ) : (
@@ -753,7 +780,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
             </Button>
             {primaryDisabled && (
               <Text size="xs" c="dimmed" ta="right">
-                {upload ? 'Patientez : le fichier est en cours d’envoi.' : 'Complétez les points indiqués ci-dessus.'}
+                {upload ? t('teachingForm.wizard.waitUpload') : t('teachingForm.wizard.completeAbove')}
               </Text>
             )}
           </Stack>

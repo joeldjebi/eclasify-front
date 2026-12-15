@@ -1,6 +1,7 @@
 // Client HTTP de l'API Eclesify : jetons, renouvellement de session, erreurs lisibles.
 
-import { friendlyApiMessage, OFFLINE_MESSAGE } from './errors';
+import { getLanguage, t } from '@/i18n';
+import { friendlyApiMessage, offlineMessage } from './errors';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '/api/v1';
 const STORAGE_KEY = 'eclesify.tokens';
@@ -77,10 +78,10 @@ async function toError(res: Response): Promise<ApiError> {
 let refreshing: Promise<boolean> | null = null;
 
 /**
- * Le back-office est en français : l'API répond en français (messages d'erreur, noms des
- * thèmes et des pays), quelle que soit la langue du navigateur.
+ * L'API répond dans la langue de l'interface (messages d'erreur, noms des thèmes, besoins et
+ * pays) : celle choisie dans le back-office, toujours le français dans la console Super Admin.
  */
-const LANGUAGE_HEADER = { 'Accept-Language': 'fr' } as const;
+const languageHeader = () => ({ 'Accept-Language': getLanguage() });
 
 function refreshSession(): Promise<boolean> {
   refreshing ??= (async () => {
@@ -88,7 +89,7 @@ function refreshSession(): Promise<boolean> {
     if (!tokens) return false;
     const res = await fetch(buildUrl('/auth/refresh'), {
       method: 'POST',
-      headers: { ...LANGUAGE_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...languageHeader(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken: tokens.refreshToken }),
     });
     if (!res.ok) return false;
@@ -106,7 +107,7 @@ async function request<T>(
   options: RequestOptions = {},
   retried = false,
 ): Promise<T> {
-  const headers: Record<string, string> = { ...LANGUAGE_HEADER };
+  const headers: Record<string, string> = languageHeader();
   const tokens = tokenStore.get();
   if (options.auth !== false && tokens) {
     headers.Authorization = `Bearer ${tokens.accessToken}`;
@@ -125,7 +126,7 @@ async function request<T>(
   } catch (error) {
     // Pas de réponse du serveur (hors ligne, serveur injoignable)
     console.warn(`[API] ${method} ${path} : pas de réponse`, error);
-    throw new ApiError(0, OFFLINE_MESSAGE);
+    throw new ApiError(0, offlineMessage());
   }
 
   if (res.status === 401 && tokens && options.auth !== false && !retried) {
@@ -161,7 +162,7 @@ function uploadWithProgress<T>(
     const xhr = new XMLHttpRequest();
     const started = Date.now();
     xhr.open('POST', buildUrl(path));
-    xhr.setRequestHeader('Accept-Language', LANGUAGE_HEADER['Accept-Language']);
+    xhr.setRequestHeader('Accept-Language', getLanguage());
     const tokens = tokenStore.get();
     if (tokens) xhr.setRequestHeader('Authorization', `Bearer ${tokens.accessToken}`);
     xhr.upload.onprogress = (e) => {
@@ -190,8 +191,8 @@ function uploadWithProgress<T>(
       }
       resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T);
     };
-    xhr.onerror = () => reject(new ApiError(0, OFFLINE_MESSAGE));
-    xhr.onabort = () => reject(new ApiError(0, 'Envoi annulé. Vous pouvez le relancer quand vous voulez.'));
+    xhr.onerror = () => reject(new ApiError(0, offlineMessage()));
+    xhr.onabort = () => reject(new ApiError(0, t('errors.uploadCancelled')));
     signal?.addEventListener('abort', () => xhr.abort());
     xhr.send(form);
   });

@@ -3,6 +3,7 @@ import { api } from '@/api/client';
 import { useBranches, useMyOrganizations, useThemes } from '@/api/hooks';
 import type { Branch, BranchRole, Media, Member, Series, Teaching } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { useT } from '@/i18n';
 import { fullName } from '@/utils/format';
 import { buildTree, flattenTree, subtreeIds } from '@/utils/tree';
 
@@ -24,6 +25,7 @@ export function usePublishableBranches(orgId: string) {
  */
 export function useTeachingData(branchId: string | null, teaching?: Teaching) {
   const { user } = useAuth();
+  const { t } = useT();
   const branch = useQuery({ queryKey: ['branches', branchId], queryFn: () => api.get<Branch>(`/branches/${branchId}`), enabled: Boolean(branchId) });
   const myRoles = branch.data?.myRoles ?? [];
   const isManager = myRoles.includes('ORG_ADMIN') || myRoles.includes('BRANCH_ADMIN');
@@ -37,13 +39,13 @@ export function useTeachingData(branchId: string | null, teaching?: Teaching) {
 
   // Prédicateurs possibles : moi, et les membres de la branche qui peuvent publier
   const preacherOptions = [
-    ...(user ? [{ value: user.id, label: `${fullName(user)} (moi)` }] : []),
+    ...(user ? [{ value: user.id, label: t('teachingForm.me', { name: fullName(user) }) }] : []),
     ...(members.data ?? []).filter((m) => PUBLISHER_ROLES.includes(m.role) && m.user.id !== user?.id).map((m) => ({ value: m.user.id, label: fullName(m.user) })),
     ...(teaching && teaching.preacherId !== user?.id && !members.data?.some((m) => m.user.id === teaching.preacherId)
       ? [{ value: teaching.preacherId, label: fullName(teaching.preacher) }]
       : []),
   ].filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i);
-  const extraThemes = (teaching?.themes ?? []).filter((th) => !themes.data?.some((x) => x.id === th.id)).map((th) => ({ ...th, name: `${th.name} (désactivé)` }));
+  const extraThemes = (teaching?.themes ?? []).filter((th) => !themes.data?.some((x) => x.id === th.id)).map((th) => ({ ...th, name: t('teachingForm.themeDisabled', { name: th.name }) }));
 
   return { branch, isManager, series, members, themes, preacherOptions, extraThemes };
 }

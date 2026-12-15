@@ -1,6 +1,7 @@
 import { AspectRatio, Badge, Button, Group, Paper, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconExternalLink } from '@tabler/icons-react';
 import type { LivePlatform, LiveStatus } from '@/api/types';
+import { useT } from '@/i18n';
 import { livePlatforms, liveStatusLabels } from '@/utils/lives';
 import { StatusBadge } from './StatusBadge';
 
@@ -26,10 +27,11 @@ export function PlatformLabel({ platform }: { platform: LivePlatform }) {
 
 /** Statut d'un live : « EN DIRECT » en rouge (seul rouge autorisé), sinon pastille douce. */
 export function LiveStatusBadge({ status }: { status: LiveStatus }) {
+  const { t } = useT();
   if (status === 'LIVE') {
     return (
       <Badge color="red" variant="filled" radius="sm" size="md" leftSection={<span className="live-dot" />}>
-        En direct
+        {t('lives.status.LIVE')}
       </Badge>
     );
   }
@@ -38,12 +40,14 @@ export function LiveStatusBadge({ status }: { status: LiveStatus }) {
 
 /** Aperçu du lecteur : vidéo intégrée (YouTube, Facebook) ou carte d'ouverture (TikTok). */
 export function LivePreview({ platform, url, embedUrl, title }: { platform: LivePlatform; url: string; embedUrl: string | null; title?: string }) {
+  const { t } = useT();
+  const platformName = livePlatforms[platform].label;
   if (embedUrl) {
     return (
       <AspectRatio ratio={16 / 9} style={{ borderRadius: 12, overflow: 'hidden', background: '#000' }}>
         <iframe
           src={embedUrl}
-          title={title || `Live ${livePlatforms[platform].label}`}
+          title={title || t('lives.previewTitle', { platform: platformName })}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           style={{ border: 0 }}
@@ -56,13 +60,13 @@ export function LivePreview({ platform, url, embedUrl, title }: { platform: Live
       <Group wrap="nowrap" gap="md" align="center">
         <PlatformIcon platform={platform} size={44} />
         <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
-          <Text fw={600}>Le live s’ouvrira sur {livePlatforms[platform].label}</Text>
+          <Text fw={600}>{t('lives.opensOn', { platform: platformName })}</Text>
           <Text size="sm" c="dimmed">
-            {livePlatforms[platform].label} ne permet pas d’afficher le live dans Eclesify : les fidèles seront redirigés vers l’application {livePlatforms[platform].label}.
+            {t('lives.noEmbed', { platform: platformName })}
           </Text>
         </Stack>
         <Button component="a" href={url} target="_blank" rel="noopener noreferrer" variant="light" rightSection={<IconExternalLink size={16} />}>
-          Ouvrir
+          {t('lives.open')}
         </Button>
       </Group>
     </Paper>

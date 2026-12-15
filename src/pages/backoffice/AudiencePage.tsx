@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn, FilterSelect, useTableState } from '@/
 import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
 import { useOrg } from '@/layouts/OrgContext';
+import { useT } from '@/i18n';
 import { formatDate, formatDuration, formatNumber, formatPercent, fullName } from '@/utils/format';
 import { branchOptions } from '@/utils/tree';
 
@@ -18,6 +19,7 @@ const DEFAULT_FILTERS = { days: '30', branch: '', kind: '' };
 export function AudiencePage() {
   const { org } = useOrg();
   const navigate = useNavigate();
+  const { t } = useT();
   const branches = useBranches(org.id);
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS, defaultSort: { key: 'uniqueListeners', direction: 'desc' } });
   const f = table.filters;
@@ -50,7 +52,7 @@ export function AudiencePage() {
   const columns: DataTableColumn<AudienceRow>[] = [
     {
       key: 'title',
-      header: 'Enseignement',
+      header: t('audience.colTeaching'),
       sortable: true,
       card: 'title',
       value: (r) => r.title,
@@ -61,71 +63,71 @@ export function AudiencePage() {
           </Text>
           <Text size="xs" c="dimmed" lineClamp={1}>
             {fullName(r.preacher)} · {r.branch.name}
-            {r.status === 'ARCHIVED' ? ' · archivé' : ''}
+            {r.status === 'ARCHIVED' ? ` · ${t('audience.archived')}` : ''}
           </Text>
         </div>
       ),
     },
-    { key: 'publishedAt', header: 'Publié le', sortable: true, visibleFrom: 'xl', value: (r) => r.publishedAt, render: (r) => formatDate(r.publishedAt) },
-    stat('uniqueListeners', 'Auditeurs uniques'),
-    stat('qualifiedListens', 'Écoutes qualifiées', { visibleFrom: 'md' }),
-    stat('listens', 'Lectures', { visibleFrom: 'lg' }),
-    stat('likes', 'J’aime'),
-    stat('openedShares', 'Partages ouverts', { visibleFrom: 'sm' }),
-    stat('comments', 'Commentaires', { visibleFrom: 'md' }),
-    stat('completionRate', 'Écoute complète', { render: (r) => formatPercent(r.stats.completionRate) }),
-    stat('secondsListened', 'Temps d’écoute', { visibleFrom: 'xl', render: (r) => formatDuration(r.stats.secondsListened) }),
+    { key: 'publishedAt', header: t('audience.colPublishedAt'), sortable: true, visibleFrom: 'xl', value: (r) => r.publishedAt, render: (r) => formatDate(r.publishedAt) },
+    stat('uniqueListeners', t('audience.colUniqueListeners')),
+    stat('qualifiedListens', t('audience.colQualifiedListens'), { visibleFrom: 'md' }),
+    stat('listens', t('audience.colPlays'), { visibleFrom: 'lg' }),
+    stat('likes', t('audience.likes')),
+    stat('openedShares', t('audience.openedShares'), { visibleFrom: 'sm' }),
+    stat('comments', t('audience.comments'), { visibleFrom: 'md' }),
+    stat('completionRate', t('audience.completion'), { render: (r) => formatPercent(r.stats.completionRate) }),
+    stat('secondsListened', t('audience.colListeningTime'), { visibleFrom: 'xl', render: (r) => formatDuration(r.stats.secondsListened) }),
   ];
 
   return (
     <>
       <PageHeader
-        title="Audience"
-        description="Ce que les fidèles écoutent, aiment et partagent. L’équipe de l’église n’est pas comptée."
+        title={t('audience.title')}
+        description={t('audience.description')}
         actions={
           <SegmentedControl
             value={f.days}
             onChange={(v) => table.setFilter('days', v)}
             data={[
-              { value: '7', label: '7 jours' },
-              { value: '30', label: '30 jours' },
-              { value: '90', label: '90 jours' },
+              { value: '7', label: t('audience.days', { count: 7 }) },
+              { value: '30', label: t('audience.days', { count: 30 }) },
+              { value: '90', label: t('audience.days', { count: 90 }) },
             ]}
-            aria-label="Période"
+            aria-label={t('audience.period')}
           />
         }
       />
       <SimpleGrid cols={{ base: 2, md: 3, lg: 5 }} mb="lg">
-        <StatCard label="Auditeurs qualifiés" value={formatNumber(totals?.uniqueListeners)} caption={`${formatNumber(totals?.qualifiedListens)} écoute(s) qualifiée(s)`} icon={IconUserCheck} />
-        <StatCard label="J’aime" value={formatNumber(totals?.likes)} icon={IconHeart} />
-        <StatCard label="Partages ouverts" value={formatNumber(totals?.openedShares)} caption={`sur ${formatNumber(totals?.shares)} lien(s)`} icon={IconShare3} />
-        <StatCard label="Commentaires" value={formatNumber(totals?.comments ?? 0)} icon={IconMessageCircle} />
-        <StatCard label="Écoute complète" value={formatPercent(totals?.completionRate)} caption="des lectures commencées" icon={IconProgressCheck} />
+        <StatCard label={t('audience.qualifiedListeners')} value={formatNumber(totals?.uniqueListeners)} caption={t('audience.qualifiedListensCount', { count: totals?.qualifiedListens ?? 0 })} icon={IconUserCheck} />
+        <StatCard label={t('audience.likes')} value={formatNumber(totals?.likes)} icon={IconHeart} />
+        <StatCard label={t('audience.openedShares')} value={formatNumber(totals?.openedShares)} caption={t('audience.outOfLinks', { count: totals?.shares ?? 0 })} icon={IconShare3} />
+        <StatCard label={t('audience.comments')} value={formatNumber(totals?.comments ?? 0)} icon={IconMessageCircle} />
+        <StatCard label={t('audience.completion')} value={formatPercent(totals?.completionRate)} caption={t('audience.ofStartedPlays')} icon={IconProgressCheck} />
       </SimpleGrid>
       <DataTable
         columns={columns}
         data={query.data?.items}
         total={query.data?.total}
         rowKey={(r) => r.id}
-        unit={['enseignement', 'enseignements']}
+        unit={[t('audience.unitOne'), t('audience.unitOther')]}
         state={table}
         loading={query.isLoading}
         fetching={query.isFetching}
         error={query.error}
         onRetry={() => void query.refetch()}
-        search={{ placeholder: 'Rechercher un titre…' }}
+        search={{ placeholder: t('audience.searchPlaceholder') }}
         filters={
           <>
             {(branches.data?.length ?? 0) > 1 && (
-              <FilterSelect label="Toutes les branches" value={f.branch} onChange={(v) => table.setFilter('branch', v)} data={branchOptions(branches.data ?? [])} />
+              <FilterSelect label={t('audience.allBranches')} value={f.branch} onChange={(v) => table.setFilter('branch', v)} data={branchOptions(branches.data ?? [])} />
             )}
             <FilterSelect
-              label="Audio et vidéo"
+              label={t('audience.audioAndVideo')}
               value={f.kind}
               onChange={(v) => table.setFilter('kind', v)}
               data={[
-                { value: 'AUDIO', label: 'Audio' },
-                { value: 'VIDEO', label: 'Vidéo' },
+                { value: 'AUDIO', label: t('labels.mediaKind.AUDIO') },
+                { value: 'VIDEO', label: t('labels.mediaKind.VIDEO') },
               ]}
               w={150}
             />
@@ -133,17 +135,16 @@ export function AudiencePage() {
         }
         empty={{
           icon: IconChartBar,
-          title: 'Pas encore de statistiques',
-          description: 'Publiez un enseignement : ses écoutes, J’aime et partages apparaîtront ici.',
+          title: t('audience.emptyTitle'),
+          description: t('audience.emptyDescription'),
         }}
         onRowClick={(r) => navigate(`/o/${org.id}/teachings/${r.id}`)}
-        rowLabel={(r) => `Ouvrir ${r.title}`}
+        rowLabel={(r) => t('audience.openRow', { title: r.title })}
         exportName={`audience-${f.days}j`}
         minWidth={980}
       />
       <Text size="xs" c="dimmed" mt="sm">
-        Auditeur qualifié : au moins 25 % du message ou 10 minutes d’écoute. Écoute complète : part des lectures commencées par des fidèles
-        connectés et terminées sur la période.
+        {t('audience.footnote')}
       </Text>
     </>
   );

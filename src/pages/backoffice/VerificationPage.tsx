@@ -9,7 +9,8 @@ import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useOrg } from '@/layouts/OrgContext';
-import { documentStatusLabels, documentTypeLabels } from '@/utils/adminLabels';
+import { useT } from '@/i18n';
+import { documentStatusLabels } from '@/utils/adminLabels';
 import { formatBytes, formatDate } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
@@ -22,6 +23,11 @@ const MAX_BYTES = 10 * 1024 * 1024;
  */
 export function VerificationPage() {
   const { org } = useOrg();
+  const { t } = useT();
+  const statusBadge = (status: keyof typeof documentStatusLabels) => ({
+    label: t(`verification.status.${status}`),
+    color: documentStatusLabels[status].color,
+  });
   const queryClient = useQueryClient();
   const key = ['organizations', org.id, 'documents'];
   const query = useQuery({
@@ -37,7 +43,7 @@ export function VerificationPage() {
       return api.upload(`/organizations/${org.id}/documents`, form);
     },
     onSuccess: async () => {
-      notifySuccess('Merci ! Votre document a bien été envoyé.');
+      notifySuccess(t('verification.uploaded'));
       await queryClient.invalidateQueries({ queryKey: key });
     },
     onError: notifyError,
@@ -52,43 +58,43 @@ export function VerificationPage() {
   const send = (type: DocumentType, file: File | null) => {
     if (!file) return;
     if (file.size > MAX_BYTES) {
-      notifyError(new Error('Ce fichier est trop lourd (10 Mo maximum). Essayez une photo moins grande ou un PDF plus léger.'));
+      notifyError(new Error(t('verification.tooLarge')));
       return;
     }
     upload.mutate({ type, file });
   };
   const remove = (id: string) =>
     modals.openConfirmModal({
-      title: 'Retirer ce document ?',
-      children: <Text size="sm">Vous pourrez en envoyer un autre ensuite.</Text>,
-      labels: { confirm: 'Retirer', cancel: 'Annuler' },
+      title: t('verification.removeTitle'),
+      children: <Text size="sm">{t('verification.removeBody')}</Text>,
+      labels: { confirm: t('common.remove'), cancel: t('common.cancel') },
       onConfirm: () =>
         void api.delete(`/organizations/${org.id}/documents/${id}`).then(async () => {
-          notifySuccess('Document retiré.');
+          notifySuccess(t('verification.removed'));
           await queryClient.invalidateQueries({ queryKey: key });
         }, notifyError),
     });
 
   return (
     <>
-      <PageHeader title="Vérification du ministère" description="Envoyez quelques documents pour que l’équipe Eclesify confirme que votre ministère existe bien." />
+      <PageHeader title={t('verification.title')} description={t('verification.description')} />
 
       {verified ? (
-        <Alert color="green" variant="light" radius="lg" mb="lg" icon={<IconShieldCheck size={20} />} title="Votre ministère est vérifié">
-          Vous pouvez publier vos enseignements. Rien d’autre à faire ici.
+        <Alert color="green" variant="light" radius="lg" mb="lg" icon={<IconShieldCheck size={20} />} title={t('verification.verifiedTitle')}>
+          {t('verification.verifiedBody')}
         </Alert>
       ) : (
         <Card withBorder radius="lg" mb="lg">
           <Title order={4} mb="xs">
-            Comment ça marche ?
+            {t('verification.howTitle')}
           </Title>
           <List spacing={6} size="sm" type="ordered">
-            <List.Item>Pour chaque document ci-dessous, appuyez sur « Envoyer ». Un PDF ou une simple photo bien nette suffit.</List.Item>
-            <List.Item>L’équipe Eclesify regarde vos documents, en général sous quelques jours.</List.Item>
-            <List.Item>Si un document doit être refait, vous verrez ici la raison : il suffit d’en envoyer un nouveau.</List.Item>
+            <List.Item>{t('verification.how1')}</List.Item>
+            <List.Item>{t('verification.how2')}</List.Item>
+            <List.Item>{t('verification.how3')}</List.Item>
           </List>
           {data.verificationStatus !== 'PENDING' && data.verificationNote && (
-            <Alert color="orange" variant="light" radius="md" mt="md" title="Message de l’équipe Eclesify">
+            <Alert color="orange" variant="light" radius="md" mt="md" title={t('verification.teamMessage')}>
               {data.verificationNote}
             </Alert>
           )}
@@ -108,18 +114,18 @@ export function VerificationPage() {
                     {accepted ? <IconCircleCheck size={20} /> : <IconFileText size={20} />}
                   </ThemeIcon>
                   <div>
-                    <Text fw={600}>{documentTypeLabels[type].label}</Text>
+                    <Text fw={600}>{t(`verification.type.${type}.label`)}</Text>
                     {type === 'AUTRE' && (
                       <Text size="xs" c="dimmed">
-                        Facultatif
+                        {t('verification.optional')}
                       </Text>
                     )}
                   </div>
                 </Group>
-                {(type !== 'AUTRE' || docs.length > 0) && <StatusBadge value={documentStatusLabels[status]} dot />}
+                {(type !== 'AUTRE' || docs.length > 0) && <StatusBadge value={statusBadge(status)} dot />}
               </Group>
               <Text size="sm" c="dimmed" mb="sm">
-                {documentTypeLabels[type].help}
+                {t(`verification.type.${type}.help`)}
               </Text>
               <Stack gap={6} mb="sm">
                 {docs.map((d) => (
@@ -128,22 +134,22 @@ export function VerificationPage() {
                       <div style={{ minWidth: 0 }}>
                         <Anchor href={d.url} target="_blank" rel="noopener noreferrer" size="sm" display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
                           <Text span truncate maw={220} size="sm">
-                            {d.fileName ?? 'Document'}
+                            {d.fileName ?? t('verification.document')}
                           </Text>
                           <IconExternalLink size={13} />
                         </Anchor>
                         <Text size="xs" c="dimmed">
-                          {formatBytes(d.sizeBytes)} · envoyé le {formatDate(d.createdAt)} · {documentStatusLabels[d.status].label}
+                          {t('verification.fileMeta', { size: formatBytes(d.sizeBytes), date: formatDate(d.createdAt), status: t(`verification.status.${d.status}`) })}
                         </Text>
                         {d.status === 'REJECTED' && d.note && (
                           <Text size="xs" c="orange.8">
-                            À refaire : {d.note}
+                            {t('verification.redo', { note: d.note })}
                           </Text>
                         )}
                       </div>
                       {!verified && d.status !== 'ACCEPTED' && (
                         <Button size="compact-xs" variant="subtle" color="gray" leftSection={<IconTrash size={13} />} onClick={() => remove(d.id)}>
-                          Retirer
+                          {t('common.remove')}
                         </Button>
                       )}
                     </Group>
@@ -154,7 +160,7 @@ export function VerificationPage() {
                 <FileButton accept="application/pdf,image/jpeg,image/png" onChange={(f) => send(type, f)}>
                   {(props) => (
                     <Button {...props} variant={docs.length ? 'light' : 'filled'} leftSection={<IconUpload size={16} />} loading={upload.isPending && upload.variables?.type === type}>
-                      {docs.length ? 'Envoyer un autre fichier' : 'Envoyer'}
+                      {docs.length ? t('verification.sendAnother') : t('verification.send')}
                     </Button>
                   )}
                 </FileButton>
@@ -164,7 +170,7 @@ export function VerificationPage() {
         })}
       </SimpleGrid>
       <Text size="xs" c="dimmed" mt="md">
-        Formats acceptés : PDF, JPEG ou PNG, 10 Mo au maximum. Vos documents ne sont vus que par l’équipe Eclesify.
+        {t('verification.formats')}
       </Text>
     </>
   );

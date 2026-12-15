@@ -1,5 +1,6 @@
 import { Button, Group, Modal, Radio, Stack, Text, Textarea } from '@mantine/core';
 import { useState } from 'react';
+import { useT } from '@/i18n';
 
 const OTHER = '__other__';
 
@@ -26,6 +27,7 @@ export function ReasonModal({
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }) {
+  const { t } = useT();
   const [choice, setChoice] = useState<string>('');
   const [other, setOther] = useState('');
   const reason = choice === OTHER ? other.trim() : choice;
@@ -42,18 +44,18 @@ export function ReasonModal({
         <Text size="sm" c="dimmed">
           {description}
         </Text>
-        <Radio.Group value={choice} onChange={setChoice} label="Motif">
+        <Radio.Group value={choice} onChange={setChoice} label={t('testimonies.reasonModal.reason')}>
           <Stack gap="xs" mt="xs">
             {reasons.map((r) => (
               <Radio key={r} value={r} label={r} />
             ))}
-            <Radio value={OTHER} label="Autre motif" />
+            <Radio value={OTHER} label={t('testimonies.reasonModal.other')} />
           </Stack>
         </Radio.Group>
         {choice === OTHER && (
           <Textarea
-            label="Précisez le motif"
-            description="Formulez-le avec bienveillance : la personne le lira."
+            label={t('testimonies.reasonModal.specify')}
+            description={t('testimonies.reasonModal.specifyDescription')}
             maxLength={500}
             autosize
             minRows={2}
@@ -64,7 +66,7 @@ export function ReasonModal({
         )}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={close}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button
             color="orange"

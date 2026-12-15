@@ -3,6 +3,7 @@ import { IconInfoCircle, IconPlaylistAdd, IconPlaylist } from '@tabler/icons-rea
 import type { PublicTheme, Series } from '@/api/types';
 import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { MediaUploader } from '@/components/MediaUploader';
+import { useT } from '@/i18n';
 import editorClasses from '../teaching-editor/editor.module.css';
 import { ThemeChipsField } from '../teaching-editor/fields';
 import { MAX_THEMES } from '../teaching-editor/useTeachingEditor';
@@ -27,6 +28,7 @@ export function SeriesStep({
   errors: { title?: string; seriesId?: string };
 }) {
   const { series: s, setSeries } = batch;
+  const { t } = useT();
   const set = (patch: Partial<typeof s>) => setSeries((cur) => ({ ...cur, ...patch }));
   // Une fois la série choisie et enregistrée, on ne change plus de série ni de branche
   const locked = Boolean(s.seriesId);
@@ -37,8 +39,8 @@ export function SeriesStep({
     <Stack gap="xl">
       {branchOptions.length > 1 && (
         <Select
-          label="Branche"
-          description="L’église ou la branche où ces messages ont été prêchés."
+          label={t('seriesBatch.seriesStep.branch')}
+          description={t('seriesBatch.seriesStep.branchDescription')}
           size="md"
           data={branchOptions}
           value={s.branchId}
@@ -49,7 +51,7 @@ export function SeriesStep({
       )}
 
       {!locked && (
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" role="radiogroup" aria-label="Quelle série ?">
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" role="radiogroup" aria-label={t('seriesBatch.seriesStep.whichSeries')}>
           <UnstyledButton
             className={editorClasses.choice}
             data-checked={s.choice === 'new' || undefined}
@@ -61,9 +63,9 @@ export function SeriesStep({
           >
             <IconPlaylistAdd size={26} color="var(--mantine-color-blue-6)" style={{ flexShrink: 0 }} />
             <Box>
-              <Text fw={700}>Créer une nouvelle série</Text>
+              <Text fw={700}>{t('seriesBatch.seriesStep.createNew')}</Text>
               <Text size="sm" c="dimmed">
-                {isManager ? 'Donnez-lui un nom, une image et une courte présentation.' : 'Réservé aux responsables de la branche.'}
+                {isManager ? t('seriesBatch.seriesStep.createNewDescription') : t('seriesBatch.seriesStep.managersOnly')}
               </Text>
             </Box>
           </UnstyledButton>
@@ -76,9 +78,9 @@ export function SeriesStep({
           >
             <IconPlaylist size={26} color="var(--mantine-color-blue-6)" style={{ flexShrink: 0 }} />
             <Box>
-              <Text fw={700}>Compléter une série existante</Text>
+              <Text fw={700}>{t('seriesBatch.seriesStep.addExisting')}</Text>
               <Text size="sm" c="dimmed">
-                Les nouveaux épisodes se placent à la suite des épisodes déjà publiés.
+                {t('seriesBatch.seriesStep.addExistingDescription')}
               </Text>
             </Box>
           </UnstyledButton>
@@ -88,19 +90,19 @@ export function SeriesStep({
       {s.choice === 'existing' && !locked && (
         others.length === 0 ? (
           <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-            Cette branche n’a pas encore de série.{' '}
-            {isManager ? 'Choisissez « Créer une nouvelle série ».' : 'Demandez à votre responsable d’en créer une dans « Séries et podcasts ».'}
+            {t('seriesBatch.seriesStep.noSeries')}{' '}
+            {isManager ? t('seriesBatch.seriesStep.noSeriesManager') : t('seriesBatch.seriesStep.noSeriesOther')}
           </Alert>
         ) : (
           <Select
-            label="Série ou podcast"
-            placeholder="Choisissez dans la liste"
+            label={t('seriesBatch.seriesStep.seriesOrPodcast')}
+            placeholder={t('seriesBatch.seriesStep.pickFromList')}
             withAsterisk
             size="md"
             searchable
             data={others.map((x) => ({
               value: x.id,
-              label: `${x.title}${x._count?.teachings ? ` (${x._count.teachings} épisode${x._count.teachings > 1 ? 's' : ''})` : ''}${x.isDraft ? ' · en préparation' : ''}`,
+              label: `${x.title}${x._count?.teachings ? ` (${t('seriesBatch.episodeCount', { count: x._count.teachings })})` : ''}${x.isDraft ? ` · ${t('seriesBatch.seriesStep.inPreparation')}` : ''}`,
             }))}
             value={s.seriesId}
             onChange={(v) => {
@@ -115,14 +117,14 @@ export function SeriesStep({
               });
             }}
             error={errors.seriesId}
-            nothingFoundMessage="Aucune série ne correspond"
+            nothingFoundMessage={t('seriesBatch.seriesStep.noMatch')}
           />
         )
       )}
 
       {locked && !editable && (
         <Alert color="blue" radius="lg" icon={<IconPlaylist size={20} />}>
-          Les épisodes seront ajoutés à « {s.title} ». Pour changer de série, recommencez depuis « Nouvel enseignement ».
+          {t('seriesBatch.seriesStep.locked', { title: s.title })}
         </Alert>
       )}
 
@@ -130,7 +132,7 @@ export function SeriesStep({
         <>
           <div>
             <Text className={editorClasses.label} mb={6}>
-              Type
+              {t('seriesBatch.seriesStep.type')}
             </Text>
             <SegmentedControl
               fullWidth
@@ -138,15 +140,15 @@ export function SeriesStep({
               value={s.type}
               onChange={(v) => set({ type: v as typeof s.type })}
               data={[
-                { value: 'SERIES', label: 'Série de prédications' },
-                { value: 'PODCAST', label: 'Podcast' },
+                { value: 'SERIES', label: t('labels.seriesType.SERIES') },
+                { value: 'PODCAST', label: t('labels.seriesType.PODCAST') },
               ]}
             />
           </div>
           <TextInput
-            label={s.type === 'PODCAST' ? 'Nom du podcast' : 'Nom de la série'}
-            description="Le nom que les fidèles verront dans l’application."
-            placeholder="Ex : La foi en action"
+            label={s.type === 'PODCAST' ? t('seriesBatch.seriesStep.podcastName') : t('seriesBatch.seriesStep.seriesName')}
+            description={t('seriesBatch.seriesStep.nameDescription')}
+            placeholder={t('seriesBatch.seriesStep.namePlaceholder')}
             withAsterisk
             size="md"
             maxLength={150}
@@ -155,8 +157,8 @@ export function SeriesStep({
             error={errors.title}
           />
           <Textarea
-            label="Courte présentation"
-            description="Facultatif. De quoi parle cette série ?"
+            label={t('seriesBatch.seriesStep.intro')}
+            description={t('seriesBatch.seriesStep.introDescription')}
             autosize
             minRows={2}
             maxRows={6}
@@ -167,9 +169,9 @@ export function SeriesStep({
           />
           {s.branchId && (
             <div>
-              <Text className={editorClasses.label}>Pochette</Text>
+              <Text className={editorClasses.label}>{t('seriesBatch.seriesStep.cover')}</Text>
               <Text size="sm" c="dimmed" mb="xs">
-                Facultatif. Une image carrée, utilisée pour tous les épisodes qui n’ont pas la leur.
+                {t('seriesBatch.seriesStep.coverDescription')}
               </Text>
               <MediaUploader branchId={s.branchId} kind="IMAGE" mediaId={s.coverId} onUploaded={(m) => set({ coverId: m.id })} compact />
             </div>
@@ -180,30 +182,30 @@ export function SeriesStep({
       <Stack gap="lg" pt="sm" style={{ borderTop: '1px solid var(--app-border)' }}>
         <div>
           <Text fw={700} size="lg">
-            Pour tous les épisodes
+            {t('seriesBatch.seriesStep.forAll')}
           </Text>
           <Text size="sm" c="dimmed">
-            Ces choix s’appliquent à chaque épisode ; vous pourrez en changer un en particulier à l’étape suivante.
+            {t('seriesBatch.seriesStep.forAllDescription')}
           </Text>
         </div>
         <div>
           <Text className={editorClasses.label} mb={6}>
-            Format des épisodes
+            {t('seriesBatch.seriesStep.format')}
           </Text>
           <SegmentedControl
             size="md"
             value={s.format}
             onChange={(v) => set({ format: v as 'AUDIO' | 'VIDEO' })}
             data={[
-              { value: 'AUDIO', label: 'Audio' },
-              { value: 'VIDEO', label: 'Vidéo' },
+              { value: 'AUDIO', label: t('labels.mediaKind.AUDIO') },
+              { value: 'VIDEO', label: t('labels.mediaKind.VIDEO') },
             ]}
           />
         </div>
         {isManager ? (
           <Select
-            label="Prédicateur"
-            description="La personne qui prêche dans ces épisodes."
+            label={t('seriesBatch.seriesStep.preacher')}
+            description={t('seriesBatch.seriesStep.preacherDescription')}
             data={preacherOptions}
             size="md"
             allowDeselect={false}
@@ -212,15 +214,15 @@ export function SeriesStep({
           />
         ) : (
           <Group gap="xs">
-            <Text fw={600}>Prédicateur :</Text>
-            <Text>{preacherOptions[0]?.label ?? 'Vous'}</Text>
+            <Text fw={600}>{t('seriesBatch.seriesStep.preacherInline')}</Text>
+            <Text>{preacherOptions[0]?.label ?? t('seriesBatch.seriesStep.you')}</Text>
           </Group>
         )}
         <ThemeChipsField themes={themes} value={s.themeIds} onChange={(v) => set({ themeIds: v })} max={MAX_THEMES} />
         <ContentLanguageField
           id="batch-language"
-          label="Langue des épisodes"
-          description={editable ? 'Celle de la série ; un épisode peut en avoir une autre (« Plus d’options »).' : 'Par défaut, celle de la série ; un épisode peut en avoir une autre (« Plus d’options »).'}
+          label={t('seriesBatch.seriesStep.language')}
+          description={editable ? t('seriesBatch.seriesStep.languageNew') : t('seriesBatch.seriesStep.languageExisting')}
           value={s.language}
           onChange={(language) => set({ language })}
         />

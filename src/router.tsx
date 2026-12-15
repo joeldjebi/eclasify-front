@@ -17,6 +17,7 @@ import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
 import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
+import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ActivityPage } from '@/pages/backoffice/ActivityPage';
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
               { path: 'themes', element: <AdminThemesPage /> },
+              { path: 'needs', element: <AdminNeedsPage /> },
               { path: 'comments', element: <AdminCommentsPage /> },
               { path: 'testimonies', element: <AdminTestimoniesPage /> },
               { path: 'lives', element: <AdminLivesReviewPage /> },

@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { notifications } from '@mantine/notifications';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { friendlyError, technicalDetails } from '@/api/errors';
+import { t } from '@/i18n';
 
 export const notifySuccess = (message: string) =>
   notifications.show({ color: 'green', message });
@@ -21,7 +22,7 @@ export const notifyError = (error: unknown) => {
           'span',
           null,
           friendlyError(error),
-          createElement('small', { style: { display: 'block', opacity: 0.6, marginTop: 4 } }, `Détails : ${details}`),
+          createElement('small', { style: { display: 'block', opacity: 0.6, marginTop: 4 } }, t('common.details', { details })),
         )
       : friendlyError(error),
     autoClose: 6000,

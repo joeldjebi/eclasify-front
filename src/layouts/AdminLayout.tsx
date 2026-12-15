@@ -4,6 +4,7 @@ import {
   IconHeartHandshake,
   IconHistory,
   IconLayoutDashboard,
+  IconLifebuoy,
   IconMessageReport,
   IconMicrophone,
   IconStar,
@@ -11,11 +12,18 @@ import {
   IconUsers,
   IconWorld,
 } from '@tabler/icons-react';
+import { useLayoutEffect } from 'react';
 import { Outlet } from 'react-router';
+import { setConsoleLocked } from '@/i18n';
 import { usePendingCounts } from '@/api/admin';
 import { AppFrame, type NavSection } from './AppFrame';
 
 export function AdminLayout() {
+  // La console Super Admin reste en français, composants partagés compris
+  useLayoutEffect(() => {
+    setConsoleLocked(true);
+    return () => setConsoleLocked(false);
+  }, []);
   const pending = usePendingCounts();
   const p = pending.data;
 
@@ -42,6 +50,7 @@ export function AdminLayout() {
       label: 'Plateforme',
       links: [
         { to: '/admin/themes', label: 'Thèmes', icon: IconTags },
+        { to: '/admin/needs', label: 'Besoins', icon: IconLifebuoy },
         { to: '/admin/countries', label: 'Pays', icon: IconWorld },
         { to: '/admin/audit-logs', label: 'Journal d’activité', icon: IconHistory },
       ],

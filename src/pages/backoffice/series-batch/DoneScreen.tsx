@@ -4,20 +4,25 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '@/api/client';
 import type { Media, SeriesDraftPublishResult } from '@/api/types';
+import { useT } from '@/i18n';
 import { formatPlanned } from './schedule';
 
 /** Écran de fin : « 8 épisodes envoyés », état de préparation des fichiers et liens utiles. */
 export function DoneScreen({ result, base, branchId, tz, onAgain }: { result: SeriesDraftPublishResult; base: string; branchId: string | null; tz: string; onAgain: () => void }) {
+  const { t } = useT();
   const n = result.count;
   const pending = result.status === 'PENDING_APPROVAL';
-  const headline = `${n} épisode${n > 1 ? 's' : ''} ${pending ? `envoyé${n > 1 ? 's' : ''} pour validation` : `envoyé${n > 1 ? 's' : ''}`}`;
+  const headline = t(pending ? 'seriesBatch.done.sentForApproval' : 'seriesBatch.done.sent', { count: n });
   const sub = pending
-    ? 'Votre responsable les a reçus : ils apparaîtront dans l’application dès qu’il les aura validés.'
+    ? t('seriesBatch.done.pending')
     : result.scheduledCount === n
-      ? 'Tous les épisodes sont programmés : ils apparaîtront automatiquement aux dates prévues.'
+      ? t('seriesBatch.done.allScheduled')
       : result.scheduledCount > 0
-        ? `${n - result.scheduledCount} publié${n - result.scheduledCount > 1 ? 's' : ''} maintenant, ${result.scheduledCount} programmé${result.scheduledCount > 1 ? 's' : ''}.`
-        : 'Ils apparaissent dans l’application dès que leur préparation est terminée.';
+        ? t('seriesBatch.done.mixed', {
+            published: t('seriesBatch.done.publishedNow', { count: n - result.scheduledCount }),
+            scheduled: t('seriesBatch.done.scheduledCount', { count: result.scheduledCount }),
+          })
+        : t('seriesBatch.done.now');
 
   return (
     <Card radius="xl" p={{ base: 'lg', sm: 'xl' }}>
@@ -27,11 +32,15 @@ export function DoneScreen({ result, base, branchId, tz, onAgain }: { result: Se
         </ThemeIcon>
         <Title order={2}>{headline}</Title>
         <Text c="dimmed" maw={520}>
-          {result.seriesType === 'PODCAST' ? 'Podcast' : 'Série'} « {result.seriesTitle} ». {sub}
+          {t('seriesBatch.done.seriesLine', {
+            kind: result.seriesType === 'PODCAST' ? t('labels.seriesType.PODCAST') : t('seriesBatch.series'),
+            title: result.seriesTitle,
+            sub,
+          })}
         </Text>
       </Stack>
 
-      <Stack gap="xs" mb="xl" aria-label="Préparation des fichiers">
+      <Stack gap="xs" mb="xl" aria-label={t('seriesBatch.done.preparationAria')}>
         {result.episodes.map((e) => (
           <Group key={e.id} justify="space-between" wrap="nowrap" gap="sm" p="sm" style={{ border: '1px solid var(--app-border)', borderRadius: 14 }}>
             <div style={{ minWidth: 0 }}>
@@ -52,13 +61,13 @@ export function DoneScreen({ result, base, branchId, tz, onAgain }: { result: Se
 
       <Group justify="center" gap="sm" wrap="wrap">
         <Button component={Link} to={`${base}/series`} size="md" leftSection={<IconPlaylist size={18} />}>
-          Voir la série
+          {t('seriesBatch.done.seeSeries')}
         </Button>
         <Button component={Link} to={`${base}/teachings${branchId ? `?branch=${branchId}&series=${result.seriesId}` : ''}`} size="md" variant="default" leftSection={<IconList size={18} />}>
-          Voir dans la liste des enseignements
+          {t('seriesBatch.done.seeList')}
         </Button>
         <Button size="md" variant="subtle" leftSection={<IconPlus size={18} />} onClick={onAgain}>
-          Envoyer une autre série
+          {t('seriesBatch.done.again')}
         </Button>
       </Group>
     </Card>
@@ -67,6 +76,7 @@ export function DoneScreen({ result, base, branchId, tz, onAgain }: { result: Se
 
 /** État de préparation d'un fichier, suivi toutes les 4 s tant qu'il est en cours. */
 function MediaState({ mediaId, initial }: { mediaId: string; initial: Media['status'] }) {
+  const { t } = useT();
   const media = useQuery({
     queryKey: ['media', mediaId],
     queryFn: () => api.get<Media>(`/media/${mediaId}`),
@@ -80,20 +90,20 @@ function MediaState({ mediaId, initial }: { mediaId: string; initial: Media['sta
     return (
       <Group gap={6} c="green.8" wrap="nowrap">
         <IconCircleCheck size={18} />
-        <Text size="sm">Prêt</Text>
+        <Text size="sm">{t('labels.mediaStatus.READY')}</Text>
       </Group>
     );
   if (status === 'FAILED')
     return (
       <Group gap={6} c="orange.8" wrap="nowrap">
         <IconAlertTriangle size={18} />
-        <Text size="sm">Fichier illisible : remplacez-le depuis sa fiche</Text>
+        <Text size="sm">{t('seriesBatch.done.failed')}</Text>
       </Group>
     );
   return (
     <Group gap={6} c="blue.7" wrap="nowrap">
       {media.isFetching ? <Loader size={14} /> : <IconHourglassHigh size={18} />}
-      <Text size="sm">En préparation…</Text>
+      <Text size="sm">{t('seriesBatch.done.preparing')}</Text>
     </Group>
   );
 }

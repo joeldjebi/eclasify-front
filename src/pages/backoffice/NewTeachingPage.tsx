@@ -2,6 +2,7 @@ import { Anchor, Text, Title } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { useT } from '@/i18n';
 import { useOrg } from '@/layouts/OrgContext';
 import { DraftResumeBanner } from './series-batch/DraftResumeBanner';
 import { SeriesBatchWizard } from './series-batch/SeriesBatchWizard';
@@ -15,6 +16,7 @@ import { TeachingWizard } from './teaching-form/TeachingWizard';
  */
 export function NewTeachingPage() {
   const { org } = useOrg();
+  const { t } = useT();
   const [params, setParams] = useSearchParams();
   const isBatch = params.get('mode') === 'serie';
   const resumeSeries = params.get('serie');
@@ -32,13 +34,13 @@ export function NewTeachingPage() {
   return (
     <div style={{ maxWidth: 1180 }}>
       <Anchor component={Link} to={`${base}/teachings`} size="md" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 6 }}>
-        <IconArrowLeft size={16} /> Tous les enseignements
+        <IconArrowLeft size={16} /> {t('teachingForm.page.allTeachings')}
       </Anchor>
-      <Title order={1}>Nouvel enseignement</Title>
+      <Title order={1}>{t('teachingForm.page.title')}</Title>
       <Text c="dimmed" mt={4} mb="lg">
         {isBatch ? (
           <>
-            Plusieurs épisodes envoyés en une fois.{' '}
+            {t('teachingForm.page.batchIntro')}{' '}
             <Anchor
               component="button"
               type="button"
@@ -47,18 +49,18 @@ export function NewTeachingPage() {
                 setParams(withBranch({}));
               }}
             >
-              Revenir à un seul message ou un seul épisode
+              {t('teachingForm.page.backToSingle')}
             </Anchor>
           </>
         ) : (
-          'Quelques questions simples, étape par étape. Rien n’est publié avant la dernière étape.'
+          t('teachingForm.page.intro')
         )}
       </Text>
 
       {!resumeTeaching && !(isBatch && resumeSeries) && (
         <DraftResumeBanner
           orgId={org.id}
-          title="Reprendre là où vous vous étiez arrêté ?"
+          title={t('teachingForm.page.resumeTitle')}
           onResume={(seriesId) => {
             setParams({ mode: 'serie', serie: seriesId });
             setBatchKey(seriesId);

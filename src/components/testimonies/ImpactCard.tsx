@@ -2,10 +2,12 @@ import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { IconHeartHandshake } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import { IMPACT_REASONS, impactReasonLabels, useImpactStats } from '@/api/testimonies';
+import { useT } from '@/i18n';
 import { formatNumber } from '@/utils/format';
 
 /** Fiche d'une prédication : « ce message a aidé N personnes », raisons et témoignages. */
 export function ImpactCard({ teachingId, orgId }: { teachingId: string; orgId: string }) {
+  const { t, tr } = useT();
   const stats = useImpactStats(teachingId);
   if (!stats.data) return null;
   const s = stats.data;
@@ -15,19 +17,19 @@ export function ImpactCard({ teachingId, orgId }: { teachingId: string; orgId: s
     <Card radius="xl">
       <Group gap="xs" mb="xs" wrap="nowrap">
         <IconHeartHandshake size={20} stroke={1.6} color="var(--mantine-color-grape-6)" />
-        <Title order={4}>Impact</Title>
+        <Title order={4}>{t('testimonies.impact.title')}</Title>
       </Group>
       <Text size="sm">
         {s.helpedCount > 0 ? (
-          <>
-            Ce message a aidé{' '}
-            <Text span fw={700}>
-              {formatNumber(s.helpedCount)} personne{s.helpedCount > 1 ? 's' : ''}
-            </Text>
-            .
-          </>
+          tr('testimonies.impact.helped', {
+            people: (
+              <Text span fw={700}>
+                {t('testimonies.impact.people', { count: s.helpedCount })}
+              </Text>
+            ),
+          })
         ) : (
-          'Personne n’a encore indiqué que ce message l’a aidé.'
+          t('testimonies.impact.nobody')
         )}
       </Text>
       {reasons.length > 0 && (
@@ -41,8 +43,8 @@ export function ImpactCard({ teachingId, orgId }: { teachingId: string; orgId: s
       )}
       <Stack gap={4} mt="sm">
         <Text size="sm" c="dimmed">
-          {formatNumber(s.testimonies.APPROVED)} témoignage{s.testimonies.APPROVED > 1 ? 's' : ''} publié{s.testimonies.APPROVED > 1 ? 's' : ''}
-          {pending > 0 ? ` · ${formatNumber(pending)} à valider` : ''}
+          {t('testimonies.impact.published', { count: s.testimonies.APPROVED })}
+          {pending > 0 ? ` · ${t('testimonies.impact.pending', { n: formatNumber(pending) })}` : ''}
         </Text>
         {s.testimonies.PENDING + s.testimonies.APPROVED + s.testimonies.REJECTED > 0 && (
           <Button
@@ -53,12 +55,12 @@ export function ImpactCard({ teachingId, orgId }: { teachingId: string; orgId: s
             px={0}
             style={{ alignSelf: 'flex-start' }}
           >
-            {pending > 0 ? 'Relire les témoignages' : 'Voir les témoignages'}
+            {pending > 0 ? t('testimonies.impact.review') : t('testimonies.impact.view')}
           </Button>
         )}
       </Stack>
       <Text size="xs" c="dimmed" mt={4}>
-        L’équipe de l’église n’est pas comptée.
+        {t('testimonies.impact.teamExcluded')}
       </Text>
     </Card>
   );

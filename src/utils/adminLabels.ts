@@ -138,6 +138,10 @@ export function describeAudit(e: AdminAuditEntry): string {
     'theme.create': `${who} a créé le thème ${target}`,
     'theme.update': `${who} a modifié le thème ${target}`,
     'theme.delete': `${who} a supprimé un thème`,
+    'need.create': `${who} a créé le besoin ${target}`,
+    'need.update': `${who} a modifié le besoin ${target}`,
+    'need.reorder': `${who} a réordonné les besoins`,
+    'need.delete': `${who} a supprimé un besoin`,
     'user.suspend': `${who} a suspendu le compte de ${target}`,
     'user.reactivate': `${who} a réactivé le compte de ${target}`,
     'user.logout_all': `${who} a déconnecté ${target} de tous ses appareils`,
@@ -186,6 +190,7 @@ export const auditActionFamilies = [
   { value: 'media', label: 'Fichiers' },
   { value: 'country', label: 'Pays' },
   { value: 'theme', label: 'Thèmes' },
+  { value: 'need', label: 'Besoins' },
   { value: 'profile', label: 'Profils' },
   { value: 'account', label: 'Suppression et récupération de compte' },
 ];
@@ -212,6 +217,8 @@ export function auditTargetLink(e: AdminAuditEntry): string | null {
       return `/admin/countries/${e.entityId}`;
     case 'theme':
       return '/admin/themes';
+    case 'life_need':
+      return '/admin/needs';
     default:
       return e.organization ? `/admin/organizations/${e.organization.id}` : null;
   }

@@ -3,19 +3,21 @@ import { useForm } from '@mantine/form';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
+import { useT } from '@/i18n';
 import { notifyError } from '@/utils/notify';
 
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const { t } = useT();
   const [loading, setLoading] = useState(false);
   const form = useForm({
     initialValues: { firstName: '', lastName: '', email: '', password: '' },
     validate: {
-      firstName: (v) => (v.trim() ? null : 'Ajoutez votre prénom pour continuer.'),
-      lastName: (v) => (v.trim() ? null : 'Ajoutez votre nom pour continuer.'),
-      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : 'Cette adresse e-mail semble incomplète. Vérifiez-la.'),
-      password: (v) => (v.length >= 8 ? null : 'Encore un effort : 8 caractères au moins.'),
+      firstName: (v) => (v.trim() ? null : t('auth.register.firstNameRequired')),
+      lastName: (v) => (v.trim() ? null : t('auth.register.lastNameRequired')),
+      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : t('auth.register.emailInvalid')),
+      password: (v) => (v.length >= 8 ? null : t('auth.register.passwordTooShort')),
     },
   });
 
@@ -35,24 +37,24 @@ export function RegisterPage() {
     >
       <Stack>
         <Stack gap={2}>
-          <Title order={3}>Créer votre compte</Title>
+          <Title order={3}>{t('auth.register.title')}</Title>
           <Text size="sm" c="dimmed">
-            Vous inscrirez ensuite votre ministère.
+            {t('auth.register.subtitle')}
           </Text>
         </Stack>
         <Group grow>
-          <TextInput label="Prénom" {...form.getInputProps('firstName')} />
-          <TextInput label="Nom" {...form.getInputProps('lastName')} />
+          <TextInput label={t('auth.register.firstName')} {...form.getInputProps('firstName')} />
+          <TextInput label={t('auth.register.lastName')} {...form.getInputProps('lastName')} />
         </Group>
-        <TextInput label="E-mail" type="email" autoComplete="email" {...form.getInputProps('email')} />
-        <PasswordInput label="Mot de passe" autoComplete="new-password" {...form.getInputProps('password')} />
+        <TextInput label={t('auth.email')} type="email" autoComplete="email" {...form.getInputProps('email')} />
+        <PasswordInput label={t('auth.password')} autoComplete="new-password" {...form.getInputProps('password')} />
         <Button type="submit" loading={loading}>
-          Créer mon compte
+          {t('auth.register.submit')}
         </Button>
         <Text size="sm" ta="center">
-          Déjà inscrit ?{' '}
+          {t('auth.register.alreadyRegistered')}{' '}
           <Anchor component={Link} to="/login">
-            Se connecter
+            {t('auth.signIn')}
           </Anchor>
         </Text>
       </Stack>

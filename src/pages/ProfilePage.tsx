@@ -31,20 +31,22 @@ import { useAuth } from '@/auth/AuthContext';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { UserAvatar } from '@/components/UserAvatar';
+import { useT } from '@/i18n';
 import { formatDate, fullName } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
 /** Mon profil : photo, identité, e-mail, mot de passe, numéro de téléphone, suppression du compte. */
 export function ProfilePage() {
   const { user } = useAuth();
+  const { t } = useT();
   if (!user) return null;
   return (
     <>
-      <PageHeader title="Mon profil" description="Ces informations sont visibles par les équipes de vos églises." />
+      <PageHeader title={t('profile.title')} description={t('profile.description')} />
       <Stack maw={760}>
         {!user.firstName && (
-          <Alert color="blue" variant="light" title="Complétez votre profil">
-            Indiquez votre nom : il s’affiche sur vos enseignements et dans les équipes.
+          <Alert color="blue" variant="light" title={t('profile.completeTitle')}>
+            {t('profile.completeBody')}
           </Alert>
         )}
         <AvatarCard user={user} />
@@ -70,6 +72,7 @@ const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Photo de profil : aperçu immédiat, envoi (recadrée en carré par le serveur) et retrait. */
 function AvatarCard({ user }: { user: Me }) {
+  const { t } = useT();
   const queryClient = useQueryClient();
   // Permet de choisir à nouveau le même fichier après une erreur
   const resetRef = useRef<() => void>(null);
@@ -84,10 +87,10 @@ function AvatarCard({ user }: { user: Me }) {
   const change = useMutation({
     mutationFn: (file: File) => {
       if (!AVATAR_TYPES.includes(file.type)) {
-        throw new Error('Format non accepté : choisissez une image JPEG, PNG ou WebP.');
+        throw new Error(t('profile.avatar.badFormat'));
       }
       if (file.size > AVATAR_MAX_BYTES) {
-        throw new Error('Image trop lourde : 5 Mo maximum.');
+        throw new Error(t('profile.avatar.tooLarge'));
       }
       setPreview(URL.createObjectURL(file));
       const form = new FormData();
@@ -96,7 +99,7 @@ function AvatarCard({ user }: { user: Me }) {
     },
     onSuccess: (me) => {
       onSaved(me);
-      notifySuccess('Photo de profil mise à jour.');
+      notifySuccess(t('profile.avatar.updated'));
     },
     onError: notifyError,
     onSettled: () => {
@@ -109,7 +112,7 @@ function AvatarCard({ user }: { user: Me }) {
     mutationFn: () => api.delete<Me>('/auth/me/avatar'),
     onSuccess: (me) => {
       onSaved(me);
-      notifySuccess('Photo de profil retirée.');
+      notifySuccess(t('profile.avatar.removed'));
     },
     onError: notifyError,
   });
@@ -131,14 +134,14 @@ function AvatarCard({ user }: { user: Me }) {
           <div>
             <Text fw={600}>{fullName(user)}</Text>
             <Text size="sm" c="dimmed">
-              Photo de profil : JPEG, PNG ou WebP, 5 Mo maximum. Elle est recadrée au centre en carré.
+              {t('profile.avatar.help')}
             </Text>
           </div>
           <Group gap="sm">
             <FileButton resetRef={resetRef} onChange={(file) => file && change.mutate(file)} accept={AVATAR_TYPES.join(',')}>
               {(props) => (
                 <Button {...props} variant="light" leftSection={<IconPhotoUp size={16} />} loading={change.isPending} disabled={busy}>
-                  {user.avatarUrl ? 'Changer la photo' : 'Ajouter une photo'}
+                  {user.avatarUrl ? t('profile.avatar.change') : t('profile.avatar.add')}
                 </Button>
               )}
             </FileButton>
@@ -151,7 +154,7 @@ function AvatarCard({ user }: { user: Me }) {
                 disabled={busy}
                 onClick={() => remove.mutate()}
               >
-                Retirer
+                {t('common.remove')}
               </Button>
             )}
           </Group>
@@ -162,13 +165,14 @@ function AvatarCard({ user }: { user: Me }) {
 }
 
 function IdentityCard({ user }: { user: Me }) {
+  const { t } = useT();
   const refreshMe = useRefreshMe();
   const form = useForm({
     initialValues: { firstName: user.firstName ?? '', lastName: user.lastName ?? '', email: user.email ?? '' },
     validate: {
-      firstName: (v) => (v.trim() ? null : 'Ajoutez votre prénom pour continuer.'),
-      lastName: (v) => (v.trim() ? null : 'Ajoutez votre nom pour continuer.'),
-      email: (v) => (!v || /^\S+@\S+\.\S+$/.test(v) ? null : 'Cette adresse e-mail semble incomplète. Vérifiez-la.'),
+      firstName: (v) => (v.trim() ? null : t('auth.register.firstNameRequired')),
+      lastName: (v) => (v.trim() ? null : t('auth.register.lastNameRequired')),
+      email: (v) => (!v || /^\S+@\S+\.\S+$/.test(v) ? null : t('auth.register.emailInvalid')),
     },
   });
   const save = useMutation({
@@ -179,7 +183,7 @@ function IdentityCard({ user }: { user: Me }) {
         email: v.email.trim() || undefined,
       }),
     onSuccess: async () => {
-      notifySuccess('Profil enregistré.');
+      notifySuccess(t('profile.identity.saved'));
       form.resetDirty();
       await refreshMe();
     },
@@ -189,23 +193,23 @@ function IdentityCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg">
       <Title order={4} mb="md">
-        Identité
+        {t('profile.identity.title')}
       </Title>
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack>
           <Group grow align="flex-start">
-            <TextInput label="Prénom" {...form.getInputProps('firstName')} />
-            <TextInput label="Nom" {...form.getInputProps('lastName')} />
+            <TextInput label={t('auth.register.firstName')} {...form.getInputProps('firstName')} />
+            <TextInput label={t('auth.register.lastName')} {...form.getInputProps('lastName')} />
           </Group>
           <TextInput
-            label="E-mail"
+            label={t('auth.email')}
             type="email"
-            description="Sert à se connecter au back-office avec un mot de passe."
+            description={t('profile.identity.emailHelp')}
             {...form.getInputProps('email')}
           />
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
-              Enregistrer
+              {t('common.save')}
             </Button>
           </Group>
         </Stack>
@@ -219,12 +223,13 @@ const BIO_MAX = 1000;
 
 /** Présentation publique du prédicateur : titre et bio, affichés sur sa page dans l'app. */
 function PreacherCard({ user }: { user: Me }) {
+  const { t } = useT();
   const refreshMe = useRefreshMe();
   const form = useForm({
     initialValues: { preacherTitle: user.preacherTitle ?? '', bio: user.bio ?? '' },
     validate: {
-      preacherTitle: (v) => (v.trim().length <= TITLE_MAX ? null : `${TITLE_MAX} caractères maximum`),
-      bio: (v) => (v.trim().length <= BIO_MAX ? null : `${BIO_MAX} caractères maximum`),
+      preacherTitle: (v) => (v.trim().length <= TITLE_MAX ? null : t('profile.maxChars', { count: TITLE_MAX })),
+      bio: (v) => (v.trim().length <= BIO_MAX ? null : t('profile.maxChars', { count: BIO_MAX })),
     },
   });
   const save = useMutation({
@@ -232,7 +237,7 @@ function PreacherCard({ user }: { user: Me }) {
     mutationFn: (v: typeof form.values) =>
       api.patch<Me>('/auth/me', { preacherTitle: v.preacherTitle.trim(), bio: v.bio.trim() }),
     onSuccess: async () => {
-      notifySuccess('Présentation enregistrée.');
+      notifySuccess(t('profile.preacher.saved'));
       form.resetDirty();
       await refreshMe();
     },
@@ -242,31 +247,31 @@ function PreacherCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg">
       <Title order={4} mb={4}>
-        Présentation de prédicateur
+        {t('profile.preacher.title')}
       </Title>
       <Text size="sm" c="dimmed" mb="md">
-        Visible par les fidèles sur votre page dans l’app Eclesify, avec votre photo et vos enseignements.
+        {t('profile.preacher.help')}
       </Text>
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack>
           <TextInput
-            label="Titre"
-            placeholder="Pasteur principal, Évangéliste, Apôtre…"
+            label={t('profile.preacher.titleLabel')}
+            placeholder={t('profile.preacher.titlePlaceholder')}
             maxLength={TITLE_MAX}
             {...form.getInputProps('preacherTitle')}
           />
           <Textarea
-            label="Bio"
-            placeholder="Quelques mots sur votre ministère et votre appel."
+            label={t('profile.preacher.bio')}
+            placeholder={t('profile.preacher.bioPlaceholder')}
             minRows={3}
             autosize
             maxLength={BIO_MAX}
-            description={`${form.values.bio.length} / ${BIO_MAX} caractères`}
+            description={t('profile.preacher.bioCount', { length: form.values.bio.length, max: BIO_MAX })}
             {...form.getInputProps('bio')}
           />
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
-              Enregistrer
+              {t('common.save')}
             </Button>
           </Group>
         </Stack>
@@ -276,6 +281,7 @@ function PreacherCard({ user }: { user: Me }) {
 }
 
 function PhoneCard({ user }: { user: Me }) {
+  const { t, tr } = useT();
   const refreshMe = useRefreshMe();
   const [editing, setEditing] = useState(!user.phone);
   const [country, setCountry] = useState(user.country?.iso2 ?? 'CI');
@@ -295,7 +301,7 @@ function PhoneCard({ user }: { user: Me }) {
   const verify = useMutation({
     mutationFn: () => api.post('/auth/me/phone/verify', { country, phone, code }),
     onSuccess: async () => {
-      notifySuccess('Numéro confirmé.');
+      notifySuccess(t('profile.phone.confirmed'));
       setEditing(false);
       setSentTo(null);
       setPhone('');
@@ -308,49 +314,49 @@ function PhoneCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg">
       <Title order={4} mb="xs">
-        Téléphone
+        {t('profile.phone.title')}
       </Title>
       <Text size="sm" c="dimmed" mb="md">
-        Pour se connecter avec un code reçu par SMS.
+        {t('profile.phone.help')}
       </Text>
       {!editing ? (
         <Group justify="space-between">
           <Group gap="xs">
             <Text fw={500}>{user.phone}</Text>
             <Badge color="green" variant="light" leftSection={<IconCheck size={12} />}>
-              Confirmé
+              {t('profile.phone.verified')}
             </Badge>
           </Group>
           <Anchor component="button" size="sm" onClick={() => setEditing(true)}>
-            Changer
+            {t('common.change')}
           </Anchor>
         </Group>
       ) : !sentTo ? (
         <Stack>
-          <PhoneInput country={country} phone={phone} onCountryChange={setCountry} onPhoneChange={setPhone} label="Nouveau numéro" />
+          <PhoneInput country={country} phone={phone} onCountryChange={setCountry} onPhoneChange={setPhone} label={t('profile.phone.newNumber')} />
           <Group justify="flex-end">
             {user.phone && (
               <Button variant="default" onClick={() => setEditing(false)}>
-                Annuler
+                {t('common.cancel')}
               </Button>
             )}
             <Button loading={request.isPending} disabled={!phone} onClick={() => request.mutate()}>
-              Recevoir un code
+              {t('auth.getCode')}
             </Button>
           </Group>
         </Stack>
       ) : (
         <Stack align="flex-start">
           <Text size="sm">
-            Code envoyé au <b>{sentTo}</b>
+            {tr('profile.phone.codeSent', { phone: <b>{sentTo}</b> })}
           </Text>
           <PinInput length={codeLength} type="number" value={code} onChange={setCode} oneTimeCode />
           <Group>
             <Button variant="default" onClick={() => setSentTo(null)}>
-              Retour
+              {t('common.back')}
             </Button>
             <Button loading={verify.isPending} disabled={code.length !== codeLength} onClick={() => verify.mutate()}>
-              Confirmer
+              {t('common.confirm')}
             </Button>
           </Group>
         </Stack>
@@ -361,12 +367,13 @@ function PhoneCard({ user }: { user: Me }) {
 
 function PasswordCard({ user }: { user: Me }) {
   const { replaceSession } = useAuth();
+  const { t } = useT();
   const form = useForm({
     initialValues: { currentPassword: '', newPassword: '', confirm: '' },
     validate: {
-      currentPassword: (v) => (user.hasPassword && !v ? 'Saisissez votre mot de passe actuel pour continuer.' : null),
-      newPassword: (v) => (v.length >= 8 ? null : 'Encore un effort : 8 caractères au moins.'),
-      confirm: (v, values) => (v === values.newPassword ? null : 'Les deux mots de passe sont différents. Saisissez-les à l’identique.'),
+      currentPassword: (v) => (user.hasPassword && !v ? t('profile.password.currentRequired') : null),
+      newPassword: (v) => (v.length >= 8 ? null : t('auth.register.passwordTooShort')),
+      confirm: (v, values) => (v === values.newPassword ? null : t('profile.password.mismatch')),
     },
   });
   const save = useMutation({
@@ -377,7 +384,7 @@ function PasswordCard({ user }: { user: Me }) {
       }),
     onSuccess: async (tokens) => {
       await replaceSession(tokens);
-      notifySuccess('Mot de passe enregistré. Vos autres appareils ont été déconnectés.');
+      notifySuccess(t('profile.password.saved'));
       form.reset();
     },
     onError: notifyError,
@@ -386,24 +393,24 @@ function PasswordCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg">
       <Title order={4} mb="xs">
-        Mot de passe
+        {t('auth.password')}
       </Title>
       <Text size="sm" c="dimmed" mb="md">
-        {user.hasPassword ? 'Changez votre mot de passe de connexion.' : 'Définissez un mot de passe pour vous connecter avec votre e-mail.'}
+        {user.hasPassword ? t('profile.password.changeHelp') : t('profile.password.setHelp')}
       </Text>
       {!user.email ? (
         <Text size="sm" c="orange">
-          Ajoutez d’abord une adresse e-mail dans « Identité ».
+          {t('profile.password.emailFirst')}
         </Text>
       ) : (
         <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
           <Stack>
-            {user.hasPassword && <PasswordInput label="Mot de passe actuel" autoComplete="current-password" {...form.getInputProps('currentPassword')} />}
-            <PasswordInput label="Nouveau mot de passe" autoComplete="new-password" {...form.getInputProps('newPassword')} />
-            <PasswordInput label="Confirmation" autoComplete="new-password" {...form.getInputProps('confirm')} />
+            {user.hasPassword && <PasswordInput label={t('profile.password.current')} autoComplete="current-password" {...form.getInputProps('currentPassword')} />}
+            <PasswordInput label={t('profile.password.new')} autoComplete="new-password" {...form.getInputProps('newPassword')} />
+            <PasswordInput label={t('profile.password.confirm')} autoComplete="new-password" {...form.getInputProps('confirm')} />
             <Group justify="flex-end">
               <Button type="submit" loading={save.isPending}>
-                Enregistrer
+                {t('common.save')}
               </Button>
             </Group>
           </Stack>
@@ -425,14 +432,7 @@ interface DeletionChallenge {
   graceDays: number;
 }
 
-const DELETION_REASONS = [
-  { value: 'NOT_USEFUL', label: 'Je n’utilise plus Eclesify' },
-  { value: 'PRIVACY', label: 'Je m’inquiète pour mes données' },
-  { value: 'TOO_MANY_NOTIFICATIONS', label: 'Trop de notifications' },
-  { value: 'OTHER_ACCOUNT', label: 'J’ai un autre compte' },
-  { value: 'TECHNICAL_ISSUES', label: 'Le service ne fonctionne pas bien' },
-  { value: 'OTHER', label: 'Autre raison' },
-];
+const DELETION_REASONS = ['NOT_USEFUL', 'PRIVACY', 'TOO_MANY_NOTIFICATIONS', 'OTHER_ACCOUNT', 'TECHNICAL_ISSUES', 'OTHER'];
 
 /** Secondes restantes avant [until] (mis à jour chaque seconde). */
 function useSecondsLeft(until: number | null) {
@@ -452,6 +452,7 @@ function useSecondsLeft(until: number | null) {
  */
 function DeleteAccountCard({ user }: { user: Me }) {
   const { logout } = useAuth();
+  const { t, tr } = useT();
   const refreshMe = useRefreshMe();
   const [blocked, setBlocked] = useState<{ message: string; organizations: { id: string; name: string }[] } | null>(null);
   const [challenge, setChallenge] = useState<DeletionChallenge | null>(null);
@@ -505,8 +506,8 @@ function DeleteAccountCard({ user }: { user: Me }) {
       close();
       notifySuccess(
         res.status === 'deleted'
-          ? 'Votre compte a été supprimé.'
-          : `Suppression programmée le ${formatDate(res.deletionScheduledAt)}. Reconnectez-vous d’ici là pour l’annuler.`,
+          ? t('profile.deletion.deleted')
+          : t('profile.deletion.scheduledToast', { date: formatDate(res.deletionScheduledAt) }),
       );
       // Toutes les sessions sont fermées côté serveur
       await logout();
@@ -517,7 +518,7 @@ function DeleteAccountCard({ user }: { user: Me }) {
   const cancel = useMutation({
     mutationFn: () => api.post<Me>('/auth/me/deletion/cancel'),
     onSuccess: async () => {
-      notifySuccess('La suppression de votre compte est annulée.');
+      notifySuccess(t('profile.deletion.cancelled'));
       await refreshMe();
     },
     onError: notifyError,
@@ -530,31 +531,29 @@ function DeleteAccountCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg" style={{ borderColor: 'var(--mantine-color-red-4)' }}>
       <Title order={4} mb="xs" c="red">
-        Supprimer mon compte
+        {t('profile.deletion.title')}
       </Title>
       {user.deletionScheduledAt ? (
-        <Alert color="orange" icon={<IconAlertTriangle size={18} />} title="Suppression programmée">
+        <Alert color="orange" icon={<IconAlertTriangle size={18} />} title={t('profile.deletion.scheduledTitle')}>
           <Stack gap="xs" align="flex-start">
             <Text size="sm">
-              Votre compte sera supprimé le {formatDate(user.deletionScheduledAt)}. Vous avez été déconnecté de vos autres appareils.
+              {t('profile.deletion.scheduledBody', { date: formatDate(user.deletionScheduledAt) })}
             </Text>
             <Button size="xs" variant="default" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-              Annuler la suppression
+              {t('profile.deletion.cancel')}
             </Button>
           </Stack>
         </Alert>
       ) : (
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            Votre profil, votre photo, vos rôles dans les équipes, vos abonnements et vos commentaires seront effacés. Les enseignements
-            restent publiés par votre ministère ; les reçus de semences sont conservés sans votre nom ni votre numéro, pour la comptabilité
-            des églises.
+            {t('profile.deletion.explanation')}
           </Text>
           {blocked && (
-            <Alert color="orange" variant="light" icon={<IconAlertTriangle size={18} />} title="Une étape avant de supprimer votre compte">
+            <Alert color="orange" variant="light" icon={<IconAlertTriangle size={18} />} title={t('profile.deletion.blockedTitle')}>
               <Text size="sm">
                 {blocked.organizations.length > 0
-                  ? 'Vous êtes le seul administrateur de ces ministères. Nommez d’abord un autre administrateur (page Équipe), puis réessayez :'
+                  ? t('profile.deletion.blockedBody')
                   : blocked.message}
               </Text>
               {blocked.organizations.length > 0 && (
@@ -568,51 +567,51 @@ function DeleteAccountCard({ user }: { user: Me }) {
           )}
           <Group justify="flex-end">
             <Button color="red" variant="outline" leftSection={<IconTrash size={16} />} loading={request.isPending} onClick={() => request.mutate()}>
-              Supprimer mon compte
+              {t('profile.deletion.title')}
             </Button>
           </Group>
         </Stack>
       )}
 
-      <Modal opened={challenge !== null} onClose={close} title="Confirmer la suppression du compte" centered radius="lg">
+      <Modal opened={challenge !== null} onClose={close} title={t('profile.deletion.modalTitle')} centered radius="lg">
         <Stack>
           {!usePassword ? (
             <>
               <Text size="sm">
-                Saisissez le code envoyé par SMS au <b>{challenge?.phone}</b>.
+                {tr('profile.deletion.enterCode', { phone: <b>{challenge?.phone}</b> })}
               </Text>
               <PinInput length={codeLength} type="number" value={code} onChange={setCode} oneTimeCode />
               <Group gap="md">
                 <Anchor component="button" size="sm" disabled={secondsLeft > 0 || request.isPending} onClick={() => request.mutate()}>
-                  {secondsLeft > 0 ? `Renvoyer le code dans ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` : 'Renvoyer le code'}
+                  {secondsLeft > 0 ? t('profile.deletion.resendIn', { time: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` }) : t('profile.deletion.resend')}
                 </Anchor>
                 {challenge?.passwordAllowed && (
                   <Anchor component="button" size="sm" onClick={() => setUsePassword(true)}>
-                    Utiliser mon mot de passe
+                    {t('profile.deletion.usePassword')}
                   </Anchor>
                 )}
               </Group>
             </>
           ) : (
-            <PasswordInput label="Mot de passe" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
+            <PasswordInput label={t('auth.password')} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
           )}
           <Select
-            label="Pourquoi partez-vous ? (facultatif)"
-            placeholder="Choisir un motif"
-            data={DELETION_REASONS}
+            label={t('profile.deletion.reasonLabel')}
+            placeholder={t('profile.deletion.reasonPlaceholder')}
+            data={DELETION_REASONS.map((value) => ({ value, label: t(`profile.deletion.reasons.${value}`) }))}
             value={reason}
             onChange={setReason}
             clearable
           />
           <Alert color="gray" variant="light">
             <Text size="sm">
-              <b>Supprimer dans {graceDays} jours</b> : vous êtes déconnecté partout ; reconnectez-vous avant l’échéance pour annuler.
+              {tr('profile.deletion.laterExplained', { action: <b>{t('profile.deletion.later', { count: graceDays })}</b> })}
               <br />
-              <b>Supprimer immédiatement</b> : vos données sont effacées tout de suite, sans retour possible.
+              {tr('profile.deletion.nowExplained', { action: <b>{t('profile.deletion.now')}</b> })}
             </Text>
           </Alert>
           <Checkbox
-            label="Je comprends que la suppression est définitive."
+            label={t('profile.deletion.understood')}
             checked={understood}
             onChange={(e) => setUnderstood(e.currentTarget.checked)}
           />
@@ -624,7 +623,7 @@ function DeleteAccountCard({ user }: { user: Me }) {
               loading={confirm.isPending && confirm.variables === true}
               onClick={() => (confirmImmediate ? confirm.mutate(true) : setConfirmImmediate(true))}
             >
-              {confirmImmediate ? 'Confirmer : supprimer maintenant' : 'Supprimer immédiatement'}
+              {confirmImmediate ? t('profile.deletion.confirmNow') : t('profile.deletion.now')}
             </Button>
             <Button
               color="red"
@@ -632,7 +631,7 @@ function DeleteAccountCard({ user }: { user: Me }) {
               loading={confirm.isPending && confirm.variables === false}
               onClick={() => confirm.mutate(false)}
             >
-              Supprimer dans {graceDays} jours
+              {t('profile.deletion.later', { count: graceDays })}
             </Button>
           </Group>
         </Stack>
