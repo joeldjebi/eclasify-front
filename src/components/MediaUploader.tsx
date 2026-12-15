@@ -13,7 +13,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { api, type UploadProgress } from '@/api/client';
 import type { Media } from '@/api/types';
 import { formatBytes, formatDuration } from '@/utils/format';
@@ -58,12 +58,24 @@ export function MediaUploader({
   mediaId,
   onUploaded,
   compact = false,
+  onFileSelected,
+  onProgress,
+  buttonId,
+  extraActions,
 }: {
   branchId: string;
   kind: 'SERMON' | 'IMAGE';
   mediaId: string | null;
   onUploaded: (media: Media) => void;
   compact?: boolean;
+  /** Fichier choisi (avant l'envoi) : écoute immédiate depuis l'ordinateur */
+  onFileSelected?: (file: File) => void;
+  /** Progression de l'envoi (null : aucun envoi en cours) */
+  onProgress?: (progress: UploadProgress | null, fileName: string | null) => void;
+  /** Identifiant du bouton principal (lien « Corriger » depuis le récapitulatif) */
+  buttonId?: string;
+  /** Autre façon d'ajouter un fichier, sous le bouton principal (ex : médiathèque) */
+  extraActions?: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<UploadProgress | null>(null);
@@ -88,15 +100,29 @@ export function MediaUploader({
     abort.current = new AbortController();
     setError(null);
     setFileName(file.name);
-    setProgress({ loaded: 0, total: file.size, percent: 0, remainingSec: null });
+    onFileSelected?.(file);
+    const start = { loaded: 0, total: file.size, percent: 0, remainingSec: null };
+    setProgress(start);
+    onProgress?.(start, file.name);
     try {
-      const m = await api.uploadWithProgress<Media>(`/branches/${branchId}/media`, form, setProgress, abort.current.signal);
+      const m = await api.uploadWithProgress<Media>(
+        `/branches/${branchId}/media`,
+        form,
+        (p) => {
+          setProgress(p);
+          onProgress?.(p, file.name);
+        },
+        abort.current.signal,
+      );
       queryClient.setQueryData(['media', m.id], m);
       onUploaded(m);
+      // Lien d'écoute du fichier envoyé
+      void queryClient.invalidateQueries({ queryKey: ['media', m.id] });
     } catch (e) {
       setError(friendlyError(e));
     } finally {
       setProgress(null);
+      onProgress?.(null, null);
       abort.current = null;
     }
   };
@@ -167,9 +193,10 @@ export function MediaUploader({
                 <KindIcon size={compact ? 26 : 34} stroke={1.5} />
               </ThemeIcon>
             </Dropzone.Idle>
-            <Button size="lg" leftSection={<IconUpload size={20} />} onClick={() => openRef.current?.()} style={{ pointerEvents: 'all' }}>
+            <Button id={buttonId} size="lg" leftSection={<IconUpload size={20} />} onClick={() => openRef.current?.()} style={{ pointerEvents: 'all' }}>
               {mediaId ? 'Remplacer le fichier' : choose}
             </Button>
+            {extraActions && <div style={{ pointerEvents: 'all' }}>{extraActions}</div>}
             <Text size="sm" c="dimmed" maw={420}>
               ou glissez-le ici depuis votre ordinateur. {hint}
             </Text>
@@ -216,7 +243,7 @@ export function MediaUploader({
                 </Text>
               )}
               {m.status === 'FAILED' && (
-                <Text size="sm" c="red.8">
+                <Text size="sm" c="orange.8">
                   Ce fichier n’a pas pu être lu ({m.error ?? 'fichier illisible'}). Essayez un autre fichier.
                 </Text>
               )}
@@ -224,7 +251,7 @@ export function MediaUploader({
             {m.status === 'FAILED' && (
               <Button
                 variant="light"
-                color="red"
+                color="orange"
                 leftSection={<IconRefresh size={16} />}
                 onClick={() =>
                   api.post<Media>(`/media/${m.id}/retry`).then(() => media.refetch(), notifyError)

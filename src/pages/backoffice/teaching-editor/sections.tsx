@@ -1,19 +1,16 @@
-import { Button, Card, Group, Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Button, Card, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { UseFormReturnType } from '@mantine/form';
 import { IconAlertCircle, IconCheck, IconCloudUpload, IconMessageCircle, IconPhotoOff } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api } from '@/api/client';
-import type { Media, PublicTheme, Series, Teaching } from '@/api/types';
+import type { Media, Teaching } from '@/api/types';
 import { CoverPreview } from '@/components/CoverPreview';
 import { MediaUploader } from '@/components/MediaUploader';
 import { formatDuration, formatNumber, formatPercent } from '@/utils/format';
-import { notifyError, notifySuccess } from '@/utils/notify';
 import dayjs from 'dayjs';
-import { BibleReferencesField, SeriesField, ThemeChipsField } from './fields';
 import type { SaveState, TeachingForm } from './useTeachingEditor';
-import { MAX_THEMES } from './useTeachingEditor';
 
 type Form = UseFormReturnType<TeachingForm>;
 
@@ -31,99 +28,6 @@ export function EditorCard({ title, description, children }: { title: string; de
       </Stack>
       {children}
     </Card>
-  );
-}
-
-// ── 1. Le message (audio ou vidéo) ─────────────
-
-export function MessageSection({ form, branchId }: { form: Form; branchId: string }) {
-  return (
-    <MediaUploader
-      branchId={branchId}
-      kind="SERMON"
-      mediaId={form.values.mediaId}
-      onUploaded={(m) => form.setFieldValue('mediaId', m.id)}
-    />
-  );
-}
-
-// ── 2. Informations ───────────────────────────
-
-export function InfoSection({
-  form,
-  branchId,
-  series,
-  themes,
-  isManager,
-  preacherOptions,
-  extraThemes = [],
-}: {
-  form: Form;
-  branchId: string;
-  series: Series[];
-  themes: PublicTheme[];
-  isManager: boolean;
-  preacherOptions: { value: string; label: string }[];
-  /** Thèmes déjà rattachés mais désactivés depuis (pour pouvoir les retirer) */
-  extraThemes?: { id: string; name: string; iconKey: string }[];
-}) {
-  return (
-    <Stack gap="xl">
-      <TextInput
-        label="Titre du message"
-        description="Le titre que les fidèles verront dans l’application."
-        placeholder="Ex : La foi qui déplace les montagnes"
-        withAsterisk
-        size="md"
-        maxLength={150}
-        {...form.getInputProps('title')}
-      />
-      {isManager ? (
-        <Select
-          label="Prédicateur"
-          description="La personne qui a prêché ce message."
-          data={preacherOptions}
-          size="md"
-          allowDeselect={false}
-          {...form.getInputProps('preacherId')}
-          value={form.values.preacherId ?? preacherOptions[0]?.value ?? null}
-        />
-      ) : (
-        <div>
-          <Text fw={600}>Prédicateur</Text>
-          <Text size="sm" c="dimmed">
-            {preacherOptions.find((o) => o.value === form.values.preacherId)?.label ?? preacherOptions[0]?.label ?? 'Vous'}
-          </Text>
-        </div>
-      )}
-      <Textarea
-        label="Courte présentation"
-        description="Facultatif. Deux ou trois phrases pour donner envie d’écouter."
-        placeholder="Ex : Dans ce message, le pasteur nous montre comment garder la foi dans l’épreuve."
-        autosize
-        minRows={3}
-        maxRows={8}
-        size="md"
-        maxLength={2000}
-        {...form.getInputProps('description')}
-      />
-      <BibleReferencesField value={form.values.bibleReferences} onChange={(v) => form.setFieldValue('bibleReferences', v)} />
-      <ThemeChipsField
-        themes={[...themes, ...extraThemes]}
-        value={form.values.themeIds}
-        onChange={(v) => form.setFieldValue('themeIds', v)}
-        max={MAX_THEMES}
-      />
-      <SeriesField
-        branchId={branchId}
-        series={series}
-        canCreate={isManager}
-        seriesId={form.values.seriesId}
-        episodeNumber={form.values.episodeNumber}
-        onSeriesChange={(v) => form.setFieldValue('seriesId', v)}
-        onEpisodeChange={(v) => form.setFieldValue('episodeNumber', v)}
-      />
-    </Stack>
   );
 }
 
@@ -243,18 +147,8 @@ function MiniStat({ label, value }: { label: string; value: number }) {
   );
 }
 
-/** Commentaires des fidèles : activation, nombre et accès à la modération. */
+/** Commentaires des fidèles : état (réglé dans « Informations »), nombre et accès à la modération. */
 export function CommentsCard({ teaching: t, orgId }: { teaching: Teaching; orgId: string }) {
-  const queryClient = useQueryClient();
-  const toggle = useMutation({
-    mutationFn: (commentsEnabled: boolean) => api.patch<Teaching>(`/teachings/${t.id}`, { commentsEnabled }),
-    onSuccess: async (updated) => {
-      notifySuccess(updated.commentsEnabled ? 'Commentaires autorisés.' : 'Commentaires désactivés.');
-      await queryClient.invalidateQueries({ queryKey: ['teachings', t.id] });
-    },
-    onError: notifyError,
-  });
-  const archived = t.status === 'ARCHIVED';
   return (
     <Card radius="xl">
       <Group justify="space-between" mb="xs">
@@ -263,18 +157,12 @@ export function CommentsCard({ teaching: t, orgId }: { teaching: Teaching; orgId
           {formatNumber(t.commentCount ?? 0)} visible{(t.commentCount ?? 0) > 1 ? 's' : ''}
         </Text>
       </Group>
-      <Switch
-        size="md"
-        label="Autoriser les commentaires"
-        description={
-          t.commentsEnabled
-            ? 'Les fidèles connectés peuvent commenter et répondre dans l’app.'
-            : 'Les commentaires sont masqués dans l’app ; ils réapparaîtront si vous les réactivez.'
-        }
-        checked={t.commentsEnabled}
-        disabled={toggle.isPending || archived}
-        onChange={(e) => toggle.mutate(e.currentTarget.checked)}
-      />
+      <Text size="sm" c="dimmed">
+        {t.commentsEnabled
+          ? 'Les fidèles connectés peuvent commenter et répondre dans l’app.'
+          : 'Les commentaires sont masqués dans l’app ; ils réapparaîtront si vous les réactivez.'}{' '}
+        Réglage dans « Informations ».
+      </Text>
       {t.stats?.comments !== undefined && (
         <Text size="xs" c="dimmed" mt="sm">
           {formatNumber(t.stats.comments)} commentaire(s) de fidèles depuis la publication (hors équipe).

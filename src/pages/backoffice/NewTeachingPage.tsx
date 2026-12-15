@@ -4,63 +4,84 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useOrg } from '@/layouts/OrgContext';
 import { DraftResumeBanner } from './series-batch/DraftResumeBanner';
-import { ModeChoice, type NewMode } from './series-batch/ModeChoice';
 import { SeriesBatchWizard } from './series-batch/SeriesBatchWizard';
-import { TeachingEditPage } from './TeachingEditPage';
+import { TeachingWizard } from './teaching-form/TeachingWizard';
 
 /**
- * « Nouvel enseignement » : d'abord un choix clair en grandes cartes, « Une prédication »
- * (parcours habituel) ou « Une série / un podcast » (plusieurs épisodes en une fois).
- * Le choix est gardé dans l'adresse (?mode=predication | serie) ; ?serie=… reprend un brouillon.
+ * « Nouvel enseignement » : un assistant en étapes dont la première question est
+ * « Un message seul, un épisode d'une série ou un épisode d'un podcast ? ».
+ * Adresse : ?brouillon=… reprend un message commencé ; ?mode=serie ouvre l'envoi de plusieurs
+ * épisodes d'un coup (?serie=… reprend un envoi groupé).
  */
 export function NewTeachingPage() {
   const { org } = useOrg();
   const [params, setParams] = useSearchParams();
-  const raw = params.get('mode');
-  const mode: NewMode | null = raw === 'serie' ? 'series' : raw === 'predication' ? 'single' : null;
-  const resumeId = params.get('serie');
+  const isBatch = params.get('mode') === 'serie';
+  const resumeSeries = params.get('serie');
+  const resumeTeaching = params.get('brouillon');
   const base = `/o/${org.id}`;
-  // L'assistant n'est recréé que pour reprendre un autre brouillon (pas quand l'adresse se met à jour)
-  const [wizardKey, setWizardKey] = useState(() => resumeId ?? 'nouveau');
+  // Les assistants ne sont recréés que pour reprendre un autre brouillon (pas quand l'adresse se met à jour)
+  const [batchKey, setBatchKey] = useState(() => resumeSeries ?? 'nouveau');
+  const [teachingKey, setTeachingKey] = useState(() => resumeTeaching ?? 'nouveau');
 
-  const choose = (m: NewMode) => {
-    setParams(
-      (p) => {
-        const next = new URLSearchParams();
-        const branch = p.get('branch');
-        if (branch) next.set('branch', branch);
-        next.set('mode', m === 'series' ? 'serie' : 'predication');
-        return next;
-      },
-      { replace: Boolean(mode) },
-    );
+  const withBranch = (next: Record<string, string>) => {
+    const branch = params.get('branch');
+    return branch ? { branch, ...next } : next;
   };
 
   return (
-    <div style={{ maxWidth: mode === 'single' ? 920 : 1180 }}>
+    <div style={{ maxWidth: 1180 }}>
       <Anchor component={Link} to={`${base}/teachings`} size="md" mb="sm" display="inline-flex" style={{ alignItems: 'center', gap: 6 }}>
         <IconArrowLeft size={16} /> Tous les enseignements
       </Anchor>
       <Title order={1}>Nouvel enseignement</Title>
       <Text c="dimmed" mt={4} mb="lg">
-        {mode ? 'Vous pouvez changer de choix ici à tout moment.' : 'Que voulez-vous publier aujourd’hui ?'}
+        {isBatch ? (
+          <>
+            Plusieurs épisodes envoyés en une fois.{' '}
+            <Anchor
+              component="button"
+              type="button"
+              onClick={() => {
+                setTeachingKey(`nouveau-${Date.now()}`);
+                setParams(withBranch({}));
+              }}
+            >
+              Revenir à un seul message ou un seul épisode
+            </Anchor>
+          </>
+        ) : (
+          'Quelques questions simples, étape par étape. Rien n’est publié avant la dernière étape.'
+        )}
       </Text>
 
-      {!(mode === 'series' && resumeId) && (
+      {!resumeTeaching && !(isBatch && resumeSeries) && (
         <DraftResumeBanner
           orgId={org.id}
-          title={mode === 'series' ? 'Vous avez déjà un envoi de série en cours' : 'Vous avez un envoi de série en cours'}
+          title="Reprendre là où vous vous étiez arrêté ?"
           onResume={(seriesId) => {
             setParams({ mode: 'serie', serie: seriesId });
-            setWizardKey(seriesId);
+            setBatchKey(seriesId);
+          }}
+          onResumeTeaching={(id) => {
+            setParams({ brouillon: id });
+            setTeachingKey(id);
           }}
         />
       )}
 
-      <ModeChoice value={mode} onChange={choose} compact={Boolean(mode)} />
-
-      {mode === 'single' && <TeachingEditPage embedded />}
-      {mode === 'series' && <SeriesBatchWizard key={wizardKey} resumeSeriesId={resumeId} />}
+      {isBatch ? (
+        <SeriesBatchWizard key={batchKey} resumeSeriesId={resumeSeries} />
+      ) : (
+        <TeachingWizard
+          key={teachingKey}
+          resumeId={teachingKey.startsWith('nouveau') ? null : teachingKey}
+          onBatch={() => {
+            setBatchKey(`nouveau-${Date.now()}`);
+            setParams(withBranch({ mode: 'serie' }));
+          }}
+        />
+      )}
     </div>
   );
 }

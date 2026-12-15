@@ -217,8 +217,9 @@ export function TeachingsPage() {
       />
       <DraftResumeBanner
         orgId={org.id}
-        title="Brouillons en cours : séries et podcasts"
+        title="Vos envois en cours"
         onResume={(seriesId) => navigate(`${base}/teachings/new?mode=serie&serie=${seriesId}`)}
+        onResumeTeaching={(id) => navigate(`${base}/teachings/new?brouillon=${id}`)}
       />
       <Group mb="md">
         <FilterChips

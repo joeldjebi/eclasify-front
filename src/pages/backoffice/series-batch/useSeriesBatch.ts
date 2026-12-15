@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { friendlyError } from '@/api/errors';
 import type { Media, MediaStatus, SeriesDraft, SeriesDraftPlan, SeriesType } from '@/api/types';
+import { splitFileDate } from '../teaching-form/kinds';
 import { naturalCompare, titleFromFileName } from './filename';
 import { readLocalDuration } from './media';
 import { isoToLocalInput, overrideToIso, plannedDates } from './schedule';
@@ -102,7 +103,8 @@ const newKey = () => `ep${Date.now().toString(36)}${(counter++).toString(36)}`;
 /** Titre envoyé au serveur : celui saisi, sinon celui du fichier, sinon « Épisode N ». */
 export function safeTitle(e: Episode, index: number): string {
   if (e.title.trim().length >= 2) return e.title.trim().slice(0, 200);
-  const fromFile = titleFromFileName(e.fileName).title;
+  // Une date dans le nom (« 2026-12-13 culte… ») ne fait pas partie du titre
+  const fromFile = titleFromFileName(splitFileDate(e.fileName).rest).title;
   return fromFile.length >= 2 ? fromFile.slice(0, 200) : `Épisode ${index + 1}`;
 }
 
@@ -134,7 +136,7 @@ export function useSeriesBatch({ orgId, tz, userId }: { orgId: string; tz: strin
   const addFiles = useCallback(
     (files: File[]) => {
       const fresh: Episode[] = files.map((file) => {
-        const { title, number } = titleFromFileName(file.name);
+        const { title, number } = titleFromFileName(splitFileDate(file.name).rest);
         const kind = file.type.startsWith('video/') ? 'VIDEO' : 'AUDIO';
         const tooBig = file.size > (kind === 'VIDEO' ? MAX_VIDEO_BYTES : MAX_AUDIO_BYTES);
         return {

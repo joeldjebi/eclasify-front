@@ -55,6 +55,7 @@ export function SummaryCard({ batch, branchName, needsApproval }: { batch: Serie
         <Row label={series.type === 'PODCAST' ? 'Podcast' : 'Série'} value={series.title.trim() || '—'} />
         {branchName && <Row label="Branche" value={branchName} />}
         <Row label="Épisodes" value={String(episodes.length)} />
+        {episodes.length > 0 && <Row label="Avec description" value={`${episodes.filter((e) => e.description.trim()).length} / ${episodes.length}`} />}
         <Row label="Durée totale" value={total ? formatDuration(total) : '—'} />
         <Row label="Publication" value={plan.mode === 'NOW' && needsApproval ? 'Envoi pour validation' : PLAN_LABEL[plan.mode]} />
         {episodes.length > 0 && (

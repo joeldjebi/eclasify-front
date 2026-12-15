@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clock } from './media';
 
 /** Un seul aperçu joue à la fois : chaque lecteur écoute cet événement et se met en pause. */
-const PLAY_EVENT = 'eclesify:preview-play';
+export const PLAY_EVENT = 'eclesify:preview-play';
 
 const RATES = ['0.75', '1', '1.25', '1.5', '2'];
 

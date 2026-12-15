@@ -30,7 +30,7 @@ const PUBLISHER_ROLES: BranchRole[] = ['ORG_ADMIN', 'BRANCH_ADMIN', 'PREACHER'];
 
 const STEPS = [
   { label: 'La série', description: 'Nom, image, prédicateur' },
-  { label: 'Les épisodes', description: 'Fichiers et titres' },
+  { label: 'Les épisodes', description: 'Fichiers, titres, descriptions' },
   { label: 'Publication', description: 'Quand publier ?' },
   { label: 'Vérifier et envoyer', description: 'Récapitulatif' },
 ];
@@ -59,6 +59,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
   const [maxStep, setMaxStep] = useState(0);
   const [errors, setErrors] = useState<{ title?: string; seriesId?: string; plan?: string | null; episodes?: string }>({});
   const [focusKey, setFocusKey] = useState<string | null>(null);
+  const [focusDescription, setFocusDescription] = useState(false);
   const [result, setResult] = useState<SeriesDraftPublishResult | null>(null);
   const [resumeMissing, setResumeMissing] = useState(false);
 
@@ -171,14 +172,14 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
     if (step !== 1 || !focusKey) return;
     const id = requestAnimationFrame(() => {
       document.getElementById(`episode-${focusKey}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById(`episode-title-${focusKey}`)?.focus({ preventScroll: true });
+      document.getElementById(`${focusDescription ? 'episode-desc' : 'episode-title'}-${focusKey}`)?.focus({ preventScroll: true });
     });
     const clear = setTimeout(() => setFocusKey(null), 4000);
     return () => {
       cancelAnimationFrame(id);
       clearTimeout(clear);
     };
-  }, [step, focusKey]);
+  }, [step, focusKey, focusDescription]);
 
   if (mine.isLoading || branches.isLoading || resumeLoading) return <LoadingState />;
   if (!publishable.length) {
@@ -349,7 +350,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
         errors={errors}
       />
     </EditorCard>,
-    <EditorCard key="e" title="Les épisodes" description="Ajoutez tous les fichiers d’un coup, écoutez-les, puis vérifiez les titres et l’ordre.">
+    <EditorCard key="e" title="Les épisodes" description="Ajoutez tous les fichiers d’un coup et écoutez-les. Chaque épisode porte son propre message : donnez-lui un titre et, si possible, une petite description.">
       {errors.episodes && (
         <Alert color="orange" radius="lg" mb="md">
           {errors.episodes}
@@ -371,6 +372,7 @@ export function SeriesBatchWizard({ resumeSeriesId: resumeProp }: { resumeSeries
         onGo={(b) => {
           if (b.episodeKey) {
             setFocusKey(b.episodeKey);
+            setFocusDescription(b.focus === 'description');
             setStep(1);
           } else if (b.step !== undefined) goStep(b.step);
         }}

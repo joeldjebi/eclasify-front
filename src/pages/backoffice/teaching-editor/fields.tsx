@@ -2,11 +2,7 @@ import {
   Autocomplete,
   Button,
   Group,
-  Modal,
-  NumberInput,
   Pill,
-  SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -31,12 +27,9 @@ import {
   IconTag,
   type Icon,
 } from '@tabler/icons-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api } from '@/api/client';
-import type { PublicTheme, Series, SeriesType } from '@/api/types';
+import type { PublicTheme } from '@/api/types';
 import { BIBLE_BOOKS } from '@/utils/bible';
-import { notifyError, notifySuccess } from '@/utils/notify';
 import classes from './editor.module.css';
 
 // ── Versets ───────────────────────────────────
@@ -119,7 +112,7 @@ export function BibleReferencesField({ value, onChange }: { value: string[]; onC
         </Button>
       </Group>
       {error && (
-        <Text size="sm" c="red.7" role="alert">
+        <Text size="sm" c="orange.8" role="alert">
           {error}
         </Text>
       )}
@@ -196,142 +189,5 @@ export function ThemeChipsField({
         })}
       </SimpleGrid>
     </Stack>
-  );
-}
-
-// ── Série ─────────────────────────────────────
-
-/** Série ou podcast (facultatif), numéro d'épisode et création rapide d'une série. */
-export function SeriesField({
-  branchId,
-  series,
-  canCreate,
-  seriesId,
-  episodeNumber,
-  onSeriesChange,
-  onEpisodeChange,
-}: {
-  branchId: string;
-  series: Series[];
-  canCreate: boolean;
-  seriesId: string | null;
-  episodeNumber: number | '';
-  onSeriesChange: (id: string | null) => void;
-  onEpisodeChange: (n: number | '') => void;
-}) {
-  const [creating, setCreating] = useState(false);
-  return (
-    <Stack gap="xs">
-      <Text className={classes.label}>Série ou podcast</Text>
-      <Text size="sm" c="dimmed" mt={-6}>
-        Facultatif. Rangez ce message dans une série de prédications (ex : « La foi en action ») pour que les fidèles écoutent la suite.
-      </Text>
-      <Group align="flex-end" gap="sm" wrap="wrap">
-        <Select
-          aria-label="Série ou podcast"
-          placeholder="Aucune série"
-          clearable
-          data={series.map((s) => ({ value: s.id, label: s.title }))}
-          value={seriesId}
-          onChange={(v) => {
-            onSeriesChange(v);
-            if (v && episodeNumber === '') {
-              const count = series.find((s) => s.id === v)?._count?.teachings ?? 0;
-              onEpisodeChange(count + 1);
-            }
-          }}
-          size="md"
-          style={{ flex: '2 1 220px' }}
-          nothingFoundMessage="Aucune série"
-        />
-        {seriesId && (
-          <NumberInput
-            label="Épisode n°"
-            min={1}
-            value={episodeNumber}
-            onChange={(v) => onEpisodeChange(typeof v === 'number' ? v : '')}
-            size="md"
-            w={130}
-          />
-        )}
-        {canCreate && (
-          <Button size="md" variant="default" leftSection={<IconPlus size={18} />} onClick={() => setCreating(true)}>
-            Créer une série
-          </Button>
-        )}
-      </Group>
-      <CreateSeriesModal
-        branchId={branchId}
-        opened={creating}
-        onClose={() => setCreating(false)}
-        onCreated={(s) => {
-          onSeriesChange(s.id);
-          onEpisodeChange(1);
-        }}
-      />
-    </Stack>
-  );
-}
-
-function CreateSeriesModal({
-  branchId,
-  opened,
-  onClose,
-  onCreated,
-}: {
-  branchId: string;
-  opened: boolean;
-  onClose: () => void;
-  onCreated: (s: Series) => void;
-}) {
-  const queryClient = useQueryClient();
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<SeriesType>('SERIES');
-  const create = useMutation({
-    mutationFn: () => api.post<Series>(`/branches/${branchId}/series`, { title: title.trim(), type }),
-    onSuccess: async (s) => {
-      notifySuccess(`Série « ${s.title} » créée.`);
-      await queryClient.invalidateQueries({ queryKey: ['branches', branchId, 'series'] });
-      onCreated(s);
-      setTitle('');
-      onClose();
-    },
-    onError: notifyError,
-  });
-  return (
-    <Modal opened={opened} onClose={onClose} title="Nouvelle série" size="md">
-      <Stack>
-        <SegmentedControl
-          fullWidth
-          size="md"
-          value={type}
-          onChange={(v) => setType(v as SeriesType)}
-          data={[
-            { value: 'SERIES', label: 'Série de prédications' },
-            { value: 'PODCAST', label: 'Podcast' },
-          ]}
-        />
-        <TextInput
-          label="Nom de la série"
-          placeholder="Ex : La foi en action"
-          size="md"
-          value={title}
-          onChange={(e) => setTitle(e.currentTarget.value)}
-          data-autofocus
-          error={title && title.trim().length < 2 ? 'Le nom doit faire au moins 2 lettres.' : null}
-        />
-        <Text size="sm" c="dimmed">
-          Vous pourrez ajouter une image et une description plus tard dans « Séries et podcasts ».
-        </Text>
-        <Group justify="flex-end">
-          <Button variant="default" size="md" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button size="md" loading={create.isPending} disabled={title.trim().length < 2} onClick={() => create.mutate()}>
-            Créer
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
   );
 }

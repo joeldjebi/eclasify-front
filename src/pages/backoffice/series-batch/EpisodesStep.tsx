@@ -8,6 +8,7 @@ import {
   IconChevronDown,
   IconCircleCheck,
   IconCloudUpload,
+  IconFileDescription,
   IconGripVertical,
   IconMovie,
   IconMusic,
@@ -21,6 +22,7 @@ import { formatBytes, formatDuration } from '@/utils/format';
 import classes from './batch.module.css';
 import { PreviewPlayer } from './PreviewPlayer';
 import { formatPlanned, overrideToIso, plannedDates } from './schedule';
+import { EPISODE_SUMMARY_MAX } from '../teaching-editor/useTeachingEditor';
 import { type Episode, MAX_VIDEO_BYTES, type SeriesBatch } from './useSeriesBatch';
 
 const AUDIO_TYPES = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/flac'];
@@ -118,6 +120,8 @@ export function EpisodesStep({
         </Alert>
       )}
 
+      {episodes.length > 0 && <DescriptionProgress episodes={episodes} />}
+
       {episodes.length === 0 ? (
         <Text c="dimmed" ta="center" py="md">
           Aucun épisode pour l’instant.
@@ -193,7 +197,7 @@ function EpisodeCard({
   onDragEnd: () => void;
   onDrop: () => void;
 }) {
-  const [more, setMore] = useState(Boolean(e.description || e.preacherId || e.dateOverride));
+  const [more, setMore] = useState(Boolean(e.preacherId || e.dateOverride));
   const [draggable, setDraggable] = useState(false);
   const n = index + 1;
   const titleMissing = e.title.trim().length < 2;
@@ -269,6 +273,22 @@ function EpisodeCard({
         </Group>
 
         <Stack gap="sm" pl={{ base: 0, lg: 72 }}>
+          <div>
+            <Textarea
+              id={`episode-desc-${e.key}`}
+              aria-label={`Petite description de l’épisode ${n}`}
+              placeholder="En une ou deux phrases, de quoi parle ce message ?"
+              autosize
+              minRows={2}
+              maxRows={5}
+              maxLength={EPISODE_SUMMARY_MAX}
+              value={e.description}
+              onChange={(ev) => set({ description: ev.currentTarget.value })}
+            />
+            <Text size="xs" c={e.description.length >= EPISODE_SUMMARY_MAX ? 'orange.8' : 'dimmed'} ta="right" mt={2}>
+              {e.description.trim() ? `${e.description.length} / ${EPISODE_SUMMARY_MAX}` : 'Petite description facultative, mais conseillée'}
+            </Text>
+          </div>
           <UploadLine episode={e} onRetry={() => batch.retryUpload(e.key)} />
           {e.previewUrl && <PreviewPlayer id={e.key} src={e.previewUrl} kind={e.kind} label={label} />}
           <Button
@@ -280,20 +300,10 @@ function EpisodeCard({
             onClick={() => setMore((m) => !m)}
             aria-expanded={more}
           >
-            {more ? 'Moins d’options' : 'Présentation, prédicateur, date…'}
+            {more ? 'Moins d’options' : 'Plus d’options'}
           </Button>
           <Collapse expanded={more}>
             <Stack gap="md">
-              <Textarea
-                label="Courte présentation"
-                description="Facultatif. Une ou deux phrases."
-                autosize
-                minRows={2}
-                maxRows={5}
-                maxLength={2000}
-                value={e.description}
-                onChange={(ev) => set({ description: ev.currentTarget.value })}
-              />
               {isManager && (
                 <Select
                   label="Prédicateur"
@@ -323,6 +333,42 @@ function EpisodeCard({
         </Stack>
       </Stack>
     </div>
+  );
+}
+
+/** « 3 / 8 épisodes avec une description », et un lien vers le prochain épisode à compléter. */
+function DescriptionProgress({ episodes }: { episodes: Episode[] }) {
+  const done = episodes.filter((e) => e.description.trim()).length;
+  const nextMissing = episodes.find((e) => !e.description.trim());
+  return (
+    <Group justify="space-between" gap="sm" wrap="wrap" className={classes.tip}>
+      <Group gap="sm" wrap="nowrap" style={{ flex: '1 1 260px' }}>
+        <IconFileDescription size={18} color="var(--app-accent-text)" style={{ flexShrink: 0 }} />
+        <div style={{ flex: 1 }}>
+          <Text size="sm" fw={600}>
+            {done} / {episodes.length} épisode{episodes.length > 1 ? 's' : ''} avec une description
+          </Text>
+          <Progress value={(done * 100) / episodes.length} size="sm" radius="xl" mt={4} aria-hidden />
+        </div>
+      </Group>
+      {nextMissing ? (
+        <Button
+          size="xs"
+          variant="white"
+          onClick={() => {
+            const el = document.getElementById(`episode-desc-${nextMissing.key}`);
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el?.focus({ preventScroll: true });
+          }}
+        >
+          Compléter le suivant
+        </Button>
+      ) : (
+        <Text size="sm" c="green.8">
+          Merci, chaque épisode a sa description !
+        </Text>
+      )}
+    </Group>
   );
 }
 

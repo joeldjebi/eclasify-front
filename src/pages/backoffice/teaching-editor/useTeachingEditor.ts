@@ -18,9 +18,14 @@ export interface TeachingForm {
   mediaId: string | null;
   coverId: string | null;
   themeIds: string[];
+  /** Jour où le message a été prêché, « AAAA-MM-JJ » ('' : non précisé) */
+  preachedOn: string;
+  commentsEnabled: boolean;
 }
 
 export const MAX_THEMES = 3;
+/** Petite description d'un épisode de série ou de podcast (le message seul peut être plus long) */
+export const EPISODE_SUMMARY_MAX = 300;
 
 const EMPTY: TeachingForm = {
   title: '',
@@ -32,7 +37,12 @@ const EMPTY: TeachingForm = {
   mediaId: null,
   coverId: null,
   themeIds: [],
+  preachedOn: '',
+  commentsEnabled: true,
 };
+
+/** Formulaire vide, avec des valeurs de départ (ex : date du jour). */
+export const emptyTeachingForm = (patch: Partial<TeachingForm> = {}): TeachingForm => ({ ...EMPTY, ...patch });
 
 const fromTeaching = (t: Teaching): TeachingForm => ({
   title: t.title,
@@ -44,6 +54,8 @@ const fromTeaching = (t: Teaching): TeachingForm => ({
   mediaId: t.mediaId,
   coverId: t.coverId,
   themeIds: (t.themes ?? []).map((th) => th.id),
+  preachedOn: t.preachedOn ? t.preachedOn.slice(0, 10) : '',
+  commentsEnabled: t.commentsEnabled,
 });
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -55,13 +67,28 @@ const AUTOSAVE_MS = 1500;
  * État de l'éditeur d'enseignement : formulaire, enregistrement (création ou modification),
  * enregistrement automatique des brouillons, et garde avant de quitter avec des changements.
  */
-export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching | undefined; branchId: string | null }) {
+export function useTeachingEditor({
+  teaching,
+  branchId,
+  autosave = true,
+  uploading = false,
+  initialValues = EMPTY,
+}: {
+  teaching: Teaching | undefined;
+  branchId: string | null;
+  /** Enregistrement automatique des brouillons au fil de la saisie (fiche) ; sinon à chaque « Suivant » (assistant) */
+  autosave?: boolean;
+  /** Un fichier est en cours d'envoi : on prévient avant de quitter la page */
+  uploading?: boolean;
+  initialValues?: TeachingForm;
+}) {
   const queryClient = useQueryClient();
   const form = useForm<TeachingForm>({
-    initialValues: EMPTY,
+    initialValues,
     validate: {
       title: (v) => (v.trim().length >= 2 ? null : 'Donnez un titre à ce message (au moins 2 lettres).'),
       episodeNumber: (v, values) => (values.seriesId && v !== '' && v < 1 ? 'Le numéro d’épisode commence à 1.' : null),
+      preachedOn: (v) => (v && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? 'Choisissez le jour dans le calendrier.' : null),
     },
   });
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -78,31 +105,47 @@ export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching |
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teaching?.id]);
 
-  const body = (v: TeachingForm, isNew: boolean) => ({
-    title: v.title.trim(),
-    description: v.description.trim() || undefined,
-    bibleReferences: v.bibleReferences,
-    seriesId: v.seriesId ?? undefined,
-    episodeNumber: v.seriesId && v.episodeNumber !== '' ? v.episodeNumber : undefined,
-    preacherId: v.preacherId ?? undefined,
-    mediaId: v.mediaId ?? undefined,
-    // null retire l'image (l'app reprend alors l'image de secours)
-    coverId: v.coverId ?? (isNew ? undefined : null),
-    themeIds: v.themeIds,
-  });
+  // À la création, un champ vide est simplement omis ; à la modification, null l'efface
+  const body = (v: TeachingForm, isNew: boolean) => {
+    const empty = isNew ? undefined : null;
+    return {
+      title: v.title.trim(),
+      description: v.description.trim() || (isNew ? undefined : ''),
+      bibleReferences: v.bibleReferences,
+      // null détache l'enseignement de sa série (il redevient un message seul)
+      seriesId: v.seriesId ?? empty,
+      episodeNumber: v.seriesId && v.episodeNumber !== '' ? v.episodeNumber : empty,
+      preacherId: v.preacherId ?? undefined,
+      mediaId: v.mediaId ?? undefined,
+      // null retire l'image (l'app reprend alors l'image de secours)
+      coverId: v.coverId ?? empty,
+      themeIds: v.themeIds,
+      preachedOn: v.preachedOn || empty,
+      commentsEnabled: v.commentsEnabled,
+    };
+  };
 
+  // Identifiant du brouillon créé par ce formulaire : jamais deux créations (double clic, enregistrements rapprochés)
+  const createdId = useRef<string | null>(null);
+  const inflight = useRef<Promise<Teaching> | null>(null);
   const saveMutation = useMutation({
-    mutationFn: (v: TeachingForm) =>
-      teaching
-        ? api.patch<Teaching>(`/teachings/${teaching.id}`, body(v, false))
-        : api.post<Teaching>(`/branches/${branchId}/teachings`, body(v, true)),
+    mutationFn: (v: TeachingForm) => {
+      const id = teaching?.id ?? createdId.current;
+      return id ? api.patch<Teaching>(`/teachings/${id}`, body(v, false)) : api.post<Teaching>(`/branches/${branchId}/teachings`, body(v, true));
+    },
     onMutate: () => setSaveState('saving'),
     onSuccess: async (t, v) => {
+      // L'enseignement tout juste créé ne doit pas recharger le formulaire (saisie en cours)
+      loadedFor.current = t.id;
+      createdId.current = t.id;
+      // Valeurs modifiées pendant l'enregistrement : elles restent « à enregistrer »
       form.resetDirty(v);
       setSaveState('saved');
       setSavedAt(new Date());
       queryClient.setQueryData(['teachings', t.id], (old: Teaching | undefined) => (old ? { ...old, ...t } : t));
-      await queryClient.invalidateQueries({ queryKey: ['organizations'], predicate: (q) => q.queryKey.includes('teachings') });
+      await queryClient.invalidateQueries({ queryKey: ['organizations'], predicate: (q) => q.queryKey.includes('teachings') || q.queryKey.includes('teaching-drafts') });
+      // Nombre d'épisodes et numéro suivant des séries (rattachement, détachement)
+      await queryClient.invalidateQueries({ queryKey: ['branches', t.branchId, 'series'] });
     },
     onError: (e) => {
       setSaveState('error');
@@ -112,14 +155,27 @@ export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching |
 
   /** Enregistre si nécessaire ; renvoie l'enseignement à jour (ou null si invalide). */
   const save = async (): Promise<Teaching | null> => {
+    // Un enregistrement est déjà en route : on l'attend (il peut créer le brouillon)
+    if (inflight.current) await inflight.current.catch(() => null);
     const check = form.validate();
     if (check.hasErrors) return null;
-    if (teaching && !form.isDirty()) return teaching;
-    return saveMutation.mutateAsync(form.getValues());
+    const current = queryClient.getQueryData<Teaching>(['teachings', teaching?.id ?? createdId.current]) ?? teaching;
+    if (current && !form.isDirty()) return current;
+    const run = saveMutation.mutateAsync(form.getValues());
+    inflight.current = run;
+    try {
+      return await run;
+    } catch {
+      // Le message rassurant est déjà affiché (onError) ; la saisie reste à l'écran
+      return null;
+    } finally {
+      inflight.current = null;
+    }
   };
 
   const dirty = form.isDirty();
-  const canAutosave = Boolean(teaching && teaching.status === 'DRAFT');
+  const isDraft = Boolean(teaching && teaching.status === 'DRAFT');
+  const canAutosave = autosave && isDraft;
   const valuesKey = JSON.stringify(form.values);
 
   // Enregistrement automatique des brouillons, 1,5 s après la dernière modification
@@ -134,17 +190,32 @@ export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching |
 
   // Fermeture de l'onglet avec des changements non enregistrés
   useWindowEvent('beforeunload', (e) => {
-    if (form.isDirty()) e.preventDefault();
+    if (form.isDirty() || uploading) e.preventDefault();
   });
 
   // Navigation dans l'application : on enregistre le brouillon, sinon on demande confirmation
   const skipGuard = useRef(false);
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => !skipGuard.current && form.isDirty() && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) => !skipGuard.current && (form.isDirty() || uploading) && currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (canAutosave && form.values.title.trim().length >= 2) {
+    if (uploading) {
+      modals.openConfirmModal({
+        title: 'Votre fichier est encore en cours d’envoi',
+        children: 'Si vous quittez maintenant, l’envoi s’arrête et il faudra le recommencer. Le reste de votre saisie est gardé dans le brouillon.',
+        labels: { confirm: 'Quitter quand même', cancel: 'Rester et attendre' },
+        confirmProps: { color: 'orange' },
+        onConfirm: () => {
+          if (isDraft && form.isDirty() && form.values.title.trim().length >= 2) saveMutation.mutate(form.getValues());
+          blocker.proceed();
+        },
+        onCancel: () => blocker.reset(),
+        onClose: () => blocker.state === 'blocked' && blocker.reset(),
+      });
+      return;
+    }
+    if (isDraft && form.values.title.trim().length >= 2) {
       saveMutation.mutateAsync(form.getValues()).then(
         () => blocker.proceed(),
         () => blocker.reset(),
@@ -155,7 +226,7 @@ export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching |
       title: 'Quitter sans enregistrer ?',
       children: 'Vos dernières modifications seront perdues.',
       labels: { confirm: 'Quitter sans enregistrer', cancel: 'Rester sur la page' },
-      confirmProps: { color: 'red' },
+      confirmProps: { color: 'orange' },
       onConfirm: () => blocker.proceed(),
       onCancel: () => blocker.reset(),
       onClose: () => blocker.state === 'blocked' && blocker.reset(),
@@ -168,5 +239,5 @@ export function useTeachingEditor({ teaching, branchId }: { teaching: Teaching |
     skipGuard.current = true;
   };
 
-  return { form, save, allowLeave, saving: saveMutation.isPending, saveState, savedAt, dirty, canAutosave };
+  return { form, save, allowLeave, saving: saveMutation.isPending, saveState, savedAt, dirty, canAutosave, isDraft };
 }

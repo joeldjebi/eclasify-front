@@ -147,7 +147,7 @@ export interface Media {
   durationSec: number | null;
   error: string | null;
   createdAt: string;
-  /** Image : lien d'aperçu temporaire (GET /media/:id) */
+  /** Lien temporaire vers le fichier d'origine (GET /media/:id) : aperçu de l'image, écoute de l'audio ou de la vidéo */
   previewUrl?: string | null;
 }
 
@@ -175,6 +175,31 @@ export interface Series extends Partial<ResolvedCover> {
   isDraft?: boolean;
   createdAt: string;
   _count?: { teachings: number };
+  /** Numéro proposé pour le prochain épisode (liste des séries d'une branche) */
+  nextEpisodeNumber?: number;
+  /** Dernier épisode (numéro le plus élevé, hors archives) : repère et valeurs par défaut du suivant */
+  lastEpisode?: {
+    id: string;
+    title: string;
+    episodeNumber: number | null;
+    status: TeachingStatus;
+    publishedAt: string | null;
+    createdAt: string;
+    preacherId: string;
+    themeIds: string[];
+  } | null;
+}
+
+/** Message seul en cours de préparation (GET /organizations/:orgId/teaching-drafts). */
+export interface TeachingDraftSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+  reviewNote: string | null;
+  episodeNumber: number | null;
+  branch: { id: string; name: string };
+  series: { id: string; title: string; type: SeriesType } | null;
+  media: { kind: MediaKind; status: MediaStatus; durationSec: number | null } | null;
 }
 
 /** Choix de publication de l'envoi groupé (repris à la reprise du brouillon). */
@@ -264,6 +289,8 @@ export interface Teaching extends Partial<ResolvedCover> {
   episodeNumber: number | null;
   title: string;
   description: string | null;
+  /** Jour où le message a été prêché (ISO, minuit UTC) */
+  preachedOn?: string | null;
   bibleReferences: string[];
   mediaId: string | null;
   coverId: string | null;

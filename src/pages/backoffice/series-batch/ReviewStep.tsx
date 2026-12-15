@@ -10,6 +10,8 @@ export interface Blocker {
   /** Lien direct : épisode concerné (étape 2) ou étape à revoir */
   episodeKey?: string;
   step?: number;
+  /** Champ de l'épisode à mettre au premier plan (titre par défaut) */
+  focus?: 'description';
 }
 
 /** Étape 4 « Vérifier et envoyer » : récapitulatif lisible, écoute, et ce qui manque encore. */
@@ -88,6 +90,18 @@ export function ReviewStep({
                   {e.durationSec ? formatDuration(e.durationSec) : ''}
                 </Text>
               </Group>
+              {e.description.trim() ? (
+                <Text size="sm" mb={6} style={{ whiteSpace: 'pre-line' }}>
+                  {e.description.trim()}
+                </Text>
+              ) : (
+                <Text size="sm" c="dimmed" fs="italic" mb={6}>
+                  Pas de description (facultative).{' '}
+                  <Anchor component="button" type="button" size="sm" onClick={() => onGo({ text: '', episodeKey: e.key, focus: 'description' })}>
+                    En ajouter une
+                  </Anchor>
+                </Text>
+              )}
               <Text size="sm" c="dimmed" mb="xs">
                 {preacherName(e.preacherId)} · {plan.mode === 'DRAFT' ? 'brouillon' : iso ? formatPlanned(iso, tz) : needsApproval ? 'dès la validation' : 'dès l’envoi'}
               </Text>

@@ -1,8 +1,9 @@
 import { Button, Card, Group, Stack, Text, ThemeIcon } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { IconPlayerPlay, IconPlaylist, IconTrash } from '@tabler/icons-react';
+import { IconMicrophone, IconPlayerPlay, IconPlaylist, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSeriesDrafts } from './drafts';
+import { useTeachingDrafts } from '../teaching-form/drafts';
 import { api } from '@/api/client';
 import type { SeriesDraftSummary } from '@/api/types';
 import { formatShortDate } from '@/utils/format';
@@ -14,11 +15,25 @@ const episodes = (n: number) => (n === 0 ? 'aucun épisode pour l’instant' : n
 
 /**
  * « Brouillons en cours » : envois de séries commencés et pas encore envoyés, avec
- * « Reprendre » et « Recommencer » (suppression confirmée). Rien n'est affiché s'il n'y en a pas.
+ * « Reprendre » et « Recommencer » (suppression confirmée), et — si `onResumeTeaching` est
+ * fourni — mes messages seuls en préparation. Rien n'est affiché s'il n'y en a pas.
  */
-export function DraftResumeBanner({ orgId, onResume, title = 'Vous avez un envoi en cours' }: { orgId: string; onResume: (seriesId: string) => void; title?: string }) {
+export function DraftResumeBanner({
+  orgId,
+  onResume,
+  onResumeTeaching,
+  title = 'Vous avez un envoi en cours',
+}: {
+  orgId: string;
+  onResume: (seriesId: string) => void;
+  /** Reprendre un message seul (ou un épisode) commencé dans le formulaire « Nouvel enseignement » */
+  onResumeTeaching?: (teachingId: string) => void;
+  title?: string;
+}) {
   const queryClient = useQueryClient();
   const drafts = useSeriesDrafts(orgId);
+  const teachingDrafts = useTeachingDrafts(orgId);
+  const singles = onResumeTeaching ? (teachingDrafts.data ?? []) : [];
   const discard = useMutation({
     mutationFn: (d: SeriesDraftSummary) => api.delete<{ deletedEpisodes: number; deletedSeries: boolean }>(`/series/${d.seriesId}/draft`),
     onSuccess: async (_r, d) => {
@@ -29,7 +44,7 @@ export function DraftResumeBanner({ orgId, onResume, title = 'Vous avez un envoi
     onError: notifyError,
   });
 
-  if (!drafts.data?.length) return null;
+  if (!drafts.data?.length && !singles.length) return null;
 
   const confirmDiscard = (d: SeriesDraftSummary) =>
     modals.openConfirmModal({
@@ -59,7 +74,26 @@ export function DraftResumeBanner({ orgId, onResume, title = 'Vous avez un envoi
         </div>
       </Group>
       <Stack gap="xs">
-        {drafts.data.map((d) => (
+        {singles.map((d) => (
+          <Group key={d.id} justify="space-between" wrap="wrap" gap="sm" p="sm" style={{ background: 'var(--app-bg)', borderRadius: 14 }}>
+            <Group gap="sm" wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
+              <IconMicrophone size={20} color="var(--app-accent-text)" style={{ flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <Text fw={600} truncate>
+                  {d.series ? `${d.series.type === 'PODCAST' ? 'Épisode du podcast' : 'Épisode de la série'} « ${d.series.title} »` : 'Message'} : « {d.title} »
+                </Text>
+                <Text size="sm" c="dimmed">
+                  {d.media ? (d.media.kind === 'VIDEO' ? 'vidéo' : 'audio') : 'fichier à ajouter'} · {d.branch.name} · enregistré {formatShortDate(d.updatedAt)}
+                  {d.reviewNote ? ' · à corriger' : ''}
+                </Text>
+              </div>
+            </Group>
+            <Button leftSection={<IconPlayerPlay size={16} />} onClick={() => onResumeTeaching?.(d.id)}>
+              Reprendre
+            </Button>
+          </Group>
+        ))}
+        {(drafts.data ?? []).map((d) => (
           <Group key={d.id} justify="space-between" wrap="wrap" gap="sm" p="sm" style={{ background: 'var(--app-bg)', borderRadius: 14 }}>
             <div style={{ minWidth: 0 }}>
               <Text fw={600} truncate>
