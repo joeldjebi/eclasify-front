@@ -3,6 +3,7 @@ import { GuestOnly, RequireAuth, RequireSuperAdmin } from '@/auth/guards';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { BackofficeLayout } from '@/layouts/BackofficeLayout';
+import { AdminPushPage } from '@/pages/admin/AdminPushPage';
 import { AdminCommunicationsPage } from '@/pages/admin/AdminCommunicationsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
@@ -113,6 +114,7 @@ export const router = createBrowserRouter([
               { path: 'featured', element: <AdminFeaturedPage /> },
               { path: 'audit-logs', element: <AdminAuditLogsPage /> },
               { path: 'communications', element: <AdminCommunicationsPage /> },
+              { path: 'push', element: <AdminPushPage /> },
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },

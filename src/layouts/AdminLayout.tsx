@@ -5,6 +5,7 @@ import {
   IconHistory,
   IconLayoutDashboard,
   IconLifebuoy,
+  IconBell,
   IconMail,
   IconMessageReport,
   IconMicrophone,
@@ -37,6 +38,7 @@ export function AdminLayout() {
         { to: '/admin/users', label: 'Utilisateurs', icon: IconUsers },
         { to: '/admin/organizations', label: 'Ministères', icon: IconBuildingChurch, count: p ? p.organizations : undefined },
         { to: '/admin/communications', label: 'Communications', icon: IconMail },
+        { to: '/admin/push', label: 'Notifications push', icon: IconBell },
       ],
     },
     {
