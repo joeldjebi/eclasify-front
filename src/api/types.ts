@@ -84,6 +84,8 @@ export interface Country {
   minAmount: string;
   maxAmount: string;
   commissionRate: string | null;
+  /** Montant minimum d'un retrait (null : aucun minimum) */
+  minWithdrawalAmount?: string | null;
   /** Numéros d'aide affichés en cas de détresse (aucun par défaut) */
   helpLines?: { label: string; labelEn?: string; phone: string }[] | null;
   isActive: boolean;

@@ -144,6 +144,12 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
         )}
       </SimpleGrid>
 
+      <Group justify="flex-end">
+        <Anchor component={Link} to={`/admin/withdrawals?organizationId=${orgId}`} size="sm">
+          Voir les demandes de retrait de ce ministère
+        </Anchor>
+      </Group>
+
       {s && (inProgress > 0 || notCompleted > 0) && (
         <Text size="sm" c="dimmed">
           {[inProgress > 0 && `${formatNumber(inProgress)} paiement(s) en cours`, notCompleted > 0 && `${formatNumber(notCompleted)} non abouti(s) ou expiré(s)`]

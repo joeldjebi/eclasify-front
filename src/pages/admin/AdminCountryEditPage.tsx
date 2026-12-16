@@ -44,6 +44,7 @@ interface CountryForm {
   minAmount: number;
   maxAmount: number;
   commissionRate: number | '';
+  minWithdrawalAmount: number | '';
   helpLines: { label: string; labelEn: string; phone: string }[];
   isActive: boolean;
 }
@@ -65,6 +66,7 @@ const empty: CountryForm = {
   minAmount: 100,
   maxAmount: 1_000_000,
   commissionRate: '',
+  minWithdrawalAmount: '',
   helpLines: [],
   isActive: false,
 };
@@ -115,6 +117,7 @@ export function AdminCountryEditPage() {
         minAmount: Number(c.minAmount),
         maxAmount: Number(c.maxAmount),
         commissionRate: c.commissionRate === null ? '' : Number(c.commissionRate),
+        minWithdrawalAmount: c.minWithdrawalAmount == null ? '' : Number(c.minWithdrawalAmount),
         helpLines: (c.helpLines ?? []).map((l) => ({ label: l.label, labelEn: l.labelEn ?? '', phone: l.phone })),
       });
       form.resetDirty();
@@ -131,6 +134,7 @@ export function AdminCountryEditPage() {
         flag: rest.flag || undefined,
         suggestedAmounts: rest.suggestedAmounts.map(Number),
         commissionRate: rest.commissionRate === '' ? undefined : rest.commissionRate,
+        minWithdrawalAmount: rest.minWithdrawalAmount === '' ? null : rest.minWithdrawalAmount,
         helpLines: rest.helpLines
           .filter((l) => l.label.trim() && l.phone.trim())
           .map((l) => ({ label: l.label.trim(), labelEn: l.labelEn.trim() || undefined, phone: l.phone.trim() })),
@@ -191,6 +195,16 @@ export function AdminCountryEditPage() {
               <TagsInput label="Montants suggérés pour une semence" description="Entrée pour valider chaque montant" {...form.getInputProps('suggestedAmounts')} />
               <NumberInput label="Montant minimum" min={1} thousandSeparator=" " {...form.getInputProps('minAmount')} />
               <NumberInput label="Montant maximum" min={1} thousandSeparator=" " {...form.getInputProps('maxAmount')} />
+            </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              <NumberInput
+                label="Retrait minimum"
+                description="Montant minimum d’une demande de retrait des ministères (vide : aucun minimum)"
+                min={0}
+                thousandSeparator=" "
+                placeholder="Aucun minimum"
+                {...form.getInputProps('minWithdrawalAmount')}
+              />
             </SimpleGrid>
             <Stack gap="xs">
               <Title order={5}>Numéros d’aide (détresse)</Title>

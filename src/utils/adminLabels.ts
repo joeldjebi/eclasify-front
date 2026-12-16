@@ -133,6 +133,12 @@ export function describeAudit(e: AdminAuditEntry): string {
     'media.retry': `${who} a relancé la préparation de ${target}`,
     'country.create': `${who} a ajouté le pays ${target}`,
     'country.update': `${who} a modifié le pays ${target}`,
+    'withdrawal.request': `${who} a demandé un retrait`,
+    'withdrawal.cancel': `${who} a annulé une demande de retrait`,
+    'withdrawal.approve': `${who} a approuvé une demande de retrait`,
+    'withdrawal.reject': `${who} a refusé une demande de retrait`,
+    'withdrawal.pay': `${who} a marqué un retrait comme payé`,
+    'withdrawal.fail': `${who} a marqué un retrait en échec`,
     'payment_method.create': `${who} a ajouté un moyen de paiement`,
     'payment_method.update': `${who} a modifié un moyen de paiement`,
     'theme.create': `${who} a créé le thème ${target}`,
@@ -189,6 +195,7 @@ export const auditActionFamilies = [
   { value: 'featured_collection', label: 'Sélections' },
   { value: 'media', label: 'Fichiers' },
   { value: 'country', label: 'Pays' },
+  { value: 'withdrawal', label: 'Retraits' },
   { value: 'theme', label: 'Thèmes' },
   { value: 'need', label: 'Besoins' },
   { value: 'profile', label: 'Profils' },
@@ -215,6 +222,8 @@ export function auditTargetLink(e: AdminAuditEntry): string | null {
       return '/admin/featured';
     case 'country':
       return `/admin/countries/${e.entityId}`;
+    case 'withdrawal':
+      return `/admin/withdrawals?open=${e.entityId}`;
     case 'theme':
       return '/admin/themes';
     case 'life_need':

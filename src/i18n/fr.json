@@ -160,7 +160,8 @@
     "verificationAction": "Encore une étape avant de publier : complétez les éléments demandés et l’équipe Eclesify reprendra la vérification.",
     "verificationNote": "Note de l’équipe : {note}",
     "verificationLink": "Envoyer ou suivre mes documents",
-    "prayers": "Prières"
+    "prayers": "Prières",
+    "seeds": "Semences"
   },
   "activity": {
     "actions": {
@@ -2083,6 +2084,120 @@
       "week_one": "{received} demande cette semaine, {prayed} portées en prière",
       "week_other": "{received} demandes cette semaine, {prayed} portées en prière",
       "open": "Ouvrir les prières"
+    }
+  },
+  "seeds": {
+    "title": "Semences",
+    "description": "Les semences reçues par vos branches, le solde que vous pouvez retirer et vos demandes de retrait.",
+    "requestWithdrawal": "Demander un retrait",
+    "allBranches": "Toutes les branches",
+    "branchLabel": "Branche",
+    "cards": {
+      "available": "Disponible au retrait",
+      "availableHint": "Semences reçues, commission Eclesify déduite",
+      "reserved": "Retraits en cours",
+      "reservedHint": "Montant réservé par vos demandes non terminées",
+      "received": "Total reçu (net)",
+      "receivedHint": "Depuis le début, commission déduite"
+    },
+    "tabs": {
+      "seeds": "Semences",
+      "withdrawals": "Retraits"
+    },
+    "blocked": {
+      "notVerified": "Les retraits sont réservés aux ministères vérifiés. Terminez la vérification de votre ministère pour pouvoir retirer vos semences.",
+      "active": "Une demande de retrait est déjà en cours pour cette branche. Attendez qu’elle soit traitée ou annulez-la.",
+      "belowMin": "Le solde disponible est inférieur au minimum de retrait ({min}).",
+      "noBalance": "Aucun solde disponible à retirer pour le moment."
+    },
+    "seedsTable": {
+      "date": "Date",
+      "payer": "Fidèle",
+      "amount": "Montant",
+      "commission": "Commission",
+      "net": "Net",
+      "branch": "Branche",
+      "target": "Pour",
+      "direct": "Don direct",
+      "anonymous": "Anonyme",
+      "search": "Rechercher un fidèle, une référence, un enseignement…",
+      "reference": "Référence",
+      "unitOne": "semence",
+      "unitOther": "semences",
+      "emptyTitle": "Aucune semence",
+      "emptyDescription": "Les semences de vos fidèles apparaîtront ici dès les premiers dons.",
+      "emptyFiltered": "Aucune semence ne correspond à ces filtres.",
+      "exportName": "semences"
+    },
+    "withdrawalsTable": {
+      "date": "Demandé le",
+      "branch": "Branche",
+      "amount": "Montant",
+      "destination": "Destination",
+      "status": "Statut",
+      "reason": "Motif",
+      "reference": "Référence du transfert",
+      "allStatuses": "Tous les statuts",
+      "unitOne": "retrait",
+      "unitOther": "retraits",
+      "emptyTitle": "Aucune demande de retrait",
+      "emptyDescription": "Vos demandes de retrait et leur suivi apparaîtront ici.",
+      "emptyFiltered": "Aucune demande ne correspond à ces filtres.",
+      "exportName": "retraits",
+      "cancel": "Annuler la demande"
+    },
+    "dates": {
+      "from": "Du",
+      "to": "Au",
+      "all": "Toutes les dates"
+    },
+    "status": {
+      "REQUESTED": "En attente",
+      "APPROVED": "Approuvé",
+      "PROCESSING": "En cours de versement",
+      "PAID": "Payé",
+      "REJECTED": "Refusé",
+      "FAILED": "Échec",
+      "CANCELLED": "Annulé"
+    },
+    "method": {
+      "MOBILE_MONEY": "Mobile Money",
+      "BANK_TRANSFER": "Virement bancaire"
+    },
+    "cancelConfirm": {
+      "title": "Annuler cette demande ?",
+      "text": "Le montant de {amount} sera de nouveau disponible dans le solde de la branche.",
+      "confirm": "Annuler la demande",
+      "keep": "Garder",
+      "done": "Demande annulée."
+    },
+    "modal": {
+      "title": "Demander un retrait",
+      "intro": "Eclesify verse la somme sur le compte indiqué après examen de la demande. Aucun frais de retrait ne s’ajoute à la commission déjà prélevée sur chaque semence.",
+      "branch": "Branche",
+      "branchAvailable": "{name} — {amount} disponible",
+      "amount": "Montant à retirer",
+      "amountHint": "Disponible : {available}. Minimum : {min}.",
+      "amountHintNoMin": "Disponible : {available}.",
+      "all": "Tout retirer",
+      "method": "Mode de versement",
+      "operator": "Opérateur Mobile Money",
+      "operatorPlaceholder": "Orange Money, MTN MoMo, Moov Money, Wave…",
+      "phone": "Numéro Mobile Money",
+      "phoneHint": "Au format international, par exemple +2250700000000.",
+      "bank": "Banque",
+      "iban": "RIB ou IBAN",
+      "holder": "Nom du titulaire du compte",
+      "note": "Note (facultatif)",
+      "submit": "Envoyer la demande",
+      "cancel": "Fermer",
+      "done": "Demande de retrait envoyée.",
+      "errAmount": "Saisissez un montant valide.",
+      "errMin": "Le montant minimum est de {min}.",
+      "errMax": "Le montant dépasse le solde disponible ({available}).",
+      "errPhone": "Numéro invalide : utilisez le format international (+225…).",
+      "errIban": "Coordonnées bancaires invalides.",
+      "errRequired": "Ce champ est obligatoire."
     }
   }
 }

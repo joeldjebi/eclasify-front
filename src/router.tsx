@@ -20,6 +20,7 @@ import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
 import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
+import { AdminWithdrawalsPage } from '@/pages/admin/AdminWithdrawalsPage';
 import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -37,6 +38,7 @@ import { MediaLibraryPage } from '@/pages/backoffice/MediaLibraryPage';
 import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
 import { PrayersPage } from '@/pages/backoffice/PrayersPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
+import { SeedsPage } from '@/pages/backoffice/SeedsPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
 import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
@@ -86,6 +88,7 @@ export const router = createBrowserRouter([
           { path: 'series', element: <SeriesPage /> },
           { path: 'lives', element: <LivesPage /> },
           { path: 'audience', element: <AudiencePage /> },
+          { path: 'seeds', element: <SeedsPage /> },
           { path: 'media', element: <MediaLibraryPage /> },
           { path: 'team', element: <TeamPage /> },
           { path: 'activity', element: <ActivityPage /> },
@@ -117,6 +120,7 @@ export const router = createBrowserRouter([
               { path: 'push', element: <AdminPushPage /> },
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
+              { path: 'withdrawals', element: <AdminWithdrawalsPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },

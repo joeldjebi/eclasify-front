@@ -160,7 +160,8 @@
     "verificationAction": "One more step before publishing: complete the requested items and the Eclesify team will resume the verification.",
     "verificationNote": "Note from the team: {note}",
     "verificationLink": "Send or track my documents",
-    "prayers": "Prayers"
+    "prayers": "Prayers",
+    "seeds": "Seeds"
   },
   "activity": {
     "actions": {
@@ -2083,6 +2084,120 @@
       "week_one": "{received} request this week, {prayed} lifted in prayer",
       "week_other": "{received} requests this week, {prayed} lifted in prayer",
       "open": "Open prayers"
+    }
+  },
+  "seeds": {
+    "title": "Seeds",
+    "description": "The seeds your branches received, the balance you can withdraw and your withdrawal requests.",
+    "requestWithdrawal": "Request a withdrawal",
+    "allBranches": "All branches",
+    "branchLabel": "Branch",
+    "cards": {
+      "available": "Available to withdraw",
+      "availableHint": "Seeds received, Eclesify commission deducted",
+      "reserved": "Withdrawals in progress",
+      "reservedHint": "Amount held by your unfinished requests",
+      "received": "Total received (net)",
+      "receivedHint": "Since the beginning, commission deducted"
+    },
+    "tabs": {
+      "seeds": "Seeds",
+      "withdrawals": "Withdrawals"
+    },
+    "blocked": {
+      "notVerified": "Withdrawals are reserved for verified ministries. Complete your ministry’s verification to withdraw your seeds.",
+      "active": "A withdrawal request is already in progress for this branch. Wait for it to be processed or cancel it.",
+      "belowMin": "The available balance is below the minimum withdrawal ({min}).",
+      "noBalance": "There is no available balance to withdraw yet."
+    },
+    "seedsTable": {
+      "date": "Date",
+      "payer": "Believer",
+      "amount": "Amount",
+      "commission": "Commission",
+      "net": "Net",
+      "branch": "Branch",
+      "target": "For",
+      "direct": "Direct gift",
+      "anonymous": "Anonymous",
+      "search": "Search a believer, a reference, a teaching…",
+      "reference": "Reference",
+      "unitOne": "seed",
+      "unitOther": "seeds",
+      "emptyTitle": "No seeds yet",
+      "emptyDescription": "Your believers’ seeds will appear here as soon as the first gifts arrive.",
+      "emptyFiltered": "No seeds match these filters.",
+      "exportName": "seeds"
+    },
+    "withdrawalsTable": {
+      "date": "Requested on",
+      "branch": "Branch",
+      "amount": "Amount",
+      "destination": "Destination",
+      "status": "Status",
+      "reason": "Reason",
+      "reference": "Transfer reference",
+      "allStatuses": "All statuses",
+      "unitOne": "withdrawal",
+      "unitOther": "withdrawals",
+      "emptyTitle": "No withdrawal requests",
+      "emptyDescription": "Your withdrawal requests and their progress will appear here.",
+      "emptyFiltered": "No requests match these filters.",
+      "exportName": "withdrawals",
+      "cancel": "Cancel the request"
+    },
+    "dates": {
+      "from": "From",
+      "to": "To",
+      "all": "All dates"
+    },
+    "status": {
+      "REQUESTED": "Pending",
+      "APPROVED": "Approved",
+      "PROCESSING": "Being paid out",
+      "PAID": "Paid",
+      "REJECTED": "Rejected",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "method": {
+      "MOBILE_MONEY": "Mobile Money",
+      "BANK_TRANSFER": "Bank transfer"
+    },
+    "cancelConfirm": {
+      "title": "Cancel this request?",
+      "text": "The {amount} will be available again in the branch balance.",
+      "confirm": "Cancel the request",
+      "keep": "Keep",
+      "done": "Request cancelled."
+    },
+    "modal": {
+      "title": "Request a withdrawal",
+      "intro": "Eclesify pays the amount to the account you indicate once the request has been reviewed. No withdrawal fee is added to the commission already taken on each seed.",
+      "branch": "Branch",
+      "branchAvailable": "{name} — {amount} available",
+      "amount": "Amount to withdraw",
+      "amountHint": "Available: {available}. Minimum: {min}.",
+      "amountHintNoMin": "Available: {available}.",
+      "all": "Withdraw everything",
+      "method": "Payout method",
+      "operator": "Mobile Money operator",
+      "operatorPlaceholder": "Orange Money, MTN MoMo, Moov Money, Wave…",
+      "phone": "Mobile Money number",
+      "phoneHint": "In international format, for example +2250700000000.",
+      "bank": "Bank",
+      "iban": "Bank account number or IBAN",
+      "holder": "Account holder name",
+      "note": "Note (optional)",
+      "submit": "Send the request",
+      "cancel": "Close",
+      "done": "Withdrawal request sent.",
+      "errAmount": "Enter a valid amount.",
+      "errMin": "The minimum amount is {min}.",
+      "errMax": "The amount exceeds the available balance ({available}).",
+      "errPhone": "Invalid number: use the international format (+225…).",
+      "errIban": "Invalid bank details.",
+      "errRequired": "This field is required."
     }
   }
 }

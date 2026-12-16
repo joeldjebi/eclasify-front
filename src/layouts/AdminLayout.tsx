@@ -6,6 +6,7 @@ import {
   IconLayoutDashboard,
   IconLifebuoy,
   IconBell,
+  IconCash,
   IconMail,
   IconMessageReport,
   IconMicrophone,
@@ -19,6 +20,7 @@ import { useLayoutEffect } from 'react';
 import { Outlet } from 'react-router';
 import { setConsoleLocked } from '@/i18n';
 import { usePendingCounts } from '@/api/admin';
+import { usePendingWithdrawals } from '@/api/withdrawals';
 import { AppFrame, type NavSection } from './AppFrame';
 
 export function AdminLayout() {
@@ -29,6 +31,7 @@ export function AdminLayout() {
   }, []);
   const pending = usePendingCounts();
   const p = pending.data;
+  const withdrawals = usePendingWithdrawals();
 
   const sections: NavSection[] = [
     {
@@ -37,6 +40,7 @@ export function AdminLayout() {
         { to: '/admin/dashboard', label: 'Tableau de bord', icon: IconLayoutDashboard },
         { to: '/admin/users', label: 'Utilisateurs', icon: IconUsers },
         { to: '/admin/organizations', label: 'Ministères', icon: IconBuildingChurch, count: p ? p.organizations : undefined },
+        { to: '/admin/withdrawals', label: 'Retraits', icon: IconCash, count: withdrawals.data?.count || undefined },
         { to: '/admin/communications', label: 'Communications', icon: IconMail },
         { to: '/admin/push', label: 'Notifications push', icon: IconBell },
       ],
