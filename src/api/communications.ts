@@ -16,6 +16,8 @@ export interface Audience {
 export interface AudienceSummary {
   organizations: number;
   count: number;
+  /** Pause entre deux e-mails d'une campagne (MAIL_CAMPAIGN_INTERVAL_MS) */
+  intervalMs: number;
   sample: { name: string | null; email: string; organizations: string[] }[];
 }
 

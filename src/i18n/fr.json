@@ -273,12 +273,7 @@
     "footnote": "Auditeur qualifié : au moins 25 % du message ou 10 minutes d’écoute. Écoute complète : part des lectures commencées par des fidèles connectés et terminées sur la période."
   },
   "auth": {
-    "phoneTab": "Téléphone",
-    "emailTab": "E-mail",
-    "getCode": "Recevoir un code",
-    "codeSentTo": "Saisissez le code envoyé au {phone}",
     "signIn": "Se connecter",
-    "changeNumber": "Changer de numéro",
     "email": "E-mail",
     "password": "Mot de passe",
     "noAccount": "Pas encore de compte ?",
@@ -378,6 +373,21 @@
       "cancel": "Annuler",
       "updated": "Adresse modifiée : un nouveau lien vous a été envoyé.",
       "logout": "Se déconnecter"
+    },
+    "codeTab": "Code par e-mail",
+    "passwordTab": "Mot de passe",
+    "code": {
+      "intro": "Saisissez votre e-mail : nous vous envoyons un code à 6 chiffres. Aucun mot de passe à retenir.",
+      "send": "Recevoir mon code",
+      "sentTo": "Saisissez le code à 6 chiffres envoyé à {email}",
+      "verify": "Valider",
+      "changeEmail": "Modifier l’adresse",
+      "resend": "Renvoyer le code",
+      "resendIn": "Renvoyer le code dans {seconds} s",
+      "resent": "Un nouveau code vient d’être envoyé.",
+      "spamHint": "Rien reçu ? Regardez dans vos courriers indésirables.",
+      "nameTitle": "Faisons connaissance",
+      "nameSubtitle": "Comment vous appelez-vous ? Ce nom s’affiche dans les équipes de votre ministère."
     }
   },
   "branches": {
@@ -828,8 +838,7 @@
     },
     "identity": {
       "saved": "Profil enregistré.",
-      "title": "Identité",
-      "emailHelp": "Sert à se connecter au back-office avec un mot de passe."
+      "title": "Identité"
     },
     "preacher": {
       "saved": "Présentation enregistrée.",
@@ -841,21 +850,13 @@
       "bioPlaceholder": "Quelques mots sur votre ministère et votre appel.",
       "bioCount": "{length} / {max} caractères"
     },
-    "phone": {
-      "confirmed": "Numéro confirmé.",
-      "title": "Téléphone",
-      "help": "Pour se connecter avec un code reçu par SMS.",
-      "verified": "Confirmé",
-      "newNumber": "Nouveau numéro",
-      "codeSent": "Code envoyé au {phone}"
-    },
     "password": {
       "currentRequired": "Saisissez votre mot de passe actuel pour continuer.",
       "mismatch": "Les deux mots de passe sont différents. Saisissez-les à l’identique.",
       "saved": "Mot de passe enregistré. Vos autres appareils ont été déconnectés.",
       "changeHelp": "Changez votre mot de passe de connexion.",
-      "setHelp": "Définissez un mot de passe pour vous connecter avec votre e-mail.",
-      "emailFirst": "Ajoutez d’abord une adresse e-mail dans « Identité ».",
+      "setHelp": "Facultatif : définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail et ce mot de passe.",
+      "emailFirst": "Ajoutez d’abord une adresse e-mail ci-dessus.",
       "current": "Mot de passe actuel",
       "new": "Nouveau mot de passe",
       "confirm": "Confirmation"
@@ -893,6 +894,23 @@
         "TECHNICAL_ISSUES": "Le service ne fonctionne pas bien",
         "OTHER": "Autre raison"
       }
+    },
+    "email": {
+      "title": "Adresse e-mail",
+      "help": "Elle sert à vous connecter avec un code reçu par e-mail.",
+      "verified": "Confirmée",
+      "none": "Aucune adresse e-mail",
+      "newEmail": "Nouvelle adresse e-mail",
+      "confirmed": "Adresse e-mail confirmée."
+    },
+    "contactPhone": {
+      "title": "Téléphone de contact",
+      "help": "Facultatif. Il permet aux équipes de vous joindre ; il n’est pas vérifié par SMS et ne sert pas à se connecter.",
+      "none": "Aucun numéro",
+      "label": "Numéro de contact",
+      "saved": "Numéro de contact enregistré.",
+      "removed": "Numéro de contact retiré.",
+      "loginPhone": "Numéro de connexion de l’app : {phone}"
     }
   },
   "series": {

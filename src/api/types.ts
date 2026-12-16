@@ -18,7 +18,10 @@ export interface Paginated<T> {
 
 export interface Me {
   id: string;
+  /** Numéro de connexion (app mobile), vérifié par SMS */
   phone: string | null;
+  /** Numéro de contact facultatif, non vérifié : ne sert jamais à se connecter */
+  contactPhone?: string | null;
   email: string | null;
   firstName: string | null;
   lastName: string | null;

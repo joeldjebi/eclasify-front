@@ -43,7 +43,12 @@ interface RequestOptions {
   query?: Query;
   form?: FormData;
   auth?: boolean;
+  /** Délai maximal (ms) avant d'abandonner : la requête échoue alors avec le statut 408. */
+  timeoutMs?: number;
 }
+
+const isTimeout = (error: unknown) =>
+  error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError');
 
 function buildUrl(path: string, query?: Query) {
   const url = `${API_URL}${path}`;
@@ -120,10 +125,15 @@ async function request<T>(
     body = JSON.stringify(options.body);
   }
 
+  const signal = options.timeoutMs ? AbortSignal.timeout(options.timeoutMs) : undefined;
   let res: Response;
   try {
-    res = await fetch(buildUrl(path, options.query), { method, headers, body });
+    res = await fetch(buildUrl(path, options.query), { method, headers, body, signal });
   } catch (error) {
+    if (isTimeout(error)) {
+      console.warn(`[API] ${method} ${path} : délai dépassé (${options.timeoutMs} ms)`);
+      throw new ApiError(408, t('errors.timeout'));
+    }
     // Pas de réponse du serveur (hors ligne, serveur injoignable)
     console.warn(`[API] ${method} ${path} : pas de réponse`, error);
     throw new ApiError(0, offlineMessage());
@@ -133,9 +143,15 @@ async function request<T>(
     if (await refreshSession()) return request<T>(method, path, options, true);
     tokenStore.clear();
   }
-  if (!res.ok) throw await toError(res);
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  try {
+    if (!res.ok) throw await toError(res);
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  } catch (error) {
+    // Le délai couvre aussi la lecture de la réponse
+    if (isTimeout(error)) throw new ApiError(408, t('errors.timeout'));
+    throw error;
+  }
 }
 
 export interface UploadProgress {
@@ -200,7 +216,8 @@ function uploadWithProgress<T>(
 
 export const api = {
   get: <T>(path: string, query?: Query) => request<T>('GET', path, { query }),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body }),
+  post: <T>(path: string, body?: unknown, options?: { timeoutMs?: number }) =>
+    request<T>('POST', path, { body, timeoutMs: options?.timeoutMs }),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
   delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),

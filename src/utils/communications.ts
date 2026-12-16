@@ -21,3 +21,14 @@ export function describeAudience(a: Audience, countryNames: Record<string, strin
   if (a.activity) parts.push(a.activity === 'active' ? 'Actifs' : 'Inactifs');
   return parts.length ? parts.join(' · ') : 'Tous les ministères';
 }
+
+/** Durée d'envoi estimée d'une campagne : un e-mail toutes les `intervalMs` ms. */
+export function estimateDuration(count: number, intervalMs: number): string {
+  const seconds = Math.round((Math.max(0, count - 1) * intervalMs) / 1000);
+  if (seconds < 60) return 'moins d’une minute';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `environ ${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `environ ${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`;
+}

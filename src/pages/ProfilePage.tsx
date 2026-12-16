@@ -28,6 +28,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Tokens } from '@/api/client';
 import type { Me } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { EmailCodeForm } from '@/components/EmailCodeForm';
 import { PageHeader } from '@/components/PageHeader';
 import { PhoneInput } from '@/components/PhoneInput';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -51,11 +52,12 @@ export function ProfilePage() {
         )}
         <AvatarCard user={user} />
         <IdentityCard user={user} />
-        <PreacherCard user={user} />
         <SimpleGrid cols={{ base: 1, md: 2 }}>
-          <PhoneCard user={user} />
-          <PasswordCard user={user} />
+          <EmailCard user={user} />
+          <ContactPhoneCard user={user} />
         </SimpleGrid>
+        <PreacherCard user={user} />
+        <PasswordCard user={user} />
         <DeleteAccountCard user={user} />
       </Stack>
     </>
@@ -168,11 +170,10 @@ function IdentityCard({ user }: { user: Me }) {
   const { t } = useT();
   const refreshMe = useRefreshMe();
   const form = useForm({
-    initialValues: { firstName: user.firstName ?? '', lastName: user.lastName ?? '', email: user.email ?? '' },
+    initialValues: { firstName: user.firstName ?? '', lastName: user.lastName ?? '' },
     validate: {
       firstName: (v) => (v.trim() ? null : t('auth.register.firstNameRequired')),
       lastName: (v) => (v.trim() ? null : t('auth.register.lastNameRequired')),
-      email: (v) => (!v || /^\S+@\S+\.\S+$/.test(v) ? null : t('auth.register.emailInvalid')),
     },
   });
   const save = useMutation({
@@ -180,7 +181,6 @@ function IdentityCard({ user }: { user: Me }) {
       api.patch<Me>('/auth/me', {
         firstName: v.firstName.trim(),
         lastName: v.lastName.trim(),
-        email: v.email.trim() || undefined,
       }),
     onSuccess: async () => {
       notifySuccess(t('profile.identity.saved'));
@@ -201,12 +201,6 @@ function IdentityCard({ user }: { user: Me }) {
             <TextInput label={t('auth.register.firstName')} {...form.getInputProps('firstName')} />
             <TextInput label={t('auth.register.lastName')} {...form.getInputProps('lastName')} />
           </Group>
-          <TextInput
-            label={t('auth.email')}
-            type="email"
-            description={t('profile.identity.emailHelp')}
-            {...form.getInputProps('email')}
-          />
           <Group justify="flex-end">
             <Button type="submit" loading={save.isPending} disabled={!form.isDirty()}>
               {t('common.save')}
@@ -280,32 +274,76 @@ function PreacherCard({ user }: { user: Me }) {
   );
 }
 
-function PhoneCard({ user }: { user: Me }) {
-  const { t, tr } = useT();
+/** Adresse e-mail : ajout ou changement confirmé par un code à 6 chiffres envoyé à la nouvelle adresse. */
+function EmailCard({ user }: { user: Me }) {
+  const { t } = useT();
   const refreshMe = useRefreshMe();
-  const [editing, setEditing] = useState(!user.phone);
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <Card withBorder radius="lg">
+      <Title order={4} mb="xs">
+        {t('profile.email.title')}
+      </Title>
+      <Text size="sm" c="dimmed" mb="md">
+        {t('profile.email.help')}
+      </Text>
+      {!editing ? (
+        <Group justify="space-between" wrap="nowrap">
+          {user.email ? (
+            <Group gap="xs" style={{ minWidth: 0 }}>
+              <Text fw={500} truncate>
+                {user.email}
+              </Text>
+              {user.emailVerified && (
+                <Badge color="green" variant="light" leftSection={<IconCheck size={12} />}>
+                  {t('profile.email.verified')}
+                </Badge>
+              )}
+            </Group>
+          ) : (
+            <Text size="sm" c="dimmed">
+              {t('profile.email.none')}
+            </Text>
+          )}
+          <Anchor component="button" size="sm" onClick={() => setEditing(true)}>
+            {user.email ? t('common.change') : t('common.add')}
+          </Anchor>
+        </Group>
+      ) : (
+        <EmailCodeForm
+          emailLabel={t('profile.email.newEmail')}
+          autoFocus
+          verifyLabel={t('common.confirm')}
+          onCancel={() => setEditing(false)}
+          onRequest={(email) => api.post<{ retryAfterSec?: number }>('/auth/me/email/request', { email })}
+          onVerify={async (_email, code) => {
+            await api.post('/auth/me/email/verify', { code });
+            notifySuccess(t('profile.email.confirmed'));
+            setEditing(false);
+            await refreshMe();
+          }}
+        />
+      )}
+    </Card>
+  );
+}
+
+/** Numéro de contact facultatif : jamais vérifié par SMS, ne sert pas à se connecter. */
+function ContactPhoneCard({ user }: { user: Me }) {
+  const { t } = useT();
+  const refreshMe = useRefreshMe();
+  const [editing, setEditing] = useState(false);
   const [country, setCountry] = useState(user.country?.iso2 ?? 'CI');
   const [phone, setPhone] = useState('');
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [codeLength, setCodeLength] = useState(4);
 
-  const request = useMutation({
-    mutationFn: () => api.post<{ phone: string; codeLength?: number }>('/auth/me/phone/request', { country, phone }),
-    onSuccess: (res) => {
-      setSentTo(res.phone);
-      setCodeLength(res.codeLength ?? 4);
-    },
-    onError: notifyError,
-  });
-  const verify = useMutation({
-    mutationFn: () => api.post('/auth/me/phone/verify', { country, phone, code }),
-    onSuccess: async () => {
-      notifySuccess(t('profile.phone.confirmed'));
+  const save = useMutation({
+    mutationFn: (value: string | null) =>
+      api.patch<Me>('/auth/me', value === null ? { contactPhone: null } : { contactPhone: value, contactCountry: country }),
+    onSuccess: async (_me, value) => {
+      notifySuccess(value === null ? t('profile.contactPhone.removed') : t('profile.contactPhone.saved'));
       setEditing(false);
-      setSentTo(null);
       setPhone('');
-      setCode('');
       await refreshMe();
     },
     onError: notifyError,
@@ -314,49 +352,53 @@ function PhoneCard({ user }: { user: Me }) {
   return (
     <Card withBorder radius="lg">
       <Title order={4} mb="xs">
-        {t('profile.phone.title')}
+        {t('profile.contactPhone.title')}
       </Title>
       <Text size="sm" c="dimmed" mb="md">
-        {t('profile.phone.help')}
+        {t('profile.contactPhone.help')}
       </Text>
       {!editing ? (
-        <Group justify="space-between">
-          <Group gap="xs">
-            <Text fw={500}>{user.phone}</Text>
-            <Badge color="green" variant="light" leftSection={<IconCheck size={12} />}>
-              {t('profile.phone.verified')}
-            </Badge>
-          </Group>
-          <Anchor component="button" size="sm" onClick={() => setEditing(true)}>
-            {t('common.change')}
-          </Anchor>
-        </Group>
-      ) : !sentTo ? (
-        <Stack>
-          <PhoneInput country={country} phone={phone} onCountryChange={setCountry} onPhoneChange={setPhone} label={t('profile.phone.newNumber')} />
-          <Group justify="flex-end">
-            {user.phone && (
-              <Button variant="default" onClick={() => setEditing(false)}>
-                {t('common.cancel')}
-              </Button>
+        <Stack gap="xs">
+          <Group justify="space-between">
+            {user.contactPhone ? (
+              <Text fw={500}>{user.contactPhone}</Text>
+            ) : (
+              <Text size="sm" c="dimmed">
+                {t('profile.contactPhone.none')}
+              </Text>
             )}
-            <Button loading={request.isPending} disabled={!phone} onClick={() => request.mutate()}>
-              {t('auth.getCode')}
-            </Button>
+            <Group gap="sm">
+              <Anchor component="button" size="sm" onClick={() => setEditing(true)}>
+                {user.contactPhone ? t('common.change') : t('common.add')}
+              </Anchor>
+              {user.contactPhone && (
+                <Anchor component="button" size="sm" c="red" onClick={() => save.mutate(null)}>
+                  {t('common.remove')}
+                </Anchor>
+              )}
+            </Group>
           </Group>
+          {user.phone && (
+            <Text size="xs" c="dimmed">
+              {t('profile.contactPhone.loginPhone', { phone: user.phone })}
+            </Text>
+          )}
         </Stack>
       ) : (
-        <Stack align="flex-start">
-          <Text size="sm">
-            {tr('profile.phone.codeSent', { phone: <b>{sentTo}</b> })}
-          </Text>
-          <PinInput length={codeLength} type="number" value={code} onChange={setCode} oneTimeCode />
-          <Group>
-            <Button variant="default" onClick={() => setSentTo(null)}>
-              {t('common.back')}
+        <Stack>
+          <PhoneInput
+            country={country}
+            phone={phone}
+            onCountryChange={setCountry}
+            onPhoneChange={setPhone}
+            label={t('profile.contactPhone.label')}
+          />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setEditing(false)}>
+              {t('common.cancel')}
             </Button>
-            <Button loading={verify.isPending} disabled={code.length !== codeLength} onClick={() => verify.mutate()}>
-              {t('common.confirm')}
+            <Button loading={save.isPending} disabled={!phone.trim()} onClick={() => save.mutate(phone.trim())}>
+              {t('common.save')}
             </Button>
           </Group>
         </Stack>

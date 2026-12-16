@@ -273,12 +273,7 @@
     "footnote": "Qualified listener: at least 25% of the message or 10 minutes of listening. Full listens: share of plays started by signed-in followers and finished during the period."
   },
   "auth": {
-    "phoneTab": "Phone",
-    "emailTab": "Email",
-    "getCode": "Get a code",
-    "codeSentTo": "Enter the code sent to {phone}",
     "signIn": "Sign in",
-    "changeNumber": "Use another number",
     "email": "Email",
     "password": "Password",
     "noAccount": "Don’t have an account yet?",
@@ -378,6 +373,21 @@
       "cancel": "Cancel",
       "updated": "Address changed: a new link has been sent to you.",
       "logout": "Sign out"
+    },
+    "codeTab": "Email code",
+    "passwordTab": "Password",
+    "code": {
+      "intro": "Enter your email: we’ll send you a 6-digit code. No password to remember.",
+      "send": "Get my code",
+      "sentTo": "Enter the 6-digit code sent to {email}",
+      "verify": "Confirm",
+      "changeEmail": "Change address",
+      "resend": "Resend code",
+      "resendIn": "Resend code in {seconds} s",
+      "resent": "A new code has just been sent.",
+      "spamHint": "Nothing received? Check your spam folder.",
+      "nameTitle": "Let’s get acquainted",
+      "nameSubtitle": "What’s your name? It appears in your ministry’s teams."
     }
   },
   "branches": {
@@ -828,8 +838,7 @@
     },
     "identity": {
       "saved": "Profile saved.",
-      "title": "Identity",
-      "emailHelp": "Used to sign in to the back office with a password."
+      "title": "Identity"
     },
     "preacher": {
       "saved": "Bio saved.",
@@ -841,21 +850,13 @@
       "bioPlaceholder": "A few words about your ministry and your calling.",
       "bioCount": "{length} / {max} characters"
     },
-    "phone": {
-      "confirmed": "Number confirmed.",
-      "title": "Phone",
-      "help": "To sign in with a code received by text message.",
-      "verified": "Confirmed",
-      "newNumber": "New number",
-      "codeSent": "Code sent to {phone}"
-    },
     "password": {
       "currentRequired": "Enter your current password to continue.",
       "mismatch": "The two passwords are different. Please enter them identically.",
       "saved": "Password saved. Your other devices have been signed out.",
       "changeHelp": "Change your sign-in password.",
-      "setHelp": "Set a password to sign in with your email.",
-      "emailFirst": "First add an email address under “Identity”.",
+      "setHelp": "Optional: set a password to also sign in with your email and this password.",
+      "emailFirst": "Add an email address above first.",
       "current": "Current password",
       "new": "New password",
       "confirm": "Confirm password"
@@ -893,6 +894,23 @@
         "TECHNICAL_ISSUES": "The service doesn’t work well",
         "OTHER": "Other reason"
       }
+    },
+    "email": {
+      "title": "Email address",
+      "help": "It lets you sign in with a code sent by email.",
+      "verified": "Confirmed",
+      "none": "No email address",
+      "newEmail": "New email address",
+      "confirmed": "Email address confirmed."
+    },
+    "contactPhone": {
+      "title": "Contact phone",
+      "help": "Optional. It lets teams reach you; it isn’t verified by SMS and isn’t used to sign in.",
+      "none": "No number",
+      "label": "Contact number",
+      "saved": "Contact number saved.",
+      "removed": "Contact number removed.",
+      "loginPhone": "App sign-in number: {phone}"
     }
   },
   "series": {
