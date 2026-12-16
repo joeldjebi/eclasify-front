@@ -64,6 +64,8 @@ export interface DataTableColumn<T> {
   card?: 'title' | 'subtitle' | 'field' | 'hidden';
   /** Inclure dans l'export CSV (par défaut : si `value` est fourni) */
   exportable?: boolean;
+  /** Colonne absente de l'écran, présente seulement dans l'export CSV */
+  exportOnly?: boolean;
 }
 
 export interface RowAction {
@@ -241,6 +243,8 @@ export function DataTable<T>({
     }
   };
 
+  const shown = columns.filter((c) => !c.exportOnly);
+
   const exportCsv = () => {
     const cols = columns.filter((c) => c.exportable ?? Boolean(c.value));
     const source = mode === 'client' ? (data ?? []) : rows;
@@ -407,9 +411,9 @@ export function DataTable<T>({
     );
   } else if (isPhone) {
     // Vue cartes (téléphone)
-    const title = columns.find((c) => c.card === 'title') ?? columns[0];
-    const subtitle = columns.find((c) => c.card === 'subtitle');
-    const fields = columns.filter((c) => c !== title && c !== subtitle && c.card !== 'hidden');
+    const title = shown.find((c) => c.card === 'title') ?? shown[0];
+    const subtitle = shown.find((c) => c.card === 'subtitle');
+    const fields = shown.filter((c) => c !== title && c !== subtitle && c.card !== 'hidden');
     body = (
       <Stack gap="sm" p="sm">
         {loading
@@ -491,7 +495,7 @@ export function DataTable<T>({
                 />
               </Table.Th>
             )}
-            {columns.map((col) => {
+            {shown.map((col) => {
               const active = sort?.key === col.key;
               return (
                 <Table.Th
@@ -538,7 +542,7 @@ export function DataTable<T>({
             ? Array.from({ length: Math.min(limit, 8) }, (_, i) => (
                 <Table.Tr key={i}>
                   {selectable && <Table.Td />}
-                  {columns.map((col) => (
+                  {shown.map((col) => (
                     <Table.Td key={col.key} visibleFrom={col.visibleFrom}>
                       <Skeleton h={14} w={col.numeric ? 40 : '70%'} ml={col.numeric ? 'auto' : 0} radius="xl" />
                     </Table.Td>
@@ -564,7 +568,7 @@ export function DataTable<T>({
                         <Checkbox aria-label={t('dataTable.select')} checked={selected.includes(key)} onChange={() => toggleRow(key)} />
                       </Table.Td>
                     )}
-                    {columns.map((col) => (
+                    {shown.map((col) => (
                       <Table.Td key={col.key} ta={align(col)} visibleFrom={col.visibleFrom} className={col.numeric ? classes.numeric : undefined}>
                         {defaultCell(col, row)}
                       </Table.Td>

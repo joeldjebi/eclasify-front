@@ -1,5 +1,5 @@
 // Console Super Admin : notifications push aux fidèles (Firebase Cloud Messaging).
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Paginated } from "./types";
 
@@ -86,16 +86,32 @@ export const usePushStatus = () =>
 
 const running = (s: PushCampaignStatus) => s === "QUEUED" || s === "SENDING";
 
+export interface PushCampaignListParams {
+  page: number;
+  limit: number;
+  kind?: PushKindFilter;
+  status?: PushCampaignStatus | "";
+  q?: string;
+  from?: string;
+  to?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+}
+
 /** Historique : se rafraîchit tant qu'une campagne est en cours d'envoi. */
-export const usePushCampaigns = (page: number, kind: PushKindFilter = "") =>
+export const usePushCampaigns = (params: PushCampaignListParams) =>
   useQuery({
-    queryKey: [...pushKey, "list", page, kind],
+    queryKey: [...pushKey, "list", params],
     queryFn: () =>
       api.get<Paginated<PushCampaign>>("/admin/push/campaigns", {
-        page,
-        limit: 20,
-        kind: kind || undefined,
+        ...params,
+        kind: params.kind || undefined,
+        status: params.status || undefined,
+        q: params.q || undefined,
+        from: params.from || undefined,
+        to: params.to || undefined,
       }),
+    placeholderData: keepPreviousData,
     refetchInterval: (q) =>
       q.state.data?.items.some((c) => running(c.status)) ? 3000 : false,
   });
