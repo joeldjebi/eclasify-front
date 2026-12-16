@@ -43,7 +43,7 @@ export function MediaLibraryPage() {
       }),
     placeholderData: keepPreviousData,
     // Actualisation tant que des fichiers sont en préparation
-    refetchInterval: (q) => (q.state.data?.items.some((m) => m.status === 'PROCESSING') ? 5000 : false),
+    refetchInterval: (q) => (q.state.data?.items.some((m) => m.status === 'PROCESSING' || m.hlsStatus === 'PENDING' || m.hlsStatus === 'PROCESSING') ? 5000 : false),
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['organizations', org.id, 'media'] });
   const canManage = (m: LibraryMedia) => org.isOrgAdmin || m.uploadedBy?.id === user?.id;
@@ -103,7 +103,16 @@ export function MediaLibraryPage() {
             </span>
           </Tooltip>
         ) : (
-          <StatusBadge value={m.status === 'PROCESSING' ? { label: t('media.preparing'), color: 'blue' } : mediaStatusLabels[m.status]} dot />
+          <StatusBadge
+            value={
+              m.status === 'PROCESSING'
+                ? { label: t('media.preparing'), color: 'blue' }
+                : m.status === 'READY' && (m.hlsStatus === 'PENDING' || m.hlsStatus === 'PROCESSING')
+                  ? { label: t('media.optimizing'), color: 'blue' }
+                  : mediaStatusLabels[m.status]
+            }
+            dot
+          />
         ),
     },
     {

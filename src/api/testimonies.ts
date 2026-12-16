@@ -6,6 +6,7 @@ import { api } from './client';
 
 export type ImpactReason = 'CONSOLED' | 'STRENGTHENED' | 'FREED' | 'MOVED_FORWARD' | 'ANSWERED';
 export type TestimonyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type TestimonyFormat = 'TEXT' | 'VOICE' | 'VIDEO';
 
 export const IMPACT_REASON_KEYS = ['CONSOLED', 'STRENGTHENED', 'FREED', 'MOVED_FORWARD', 'ANSWERED'] as const;
 
@@ -32,6 +33,17 @@ export interface ModeratedTestimony {
   text: string;
   reasons: ImpactReason[];
   anonymous: boolean;
+  /** TEXT (écrit), VOICE (note vocale) ou VIDEO */
+  format: TestimonyFormat;
+  /** Note vocale ou vidéo à écouter avant de valider (lien temporaire) */
+  media: { id: string; format: 'VOICE' | 'VIDEO'; status: 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED'; durationSec: number | null; url: string | null } | null;
+  /** « Présent au culte » : débloqué sans les 80 % d'écoute */
+  attendedService: boolean;
+  /** « Écouté à X % » au moment de l'envoi (null pour les anciens témoignages) */
+  listenedPercent: number | null;
+  /** Date du consentement à montrer la voix ou le visage */
+  mediaConsentAt: string | null;
+  series: { id: string; title: string } | null;
   status: TestimonyStatus;
   rejectionReason: string | null;
   createdAt: string;

@@ -654,6 +654,7 @@
     "uploadedBy": "uploaded by {name}",
     "columnStatus": "Status",
     "preparing": "Processing",
+    "optimizing": "Optimizing",
     "columnUsage": "Used by",
     "seriesCsv": "Series {title}",
     "logo": "Logo",
@@ -1780,7 +1781,21 @@
       "reportCount_one": "{count} report",
       "reportCount_other": "{count} reports",
       "rejectedBy": "Declined by {name} on {date}",
-      "publishedBy": "Published by {name} on {date}"
+      "publishedBy": "Published by {name} on {date}",
+      "format": {
+        "TEXT": "Written",
+        "VOICE": "Voice note",
+        "VIDEO": "Video"
+      },
+      "attended": "Attended the service",
+      "attendedHint": "This person didn’t listen to 80% of the message: they say they attended the service.",
+      "listenedAt": "Listened to {percent}%",
+      "consent": "Consent to show their voice or face given on {date}",
+      "mediaTitleVOICE": "Listen to the voice note before publishing",
+      "mediaTitleVIDEO": "Watch the video before publishing",
+      "mediaPreparing": "The file is still being prepared. Please try again in a moment.",
+      "mediaFailed": "This file couldn’t be processed.",
+      "series": "Series: {title}"
     },
     "page": {
       "description": "What your messages have changed in believers’ lives. Review each testimony before it’s published: no medical promises, no personal information about other people, a respectful tone.",

@@ -504,6 +504,8 @@ export interface LibraryMedia {
   sizeBytes: number;
   durationSec: number | null;
   error: string | null;
+  /** Préparation du streaming adaptatif (HLS) ; le fichier reste lisible et publiable en MP4 pendant ce temps */
+  hlsStatus?: 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED' | null;
   createdAt: string;
   updatedAt: string;
   uploadedBy: { id: string; firstName: string | null; lastName: string | null } | null;

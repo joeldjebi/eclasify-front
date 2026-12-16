@@ -1,5 +1,5 @@
 import { Anchor, Badge, Button, Card, Group, Stack, Text, Tooltip } from '@mantine/core';
-import { IconCheck, IconEye, IconEyeOff, IconFlag, IconHeadphones, IconPlayerPlay, IconUserCircle, IconX } from '@tabler/icons-react';
+import { IconCheck, IconBuildingChurch, IconEye, IconEyeOff, IconFlag, IconHeadphones, IconMicrophone, IconPlayerPlay, IconUserCircle, IconVideo, IconX } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { impactReasonLabels, testimonyStatusLabels, type ModeratedTestimony, type TestimonyStatus } from '@/api/testimonies';
@@ -95,9 +95,61 @@ export function TestimonyCard({
           </Badge>
         </Group>
 
-        <Text size="md" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55 }}>
-          {tt('testimonies.card.quote', { text: t.text })}
-        </Text>
+        <Group gap={6} wrap="wrap" data-testid="testimony-marks">
+          {t.format !== 'TEXT' && (
+            <Badge variant="filled" color="grape" leftSection={t.format === 'VIDEO' ? <IconVideo size={12} /> : <IconMicrophone size={12} />}>
+              {tt(`testimonies.card.format.${t.format}`)}
+            </Badge>
+          )}
+          {t.attendedService && (
+            <Tooltip label={tt('testimonies.card.attendedHint')} multiline w={260}>
+              <Badge variant="light" color="orange" leftSection={<IconBuildingChurch size={12} />}>
+                {tt('testimonies.card.attended')}
+              </Badge>
+            </Tooltip>
+          )}
+          {t.listenedPercent != null && (
+            <Badge variant="light" color="teal" leftSection={<IconHeadphones size={12} />}>
+              {tt('testimonies.card.listenedAt', { percent: t.listenedPercent })}
+            </Badge>
+          )}
+          {t.series && (
+            <Badge variant="outline" color="gray" tt="none">
+              {tt('testimonies.card.series', { title: t.series.title })}
+            </Badge>
+          )}
+        </Group>
+
+        {t.media && (
+          <Card radius="lg" padding="sm" withBorder data-testid="testimony-media">
+            <Stack gap={6} align={t.media.format === 'VIDEO' ? 'center' : 'stretch'}>
+              <Text size="xs" fw={600} c="dimmed" w="100%">
+                {tt(`testimonies.card.mediaTitle${t.media.format}`)}
+                {t.media.durationSec ? ` · ${formatDuration(t.media.durationSec)}` : ''}
+              </Text>
+              {!t.media.url ? (
+                <Text size="sm" c={t.media.status === 'FAILED' ? 'red' : 'dimmed'}>
+                  {t.media.status === 'FAILED' ? tt('testimonies.card.mediaFailed') : tt('testimonies.card.mediaPreparing')}
+                </Text>
+              ) : t.media.format === 'VIDEO' ? (
+                <video src={t.media.url} controls playsInline preload="metadata" style={{ width: '100%', maxWidth: 260, aspectRatio: '9 / 16', background: '#000', borderRadius: 12, objectFit: 'contain' }} />
+              ) : (
+                <audio src={t.media.url} controls preload="metadata" style={{ width: '100%' }} />
+              )}
+              {t.mediaConsentAt && (
+                <Text size="xs" c="dimmed" w="100%">
+                  {tt('testimonies.card.consent', { date: formatDateTime(t.mediaConsentAt) })}
+                </Text>
+              )}
+            </Stack>
+          </Card>
+        )}
+
+        {t.text && (
+          <Text size="md" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.55 }}>
+            {tt('testimonies.card.quote', { text: t.text })}
+          </Text>
+        )}
 
         <Group gap={6} wrap="wrap">
           {t.reasons.map((r) => (

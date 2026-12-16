@@ -654,6 +654,7 @@
     "uploadedBy": "envoyé par {name}",
     "columnStatus": "État",
     "preparing": "En préparation",
+    "optimizing": "Optimisation en cours",
     "columnUsage": "Utilisé par",
     "seriesCsv": "Série {title}",
     "logo": "Logo",
@@ -1780,7 +1781,21 @@
       "reportCount_one": "{count} signalement",
       "reportCount_other": "{count} signalements",
       "rejectedBy": "Refusé par {name} le {date}",
-      "publishedBy": "Publié par {name} le {date}"
+      "publishedBy": "Publié par {name} le {date}",
+      "format": {
+        "TEXT": "Écrit",
+        "VOICE": "Note vocale",
+        "VIDEO": "Vidéo"
+      },
+      "attended": "Présent au culte",
+      "attendedHint": "Cette personne n’a pas écouté 80 % du message : elle indique avoir assisté au culte.",
+      "listenedAt": "Écouté à {percent} %",
+      "consent": "Consentement à montrer sa voix ou son visage donné le {date}",
+      "mediaTitleVOICE": "Écoutez la note vocale avant de publier",
+      "mediaTitleVIDEO": "Regardez la vidéo avant de publier",
+      "mediaPreparing": "Le fichier est encore en cours de préparation. Réessayez dans un instant.",
+      "mediaFailed": "Ce fichier n’a pas pu être traité.",
+      "series": "Série : {title}"
     },
     "page": {
       "description": "Ce que vos messages ont changé dans la vie des fidèles. Relisez chaque témoignage avant sa publication : pas de promesse médicale, pas d’informations personnelles sur d’autres personnes, un ton respectueux.",
