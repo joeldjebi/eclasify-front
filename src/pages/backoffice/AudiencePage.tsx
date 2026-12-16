@@ -45,10 +45,14 @@ export function AudiencePage() {
     header,
     numeric: true,
     sortable: true,
+    wrapHeader: true,
+    width: 104,
     value: (r) => r.stats[key],
     ...extra,
   });
 
+  // Colonnes essentielles toujours visibles ; les autres apparaissent quand la place le permet
+  // (toutes restent dans l'export CSV).
   const columns: DataTableColumn<AudienceRow>[] = [
     {
       key: 'title',
@@ -57,24 +61,25 @@ export function AudiencePage() {
       card: 'title',
       value: (r) => r.title,
       render: (r) => (
-        <div style={{ minWidth: 0, maxWidth: 340 }}>
-          <Text fw={600} lineClamp={1}>
+        <div style={{ minWidth: 220, maxWidth: 420 }}>
+          <Text fw={600} size="sm" lineClamp={2}>
             {r.title}
           </Text>
           <Text size="xs" c="dimmed" lineClamp={1}>
             {fullName(r.preacher)} · {r.branch.name}
+            {r.publishedAt ? ` · ${formatDate(r.publishedAt)}` : ''}
             {r.status === 'ARCHIVED' ? ` · ${t('audience.archived')}` : ''}
           </Text>
         </div>
       ),
     },
-    { key: 'publishedAt', header: t('audience.colPublishedAt'), sortable: true, visibleFrom: 'xl', value: (r) => r.publishedAt, render: (r) => formatDate(r.publishedAt) },
+    { key: 'publishedAt', header: t('audience.colPublishedAt'), exportOnly: true, value: (r) => r.publishedAt },
     stat('uniqueListeners', t('audience.colUniqueListeners')),
-    stat('qualifiedListens', t('audience.colQualifiedListens'), { visibleFrom: 'md' }),
-    stat('listens', t('audience.colPlays'), { visibleFrom: 'lg' }),
-    stat('likes', t('audience.likes')),
-    stat('openedShares', t('audience.openedShares'), { visibleFrom: 'sm' }),
-    stat('comments', t('audience.comments'), { visibleFrom: 'md' }),
+    stat('qualifiedListens', t('audience.colQualifiedListens'), { visibleFrom: 'lg' }),
+    stat('listens', t('audience.colPlays'), { visibleFrom: 'xl' }),
+    stat('likes', t('audience.likes'), { visibleFrom: 'sm' }),
+    stat('openedShares', t('audience.openedShares'), { visibleFrom: 'lg' }),
+    stat('comments', t('audience.comments'), { visibleFrom: 'xl', width: 120 }),
     stat('completionRate', t('audience.completion'), { render: (r) => formatPercent(r.stats.completionRate) }),
     stat('secondsListened', t('audience.colListeningTime'), { visibleFrom: 'xl', render: (r) => formatDuration(r.stats.secondsListened) }),
   ];
@@ -141,7 +146,8 @@ export function AudiencePage() {
         onRowClick={(r) => navigate(`/o/${org.id}/teachings/${r.id}`)}
         rowLabel={(r) => t('audience.openRow', { title: r.title })}
         exportName={`audience-${f.days}j`}
-        minWidth={980}
+        minWidth={720}
+        scrollX
       />
       <Text size="xs" c="dimmed" mt="sm">
         {t('audience.footnote')}

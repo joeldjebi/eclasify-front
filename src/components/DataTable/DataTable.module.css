@@ -54,6 +54,11 @@
   white-space: nowrap;
 }
 
+.sortButton[data-wrap] {
+  white-space: normal;
+  line-height: 1.25;
+}
+
 .sortButton[data-active] {
   color: var(--app-text);
 }

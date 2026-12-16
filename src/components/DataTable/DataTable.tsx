@@ -66,6 +66,8 @@ export interface DataTableColumn<T> {
   exportable?: boolean;
   /** Colonne absente de l'écran, présente seulement dans l'export CSV */
   exportOnly?: boolean;
+  /** Titre de colonne sur plusieurs lignes (colonnes de chiffres aux titres longs) */
+  wrapHeader?: boolean;
 }
 
 export interface RowAction {
@@ -128,6 +130,8 @@ interface Props<T> {
   minWidth?: number;
   /** Afficher la barre d'outils (recherche, densité, export) */
   toolbar?: boolean;
+  /** Défilement horizontal dans la carte même sur grand écran (tableaux à nombreuses colonnes) ; l'en-tête n'est alors plus collant. */
+  scrollX?: boolean;
 }
 
 function compare(a: string | number | null | undefined, b: string | number | null | undefined) {
@@ -174,6 +178,7 @@ export function DataTable<T>({
   exportName,
   minWidth = 720,
   toolbar = true,
+  scrollX = false,
 }: Props<T>) {
   const { t, lang } = useT();
   const [density, setDensity] = useLocalStorage<'comfortable' | 'compact'>({
@@ -182,6 +187,7 @@ export function DataTable<T>({
   });
   const isPhone = useMediaQuery('(max-width: 40em)');
   const isWide = useMediaQuery('(min-width: 62em)');
+  const fits = isWide && !scrollX;
   const [localSort, setLocalSort] = useState<SortState | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -478,9 +484,9 @@ export function DataTable<T>({
         highlightOnHover={Boolean(onRowClick)}
         verticalSpacing={verticalSpacing}
         horizontalSpacing="md"
-        stickyHeader={Boolean(isWide)}
+        stickyHeader={Boolean(fits)}
         stickyHeaderOffset={56}
-        miw={isWide ? undefined : minWidth}
+        miw={fits ? undefined : minWidth}
         className={classes.table}
       >
         <Table.Thead>
@@ -510,7 +516,8 @@ export function DataTable<T>({
                       onClick={() => onHeaderClick(col)}
                       className={classes.sortButton}
                       data-active={active || undefined}
-                      style={{ justifyContent: align(col) === 'right' ? 'flex-end' : 'flex-start' }}
+                      data-wrap={col.wrapHeader || undefined}
+                      style={{ justifyContent: align(col) === 'right' ? 'flex-end' : 'flex-start', textAlign: align(col) }}
                       aria-label={t('dataTable.sortBy', { column: col.header })}
                     >
                       {col.header}
@@ -580,7 +587,7 @@ export function DataTable<T>({
         </Table.Tbody>
       </Table>
     );
-    body = isWide ? table : <Table.ScrollContainer minWidth={minWidth}>{table}</Table.ScrollContainer>;
+    body = fits ? table : <Table.ScrollContainer minWidth={minWidth}>{table}</Table.ScrollContainer>;
   }
 
   // ── Pied : compteur, taille de page, pagination ──
