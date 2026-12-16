@@ -92,7 +92,12 @@ export function AdminCountryEditPage() {
       name: (v) => (v.trim().length >= 2 ? null : 'Ajoutez un nom (2 caractères au moins).'),
       phoneCode: (v) => (/^\+\d{1,4}$/.test(v) ? null : 'Format : +225'),
       currencyCode: (v) => (/^[A-Z]{3}$/.test(v) ? null : '3 lettres, ex : XOF'),
-      suggestedAmounts: (v) => (v.every((a) => Number(a) > 0) ? null : 'Montants positifs uniquement'),
+      suggestedAmounts: (v, values) =>
+        !v.every((a) => Number(a) > 0)
+          ? 'Montants positifs uniquement'
+          : v.every((a) => Number(a) >= values.minAmount && Number(a) <= values.maxAmount)
+            ? null
+            : 'Chaque montant suggéré doit être entre le minimum et le maximum',
       maxAmount: (v, values) => (v > values.minAmount ? null : 'Doit dépasser le minimum'),
     },
   });
