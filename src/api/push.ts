@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Paginated } from "./types";
 
-export type PushAudienceMode = "all" | "group" | "users";
+export type PushAudienceMode = "all" | "group" | "users" | "auto";
+export type PushCampaignKind = "MANUAL" | "AUTO" | "AUTO_DISCOVERY";
+export type PushKindFilter = "" | "manual" | "auto";
 export type PushPlatform = "IOS" | "ANDROID";
 
 export interface PushAudience {
@@ -15,6 +17,9 @@ export interface PushAudience {
   activity?: { state: "active" | "inactive"; days: number };
   platforms?: PushPlatform[];
   userIds?: string[];
+  /** Automatiques : type et identifiants des contenus annoncés */
+  type?: "teaching" | "live";
+  itemIds?: string[];
 }
 
 export interface PushAudienceSummary {
@@ -36,6 +41,7 @@ export interface PushCampaign {
   route: string | null;
   lang: "fr" | "en" | null;
   filters: PushAudience;
+  kind: PushCampaignKind;
   status: PushCampaignStatus;
   scheduledAt: string | null;
   recipientCount: number;
@@ -81,13 +87,14 @@ export const usePushStatus = () =>
 const running = (s: PushCampaignStatus) => s === "QUEUED" || s === "SENDING";
 
 /** Historique : se rafraîchit tant qu'une campagne est en cours d'envoi. */
-export const usePushCampaigns = (page: number) =>
+export const usePushCampaigns = (page: number, kind: PushKindFilter = "") =>
   useQuery({
-    queryKey: [...pushKey, "list", page],
+    queryKey: [...pushKey, "list", page, kind],
     queryFn: () =>
       api.get<Paginated<PushCampaign>>("/admin/push/campaigns", {
         page,
         limit: 20,
+        kind: kind || undefined,
       }),
     refetchInterval: (q) =>
       q.state.data?.items.some((c) => running(c.status)) ? 3000 : false,

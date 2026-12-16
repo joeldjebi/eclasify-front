@@ -1,10 +1,12 @@
 import {
   Alert,
   Button,
+  Badge,
   Card,
   Center,
   Group,
   Pagination,
+  SegmentedControl,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -15,7 +17,12 @@ import { IconAlertCircle, IconBell, IconRefresh } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/api/client";
-import { type PushCampaign, pushKey, usePushCampaigns } from "@/api/push";
+import {
+  type PushCampaign,
+  type PushKindFilter,
+  pushKey,
+  usePushCampaigns,
+} from "@/api/push";
 import type { Country } from "@/api/types";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -63,7 +70,14 @@ function Card1({
           >
             {c.title}
           </Text>
-          <StatusBadge value={pushStatus[c.status]} dot />
+          <Group gap={6} wrap="nowrap">
+            {c.kind !== "MANUAL" && (
+              <Badge variant="light" color="grape" size="sm">
+                Automatique
+              </Badge>
+            )}
+            <StatusBadge value={pushStatus[c.status]} dot />
+          </Group>
         </Group>
         <Text size="xs" c="dimmed" lineClamp={2}>
           {c.body}
@@ -110,7 +124,8 @@ function Card1({
 export function PushHistoryTab({ onCompose }: { onCompose: () => void }) {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
-  const list = usePushCampaigns(page);
+  const [kind, setKind] = useState<PushKindFilter>("");
+  const list = usePushCampaigns(page, kind);
   const countries = useQuery({
     queryKey: ["admin", "countries"],
     queryFn: () => api.get<Country[]>("/admin/countries"),
@@ -147,6 +162,33 @@ export function PushHistoryTab({ onCompose }: { onCompose: () => void }) {
       </Alert>
     );
   }
+  const filter = (
+    <SegmentedControl
+      size="xs"
+      value={kind}
+      onChange={(v) => {
+        setKind(v as PushKindFilter);
+        setPage(1);
+      }}
+      data={[
+        { value: "", label: "Toutes" },
+        { value: "manual", label: "Manuelles" },
+        { value: "auto", label: "Automatiques" },
+      ]}
+    />
+  );
+  if (!list.data?.items.length && kind) {
+    return (
+      <Stack>
+        {filter}
+        <EmptyState
+          icon={IconBell}
+          title="Aucune notification de ce type"
+          description="Les notifications automatiques (nouvel enseignement, direct) apparaîtront ici."
+        />
+      </Stack>
+    );
+  }
   if (!list.data?.items.length) {
     return (
       <EmptyState
@@ -159,6 +201,7 @@ export function PushHistoryTab({ onCompose }: { onCompose: () => void }) {
   }
   return (
     <Stack>
+      {filter}
       <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }}>
         {list.data.items.map((c) => (
           <Card1 key={c.id} c={c} names={names} onOpen={() => setOpen(c.id)} />

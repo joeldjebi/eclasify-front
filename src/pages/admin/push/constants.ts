@@ -84,6 +84,10 @@ export function describePushAudience(
   a: import("@/api/push").PushAudience,
   countryNames: Record<string, string> = {},
 ): string {
+  if (a.mode === "auto")
+    return a.type === "live"
+      ? "Automatique · direct d’une église suivie"
+      : "Automatique · publication d’une église ou d’un pasteur suivi";
   if (a.mode === "all") return "Tous les fidèles";
   if (a.mode === "users")
     return `${a.userIds?.length ?? 0} fidèle${(a.userIds?.length ?? 0) > 1 ? "s" : ""} choisi${(a.userIds?.length ?? 0) > 1 ? "s" : ""}`;
