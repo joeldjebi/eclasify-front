@@ -148,6 +148,9 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.currentTarget.value)}
               autoComplete="current-password"
             />
+            <Anchor component={Link} to="/mot-de-passe-oublie" size="sm" ta="right">
+              {t("auth.forgotLink")}
+            </Anchor>
             <Button type="submit" loading={loading}>
               {t("auth.signIn")}
             </Button>

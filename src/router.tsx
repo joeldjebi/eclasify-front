@@ -3,6 +3,7 @@ import { GuestOnly, RequireAuth, RequireSuperAdmin } from '@/auth/guards';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { BackofficeLayout } from '@/layouts/BackofficeLayout';
+import { AdminCommunicationsPage } from '@/pages/admin/AdminCommunicationsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
@@ -19,7 +20,10 @@ import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDeta
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
+import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ActivityPage } from '@/pages/backoffice/ActivityPage';
 import { AudiencePage } from '@/pages/backoffice/AudiencePage';
@@ -54,6 +58,15 @@ export const router = createBrowserRouter([
           { path: '/register', element: <RegisterPage /> },
         ],
       },
+    ],
+  },
+  {
+    // Pages ouvertes depuis un lien d'e-mail : accessibles connecté ou non
+    element: <AuthLayout />,
+    children: [
+      { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
+      { path: '/reinitialiser', element: <ResetPasswordPage /> },
+      { path: '/verifier-email', element: <VerifyEmailPage /> },
     ],
   },
   {
@@ -99,6 +112,7 @@ export const router = createBrowserRouter([
               { path: 'teachings', element: <AdminTeachingsPage /> },
               { path: 'featured', element: <AdminFeaturedPage /> },
               { path: 'audit-logs', element: <AdminAuditLogsPage /> },
+              { path: 'communications', element: <AdminCommunicationsPage /> },
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },

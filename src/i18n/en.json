@@ -301,6 +301,83 @@
       "passwordTooShort": "Almost there: at least 8 characters.",
       "submit": "Create my account",
       "alreadyRegistered": "Already registered?"
+    },
+    "forgotLink": "Forgot your password?",
+    "forgot": {
+      "title": "Forgot your password",
+      "subtitle": "Enter your account’s email address: we’ll send you a link to choose a new password.",
+      "submit": "Send the link",
+      "back": "Back to sign in",
+      "sentTitle": "Check your inbox",
+      "sentBody": "If an Eclesify account uses {email}, an email with a reset link has just been sent to it. The link is valid for 1 hour.",
+      "sentHint": "Nothing received? Check your spam folder.",
+      "resend": "Resend the email",
+      "resendIn": "Resend in {seconds} s",
+      "otherAddress": "Use another address"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Choose a password you don’t use anywhere else.",
+      "newPassword": "New password",
+      "confirm": "Confirm the password",
+      "mismatch": "The two passwords don’t match.",
+      "tooShort": "Almost there: at least 8 characters.",
+      "submit": "Save the password",
+      "successTitle": "Password changed",
+      "successBody": "Your other sessions were signed out for security. Sign in with your new password.",
+      "toLogin": "Go to sign in",
+      "requestNew": "Request a new link",
+      "strength": {
+        "label": "Strength",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Excellent",
+        "tip": "Tip: a phrase of 12 characters or more, with numbers or capital letters."
+      },
+      "problem": {
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Reset links are valid for 1 hour. Please request a new one.",
+        "usedTitle": "This link has already been used",
+        "usedBody": "A link can only be used once. If needed, request a new one.",
+        "replacedTitle": "A more recent link exists",
+        "replacedBody": "You requested a new link since: use the latest email you received, or request another.",
+        "invalidTitle": "This link isn’t valid",
+        "invalidBody": "It may be incomplete. Copy it in full from the email, or request a new one."
+      }
+    },
+    "verify": {
+      "loading": "Checking your address…",
+      "successTitle": "Address confirmed",
+      "successBody": "Thank you! Your email address is verified. You can carry on.",
+      "continue": "Continue",
+      "toLogin": "Sign in",
+      "problem": {
+        "expiredTitle": "This link has expired",
+        "expiredBody": "Verification links are valid for 24 hours. Sign in: we’ll offer to send you a new email.",
+        "usedTitle": "Address already confirmed?",
+        "usedBody": "This link has already been used. Sign in to continue.",
+        "replacedTitle": "A more recent link exists",
+        "replacedBody": "Use the latest email you received, or sign in to request a new one.",
+        "invalidTitle": "This link isn’t valid",
+        "invalidBody": "Copy it in full from the email, or sign in to receive a new one."
+      }
+    },
+    "verifyRequired": {
+      "title": "Confirm your email address",
+      "body": "To finish signing up, click the link we sent to {email}.",
+      "hint": "Nothing received? Check your spam folder. The link is valid for 24 hours.",
+      "resend": "Resend the email",
+      "resendIn": "Resend in {seconds} s",
+      "sent": "Email sent. Remember to check your spam folder.",
+      "confirmed": "I’ve confirmed my address",
+      "notYet": "Your address isn’t confirmed yet.",
+      "changeAddress": "Change the address",
+      "newEmail": "New email address",
+      "save": "Save and resend",
+      "cancel": "Cancel",
+      "updated": "Address changed: a new link has been sent to you.",
+      "logout": "Sign out"
     }
   },
   "branches": {

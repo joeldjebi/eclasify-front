@@ -30,6 +30,10 @@ export interface Me {
   avatarUrl: string | null;
   isSuperAdmin: boolean;
   hasPassword: boolean;
+  /** Adresse e-mail confirmée par le lien reçu */
+  emailVerified?: boolean;
+  /** Inscription non terminée : le back-office reste fermé tant que l'adresse n'est pas vérifiée */
+  emailVerificationRequired?: boolean;
   /** Suppression du compte programmée à cette date (ISO), sinon null ; se reconnecter l'annule */
   deletionScheduledAt?: string | null;
   country: { iso2: string; name: string; currencyCode: string } | null;

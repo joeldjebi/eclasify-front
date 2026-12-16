@@ -301,6 +301,83 @@
       "passwordTooShort": "Encore un effort : 8 caractères au moins.",
       "submit": "Créer mon compte",
       "alreadyRegistered": "Déjà inscrit ?"
+    },
+    "forgotLink": "Mot de passe oublié ?",
+    "forgot": {
+      "title": "Mot de passe oublié",
+      "subtitle": "Saisissez l’adresse e-mail de votre compte : nous vous envoyons un lien pour choisir un nouveau mot de passe.",
+      "submit": "Envoyer le lien",
+      "back": "Retour à la connexion",
+      "sentTitle": "Consultez votre boîte mail",
+      "sentBody": "Si un compte Eclesify utilise {email}, un e-mail avec un lien de réinitialisation vient d’y être envoyé. Le lien est valable 1 heure.",
+      "sentHint": "Rien reçu ? Regardez dans vos courriers indésirables.",
+      "resend": "Renvoyer l’e-mail",
+      "resendIn": "Renvoyer dans {seconds} s",
+      "otherAddress": "Utiliser une autre adresse"
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "subtitle": "Choisissez un mot de passe que vous n’utilisez nulle part ailleurs.",
+      "newPassword": "Nouveau mot de passe",
+      "confirm": "Confirmer le mot de passe",
+      "mismatch": "Les deux mots de passe ne sont pas identiques.",
+      "tooShort": "Encore un effort : 8 caractères au moins.",
+      "submit": "Enregistrer le mot de passe",
+      "successTitle": "Mot de passe modifié",
+      "successBody": "Vos autres sessions ont été fermées par sécurité. Connectez-vous avec votre nouveau mot de passe.",
+      "toLogin": "Aller à la connexion",
+      "requestNew": "Demander un nouveau lien",
+      "strength": {
+        "label": "Solidité",
+        "weak": "Faible",
+        "fair": "Moyen",
+        "good": "Bon",
+        "strong": "Excellent",
+        "tip": "Astuce : une phrase de 12 caractères ou plus, avec des chiffres ou des majuscules."
+      },
+      "problem": {
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Les liens de réinitialisation sont valables 1 heure. Demandez-en un nouveau.",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Un lien ne peut servir qu’une fois. Si besoin, demandez-en un nouveau.",
+        "replacedTitle": "Un lien plus récent existe",
+        "replacedBody": "Vous avez demandé un nouveau lien depuis : utilisez le dernier e-mail reçu, ou demandez-en un autre.",
+        "invalidTitle": "Ce lien n’est pas valide",
+        "invalidBody": "Il est peut-être incomplet. Copiez-le en entier depuis l’e-mail, ou demandez-en un nouveau."
+      }
+    },
+    "verify": {
+      "loading": "Vérification de votre adresse…",
+      "successTitle": "Adresse confirmée",
+      "successBody": "Merci ! Votre adresse e-mail est vérifiée. Vous pouvez poursuivre.",
+      "continue": "Continuer",
+      "toLogin": "Se connecter",
+      "problem": {
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Les liens de vérification sont valables 24 heures. Connectez-vous : nous vous proposerons de recevoir un nouvel e-mail.",
+        "usedTitle": "Adresse déjà confirmée ?",
+        "usedBody": "Ce lien a déjà été utilisé. Connectez-vous pour continuer.",
+        "replacedTitle": "Un lien plus récent existe",
+        "replacedBody": "Utilisez le dernier e-mail reçu, ou connectez-vous pour en demander un nouveau.",
+        "invalidTitle": "Ce lien n’est pas valide",
+        "invalidBody": "Copiez-le en entier depuis l’e-mail, ou connectez-vous pour en recevoir un nouveau."
+      }
+    },
+    "verifyRequired": {
+      "title": "Vérifiez votre adresse e-mail",
+      "body": "Pour terminer votre inscription, cliquez sur le lien que nous avons envoyé à {email}.",
+      "hint": "Rien reçu ? Regardez dans vos courriers indésirables. Le lien est valable 24 heures.",
+      "resend": "Renvoyer l’e-mail",
+      "resendIn": "Renvoyer dans {seconds} s",
+      "sent": "E-mail envoyé. Pensez à regarder dans les courriers indésirables.",
+      "confirmed": "J’ai confirmé mon adresse",
+      "notYet": "Votre adresse n’est pas encore confirmée.",
+      "changeAddress": "Modifier l’adresse",
+      "newEmail": "Nouvelle adresse e-mail",
+      "save": "Enregistrer et renvoyer",
+      "cancel": "Annuler",
+      "updated": "Adresse modifiée : un nouveau lien vous a été envoyé.",
+      "logout": "Se déconnecter"
     }
   },
   "branches": {
