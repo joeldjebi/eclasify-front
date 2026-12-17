@@ -1284,6 +1284,7 @@
     "fees": {
       "title": "Frais de service",
       "help": "Chaque paiement comprend des frais de service. Pour chaque type de paiement, choisissez qui les prend en charge : le fidèle (il paie le prix plus les frais et vous recevez 100 % du prix) ou votre église (le fidèle paie le prix et vous recevez le prix moins les frais).",
+      "inactive": "Les frais de service ne sont pas actifs pour l’instant : le fidèle paie lui-même d’éventuels frais de l’opérateur de paiement sur la page de paiement, et aucun frais de service n’est ajouté ni déduit. Vos choix ci-dessous restent enregistrables, mais sans effet pour le moment.",
       "saved": "Frais de service enregistrés.",
       "payer": "Le fidèle paie les frais (vous recevez 100 %)",
       "organization": "Mon église prend les frais en charge",

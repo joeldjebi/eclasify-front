@@ -20,6 +20,7 @@ interface ServiceFeeSettings {
   seedFeeBearer: FeeBearer;
   shopFeeBearer: FeeBearer;
   ticketFeeBearer: FeeBearer;
+  providerFeesPaidBy?: "PAYER" | "PLATFORM";
   rates: { seed: number; shop: number; ticket: number };
   currencyCode: string;
   currencySymbol: string;
@@ -68,6 +69,8 @@ export function ServiceFeesCard({ orgId }: { orgId: string }) {
   });
 
   const data = query.data;
+  // Compte FineoPay actuel : le fidèle paie les frais FineoPay, aucun frais de service pour l'instant
+  const inactive = !!data && data.providerFeesPaidBy !== "PLATFORM";
   const dirty =
     !!draft &&
     !!saved &&
@@ -84,6 +87,11 @@ export function ServiceFeesCard({ orgId }: { orgId: string }) {
             {t("settings.fees.help")}
           </Text>
         </div>
+        {inactive && (
+          <Text size="sm" fw={500} c="orange">
+            {t("settings.fees.inactive")}
+          </Text>
+        )}
         {query.isLoading || !data || !choices ? (
           <Skeleton h={120} />
         ) : (

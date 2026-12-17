@@ -32,12 +32,17 @@ export function AdminCountriesPage() {
       header: 'Frais de service',
       sortable: true,
       visibleFrom: 'md',
-      value: (c) => Number(c.seedServiceFeeRate),
-      render: (c) => (
+      value: (c) => (c.providerFeesPaidBy === 'PLATFORM' ? Number(c.seedServiceFeeRate) : -1),
+      render: (c) =>
+        c.providerFeesPaidBy === 'PLATFORM' ? (
         <Text size="sm">
           Semences {Number(c.seedServiceFeeRate)} % · Boutique {Number(c.shopServiceFeeRate)} % · Billets {Number(c.ticketServiceFeeRate)} %
         </Text>
-      ),
+        ) : (
+          <Text size="sm" c="dimmed">
+            Désactivés (frais FineoPay payés par le fidèle)
+          </Text>
+        ),
     },
     {
       key: 'status',

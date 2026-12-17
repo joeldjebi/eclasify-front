@@ -89,6 +89,8 @@ export interface Country {
   seedServiceFeeRate: string;
   shopServiceFeeRate: string;
   ticketServiceFeeRate: string;
+  /** Qui paie les frais FineoPay : PAYER (le fidèle, aucun frais de service Eclesify) ou PLATFORM (Eclesify) */
+  providerFeesPaidBy?: 'PAYER' | 'PLATFORM';
   /** Frais de retrait en % du montant retiré */
   withdrawalFeeRate: string;
   /** Taux FineoPay estimé en % (suivi seulement) ; null : inconnu */

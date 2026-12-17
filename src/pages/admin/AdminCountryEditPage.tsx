@@ -5,6 +5,7 @@ import {
   Group,
   Modal,
   NumberInput,
+  Radio,
   Select,
   SimpleGrid,
   Stack,
@@ -45,6 +46,7 @@ interface CountryForm {
   suggestedAmounts: string[];
   minAmount: number;
   maxAmount: number;
+  providerFeesPaidBy: 'PAYER' | 'PLATFORM';
   seedServiceFeeRate: number;
   shopServiceFeeRate: number;
   ticketServiceFeeRate: number;
@@ -71,6 +73,7 @@ const empty: CountryForm = {
   suggestedAmounts: ['500', '1000', '2000', '5000'],
   minAmount: 100,
   maxAmount: 1_000_000,
+  providerFeesPaidBy: 'PAYER',
   seedServiceFeeRate: 5,
   shopServiceFeeRate: 7,
   ticketServiceFeeRate: 10,
@@ -126,6 +129,7 @@ export function AdminCountryEditPage() {
         suggestedAmounts: c.suggestedAmounts.map((a) => String(Number(a))),
         minAmount: Number(c.minAmount),
         maxAmount: Number(c.maxAmount),
+        providerFeesPaidBy: c.providerFeesPaidBy ?? 'PAYER',
         seedServiceFeeRate: Number(c.seedServiceFeeRate),
         shopServiceFeeRate: Number(c.shopServiceFeeRate),
         ticketServiceFeeRate: Number(c.ticketServiceFeeRate),
@@ -172,6 +176,8 @@ export function AdminCountryEditPage() {
     onError: notifyError,
   });
 
+  const feesActive = form.values.providerFeesPaidBy === 'PLATFORM';
+
   if (!isNew && query.isLoading) return <LoadingState />;
   if (!isNew && query.error) return <ErrorState error={query.error} />;
 
@@ -206,13 +212,28 @@ export function AdminCountryEditPage() {
             </SimpleGrid>
             <Stack gap="xs">
               <Title order={5}>Frais de service</Title>
+              <Radio.Group
+                label="Frais FineoPay payés par"
+                value={form.values.providerFeesPaidBy}
+                onChange={(v) => form.setFieldValue('providerFeesPaidBy', v as 'PAYER' | 'PLATFORM')}
+              >
+                <Stack mt="xs" gap="xs">
+                  <Radio value="PAYER" label="Le fidèle, sur la page FineoPay (compte actuel) — les frais de service Eclesify sont désactivés" />
+                  <Radio value="PLATFORM" label="Eclesify (les frais de service s’ajoutent au prix)" />
+                </Stack>
+              </Radio.Group>
+              {form.values.providerFeesPaidBy === 'PAYER' && (
+                <Text size="sm" c="orange" fw={500}>
+                  Les taux semences, boutique et billets ci-dessous ne s’appliquent pas tant que le fidèle paie les frais FineoPay : aucun frais de service n’est ajouté, quels que soient les taux et le choix des ministères. Les frais de retrait restent appliqués.
+                </Text>
+              )}
               <Text size="sm" c="dimmed">
                 Frais de service = frais FineoPay + commission Eclesify. Ils se calculent toujours sur le prix (semence, article, billet), arrondis au franc supérieur. Chaque ministère choisit s’il les fait payer au fidèle ou s’il les prend en charge.
               </Text>
               <SimpleGrid cols={{ base: 1, sm: 5 }}>
-                <NumberInput label="Semences (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
-                <NumberInput label="Boutique (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
-                <NumberInput label="Billets (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
+                <NumberInput label="Semences (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
+                <NumberInput label="Boutique (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
+                <NumberInput label="Billets (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
                 <NumberInput
                   label="Retraits (%)"
                   description="Déduits du montant retiré par le ministère"
@@ -228,6 +249,7 @@ export function AdminCountryEditPage() {
                   max={50}
                   decimalScale={2}
                   placeholder="Inconnu"
+                  disabled={!feesActive}
                   {...form.getInputProps('providerFeeRate')}
                 />
               </SimpleGrid>
@@ -237,6 +259,7 @@ export function AdminCountryEditPage() {
                 {formatMoney(100000 - serviceFeeOf(100000, Number(form.values.withdrawalFeeRate) || 0), form.values.currencySymbol)}.
               </Text>
               <Text size="sm">
+                {feesActive ? '' : '(Désactivé en mode fidèle : aucun frais de service n’est ajouté.) '}
                 Exemple pour {formatMoney(10000, form.values.currencySymbol)} : semence, frais{' '}
                 {formatMoney(serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0), form.values.currencySymbol)} ; boutique, frais{' '}
                 {formatMoney(serviceFeeOf(10000, Number(form.values.shopServiceFeeRate) || 0), form.values.currencySymbol)} ; billet, frais{' '}

@@ -1284,6 +1284,7 @@
     "fees": {
       "title": "Service fees",
       "help": "Every payment includes a service fee. For each type of payment, choose who covers it: the member (they pay the price plus the fee and you receive 100% of the price) or your church (the member pays the price and you receive the price minus the fee).",
+      "inactive": "Service fees are not active at the moment: the payer covers any payment provider fee themselves on the payment page, and no service fee is added or deducted. Your choices below can still be saved, but they have no effect for now.",
       "saved": "Service fees saved.",
       "payer": "The member pays the fees (you receive 100%)",
       "organization": "My church covers the fees",
