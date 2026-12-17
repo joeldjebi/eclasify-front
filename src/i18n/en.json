@@ -1280,6 +1280,27 @@
       "help": "Shown in the mobile app and the back office. Square image recommended, JPEG, PNG or WebP, 5 MB maximum.",
       "change": "Change logo",
       "add": "Add a logo"
+    },
+    "fees": {
+      "title": "Service fees",
+      "help": "Every payment includes a service fee. For each type of payment, choose who covers it: the member (they pay the price plus the fee and you receive 100% of the price) or your church (the member pays the price and you receive the price minus the fee).",
+      "saved": "Service fees saved.",
+      "payer": "The member pays the fees (you receive 100%)",
+      "organization": "My church covers the fees",
+      "kind": {
+        "seed": "Seeds",
+        "shop": "Shop",
+        "ticket": "Tickets"
+      },
+      "item": {
+        "seed": "Seed",
+        "shop": "Item",
+        "ticket": "Ticket"
+      },
+      "example": {
+        "payer": "{item} of {price}: the member pays {total}, you receive {net}.",
+        "organization": "{item} of {price}: the member pays {total}, you receive {net}."
+      }
     }
   },
   "teachingEdit": {
@@ -2094,11 +2115,11 @@
     "branchLabel": "Branch",
     "cards": {
       "available": "Available to withdraw",
-      "availableHint": "Seeds received, Eclesify commission deducted",
+      "availableHint": "Seeds received, service fees you cover deducted",
       "reserved": "Withdrawals in progress",
       "reservedHint": "Amount held by your unfinished requests",
       "received": "Total received (net)",
-      "receivedHint": "Since the beginning, commission deducted"
+      "receivedHint": "Since the beginning, service fees you cover deducted"
     },
     "tabs": {
       "seeds": "Seeds",
@@ -2113,8 +2134,8 @@
     "seedsTable": {
       "date": "Date",
       "payer": "Believer",
-      "amount": "Amount",
-      "commission": "Commission",
+      "amount": "Price",
+      "commission": "Service fee",
       "net": "Net",
       "branch": "Branch",
       "target": "For",
@@ -2127,12 +2148,15 @@
       "emptyTitle": "No seeds yet",
       "emptyDescription": "Your believers’ seeds will appear here as soon as the first gifts arrive.",
       "emptyFiltered": "No seeds match these filters.",
-      "exportName": "seeds"
+      "exportName": "seeds",
+      "feePaidByPayer": "Paid by the member"
     },
     "withdrawalsTable": {
       "date": "Requested on",
       "branch": "Branch",
       "amount": "Amount",
+      "fee": "Withdrawal fee",
+      "net": "Net received",
       "destination": "Destination",
       "status": "Status",
       "reason": "Reason",
@@ -2173,11 +2197,15 @@
     },
     "modal": {
       "title": "Request a withdrawal",
-      "intro": "Eclesify pays the amount to the account you indicate once the request has been reviewed. No withdrawal fee is added to the commission already taken on each seed.",
+      "intro": "Eclesify pays the net amount (withdrawal fee deducted, if any) to the account you indicate once the request has been reviewed. This fee is in addition to the service fees already included on each seed.",
       "branch": "Branch",
       "branchAvailable": "{name} — {amount} available",
       "amount": "Amount to withdraw",
       "amountHint": "Available: {available}. Minimum: {min}.",
+      "feeWithdrawn": "Amount withdrawn",
+      "feeLine": "Withdrawal fee ({rate} %)",
+      "feeNet": "You will receive",
+      "errNet": "The amount is too low: after the withdrawal fee, nothing would be left to pay out.",
       "amountHintNoMin": "Available: {available}.",
       "all": "Withdraw everything",
       "method": "Payout method",

@@ -23,6 +23,7 @@ import {
 } from "@/api/withdrawals";
 import { useT } from "@/i18n";
 import { formatMoney } from "@/utils/format";
+import { serviceFeeOf } from "@/utils/serviceFee";
 import { notifyError, notifySuccess } from "@/utils/notify";
 
 const OPERATORS = ["Orange Money", "MTN MoMo", "Moov Money", "Wave"];
@@ -62,12 +63,17 @@ export function WithdrawalModal({
   const available = branch?.available ?? 0;
   const min = balances.minWithdrawalAmount;
   const value = typeof amount === "number" ? amount : Number.NaN;
+  const feeRate = balances.withdrawalFeeRate ?? 0;
+  const fee = Number.isFinite(value) ? serviceFeeOf(value, feeRate) : 0;
+  const net = Number.isFinite(value) ? value - fee : 0;
 
   const errors = {
     amount:
       !Number.isFinite(value) || value <= 0
         ? t("seeds.modal.errAmount")
-        : min !== null && value < min
+        : net <= 0
+          ? t("seeds.modal.errNet")
+          : min !== null && value < min
           ? t("seeds.modal.errMin", { min: money(min) })
           : value > available
             ? t("seeds.modal.errMax", { available: money(available) })
@@ -172,6 +178,32 @@ export function WithdrawalModal({
             </Button>
           }
         />
+        {Number.isFinite(value) && value > 0 && (
+          <Stack gap={2} aria-live="polite">
+            <Group justify="space-between">
+              <Text size="sm">{t("seeds.modal.feeWithdrawn")}</Text>
+              <Text size="sm">{money(value)}</Text>
+            </Group>
+            {feeRate > 0 && (
+              <Group justify="space-between">
+                <Text size="sm" c="dimmed">
+                  {t("seeds.modal.feeLine", { rate: feeRate })}
+                </Text>
+                <Text size="sm" c="dimmed">
+                  − {money(fee)}
+                </Text>
+              </Group>
+            )}
+            <Group justify="space-between">
+              <Text size="sm" fw={600}>
+                {t("seeds.modal.feeNet")}
+              </Text>
+              <Text size="sm" fw={600}>
+                {money(Math.max(net, 0))}
+              </Text>
+            </Group>
+          </Stack>
+        )}
         <div>
           <Text size="sm" fw={500} mb={4}>
             {t("seeds.modal.method")}

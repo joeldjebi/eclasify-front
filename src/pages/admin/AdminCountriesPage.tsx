@@ -28,18 +28,16 @@ export function AdminCountriesPage() {
       value: (c) => c.paymentMethods.filter((m) => m.isActive).map((m) => m.name).join(', ') || null,
     },
     {
-      key: 'commission',
-      header: 'Commission',
+      key: 'serviceFees',
+      header: 'Frais de service',
       sortable: true,
-      value: (c) => (c.commissionRate ? Number(c.commissionRate) : null),
-      render: (c) =>
-        c.commissionRate ? (
-          `${Number(c.commissionRate)} %`
-        ) : (
-          <Text c="orange" size="sm">
-            À définir
-          </Text>
-        ),
+      visibleFrom: 'md',
+      value: (c) => Number(c.seedServiceFeeRate),
+      render: (c) => (
+        <Text size="sm">
+          Semences {Number(c.seedServiceFeeRate)} % · Boutique {Number(c.shopServiceFeeRate)} % · Billets {Number(c.ticketServiceFeeRate)} %
+        </Text>
+      ),
     },
     {
       key: 'status',

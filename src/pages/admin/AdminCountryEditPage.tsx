@@ -24,7 +24,9 @@ import { api } from '@/api/client';
 import type { Country, PaymentMethod, PaymentMethodType } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
+import { formatMoney } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { serviceFeeOf } from '@/utils/serviceFee';
 
 interface CountryForm {
   iso2: string;
@@ -43,7 +45,11 @@ interface CountryForm {
   suggestedAmounts: string[];
   minAmount: number;
   maxAmount: number;
-  commissionRate: number | '';
+  seedServiceFeeRate: number;
+  shopServiceFeeRate: number;
+  ticketServiceFeeRate: number;
+  withdrawalFeeRate: number;
+  providerFeeRate: number | '';
   minWithdrawalAmount: number | '';
   helpLines: { label: string; labelEn: string; phone: string }[];
   isActive: boolean;
@@ -65,7 +71,11 @@ const empty: CountryForm = {
   suggestedAmounts: ['500', '1000', '2000', '5000'],
   minAmount: 100,
   maxAmount: 1_000_000,
-  commissionRate: '',
+  seedServiceFeeRate: 5,
+  shopServiceFeeRate: 7,
+  ticketServiceFeeRate: 10,
+  withdrawalFeeRate: 0,
+  providerFeeRate: '',
   minWithdrawalAmount: '',
   helpLines: [],
   isActive: false,
@@ -116,7 +126,11 @@ export function AdminCountryEditPage() {
         suggestedAmounts: c.suggestedAmounts.map((a) => String(Number(a))),
         minAmount: Number(c.minAmount),
         maxAmount: Number(c.maxAmount),
-        commissionRate: c.commissionRate === null ? '' : Number(c.commissionRate),
+        seedServiceFeeRate: Number(c.seedServiceFeeRate),
+        shopServiceFeeRate: Number(c.shopServiceFeeRate),
+        ticketServiceFeeRate: Number(c.ticketServiceFeeRate),
+        withdrawalFeeRate: Number(c.withdrawalFeeRate ?? 0),
+        providerFeeRate: c.providerFeeRate === null ? '' : Number(c.providerFeeRate),
         minWithdrawalAmount: c.minWithdrawalAmount == null ? '' : Number(c.minWithdrawalAmount),
         helpLines: (c.helpLines ?? []).map((l) => ({ label: l.label, labelEn: l.labelEn ?? '', phone: l.phone })),
       });
@@ -133,7 +147,7 @@ export function AdminCountryEditPage() {
         nameEn: rest.nameEn.trim() || null,
         flag: rest.flag || undefined,
         suggestedAmounts: rest.suggestedAmounts.map(Number),
-        commissionRate: rest.commissionRate === '' ? undefined : rest.commissionRate,
+        providerFeeRate: rest.providerFeeRate === '' ? null : rest.providerFeeRate,
         minWithdrawalAmount: rest.minWithdrawalAmount === '' ? null : rest.minWithdrawalAmount,
         helpLines: rest.helpLines
           .filter((l) => l.label.trim() && l.phone.trim())
@@ -185,12 +199,59 @@ export function AdminCountryEditPage() {
               <Select label="Fuseau horaire" searchable data={timezones} {...form.getInputProps('timezone')} />
               <TextInput label="Langue" {...form.getInputProps('defaultLocale')} />
             </SimpleGrid>
-            <SimpleGrid cols={{ base: 1, sm: 4 }}>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
               <TextInput label="Devise (ISO)" {...form.getInputProps('currencyCode')} />
               <TextInput label="Symbole" {...form.getInputProps('currencySymbol')} />
               <NumberInput label="Décimales" min={0} max={3} {...form.getInputProps('currencyDecimals')} />
-              <NumberInput label="Commission Eclesify (%)" min={0} max={100} decimalScale={2} placeholder="À définir" {...form.getInputProps('commissionRate')} />
             </SimpleGrid>
+            <Stack gap="xs">
+              <Title order={5}>Frais de service</Title>
+              <Text size="sm" c="dimmed">
+                Frais de service = frais FineoPay + commission Eclesify. Ils se calculent toujours sur le prix (semence, article, billet), arrondis au franc supérieur. Chaque ministère choisit s’il les fait payer au fidèle ou s’il les prend en charge.
+              </Text>
+              <SimpleGrid cols={{ base: 1, sm: 5 }}>
+                <NumberInput label="Semences (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
+                <NumberInput label="Boutique (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
+                <NumberInput label="Billets (%)" min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
+                <NumberInput
+                  label="Retraits (%)"
+                  description="Déduits du montant retiré par le ministère"
+                  min={0}
+                  max={50}
+                  decimalScale={2}
+                  {...form.getInputProps('withdrawalFeeRate')}
+                />
+                <NumberInput
+                  label="Taux FineoPay estimé (%)"
+                  description="Suivi seulement : sert à estimer la part FineoPay et la part Eclesify"
+                  min={0}
+                  max={50}
+                  decimalScale={2}
+                  placeholder="Inconnu"
+                  {...form.getInputProps('providerFeeRate')}
+                />
+              </SimpleGrid>
+              <Text size="sm">
+                Retrait de {formatMoney(100000, form.values.currencySymbol)} : frais{' '}
+                {formatMoney(serviceFeeOf(100000, Number(form.values.withdrawalFeeRate) || 0), form.values.currencySymbol)}, versé{' '}
+                {formatMoney(100000 - serviceFeeOf(100000, Number(form.values.withdrawalFeeRate) || 0), form.values.currencySymbol)}.
+              </Text>
+              <Text size="sm">
+                Exemple pour {formatMoney(10000, form.values.currencySymbol)} : semence, frais{' '}
+                {formatMoney(serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0), form.values.currencySymbol)} ; boutique, frais{' '}
+                {formatMoney(serviceFeeOf(10000, Number(form.values.shopServiceFeeRate) || 0), form.values.currencySymbol)} ; billet, frais{' '}
+                {formatMoney(serviceFeeOf(10000, Number(form.values.ticketServiceFeeRate) || 0), form.values.currencySymbol)}.
+                {typeof form.values.providerFeeRate === 'number' && form.values.providerFeeRate > 0
+                  ? ` Sur une semence de 10 000, part FineoPay estimée : ${formatMoney(
+                      Math.min(
+                        Math.round(((10000 + serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0)) * form.values.providerFeeRate) / 100),
+                        serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0),
+                      ),
+                      form.values.currencySymbol,
+                    )}, reste pour Eclesify.`
+                  : ''}
+              </Text>
+            </Stack>
             <SimpleGrid cols={{ base: 1, sm: 3 }}>
               <TagsInput label="Montants suggérés pour une semence" description="Entrée pour valider chaque montant" {...form.getInputProps('suggestedAmounts')} />
               <NumberInput label="Montant minimum" min={1} thousandSeparator=" " {...form.getInputProps('minAmount')} />

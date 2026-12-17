@@ -83,7 +83,16 @@ export interface Country {
   suggestedAmounts: string[];
   minAmount: string;
   maxAmount: string;
+  /** Obsolète (ancienne commission, historique) */
   commissionRate: string | null;
+  /** Frais de service par type de paiement, en % du prix */
+  seedServiceFeeRate: string;
+  shopServiceFeeRate: string;
+  ticketServiceFeeRate: string;
+  /** Frais de retrait en % du montant retiré */
+  withdrawalFeeRate: string;
+  /** Taux FineoPay estimé en % (suivi seulement) ; null : inconnu */
+  providerFeeRate: string | null;
   /** Montant minimum d'un retrait (null : aucun minimum) */
   minWithdrawalAmount?: string | null;
   /** Numéros d'aide affichés en cas de détresse (aucun par défaut) */

@@ -233,7 +233,9 @@ export function SeedsPage() {
       value: (s) => s.commission,
       render: (s) => (
         <Text size="sm" ta="right" c="dimmed">
-          {formatMoney(s.commission, s.currencyCode)}
+          {s.commission === 0 && s.feeBearer === "PAYER"
+            ? t("seeds.seedsTable.feePaidByPayer")
+            : formatMoney(s.commission, s.currencyCode)}
         </Text>
       ),
     },
@@ -305,6 +307,30 @@ export function SeedsPage() {
       render: (w) => (
         <Text size="sm" fw={600} ta="right">
           {formatMoney(w.amount, w.currencyCode)}
+        </Text>
+      ),
+    },
+    {
+      key: "feeAmount",
+      header: t("seeds.withdrawalsTable.fee"),
+      visibleFrom: "lg",
+      numeric: true,
+      value: (w) => w.feeAmount,
+      render: (w) => (
+        <Text size="sm" ta="right" c={w.feeAmount > 0 ? undefined : "dimmed"}>
+          {w.feeAmount > 0 ? formatMoney(w.feeAmount, w.currencyCode) : "—"}
+        </Text>
+      ),
+    },
+    {
+      key: "netAmount",
+      header: t("seeds.withdrawalsTable.net"),
+      visibleFrom: "md",
+      numeric: true,
+      value: (w) => w.netAmount,
+      render: (w) => (
+        <Text size="sm" ta="right">
+          {formatMoney(w.netAmount, w.currencyCode)}
         </Text>
       ),
     },

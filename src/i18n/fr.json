@@ -1280,6 +1280,27 @@
       "help": "Affiché dans l’application mobile et le back-office. Image carrée conseillée, JPEG, PNG ou WebP, 5 Mo maximum.",
       "change": "Changer le logo",
       "add": "Ajouter un logo"
+    },
+    "fees": {
+      "title": "Frais de service",
+      "help": "Chaque paiement comprend des frais de service. Pour chaque type de paiement, choisissez qui les prend en charge : le fidèle (il paie le prix plus les frais et vous recevez 100 % du prix) ou votre église (le fidèle paie le prix et vous recevez le prix moins les frais).",
+      "saved": "Frais de service enregistrés.",
+      "payer": "Le fidèle paie les frais (vous recevez 100 %)",
+      "organization": "Mon église prend les frais en charge",
+      "kind": {
+        "seed": "Semences",
+        "shop": "Boutique",
+        "ticket": "Billets"
+      },
+      "item": {
+        "seed": "Semence",
+        "shop": "Article",
+        "ticket": "Billet"
+      },
+      "example": {
+        "payer": "{item} de {price} : le fidèle paie {total}, vous recevez {net}.",
+        "organization": "{item} de {price} : le fidèle paie {total}, vous recevez {net}."
+      }
     }
   },
   "teachingEdit": {
@@ -2094,11 +2115,11 @@
     "branchLabel": "Branche",
     "cards": {
       "available": "Disponible au retrait",
-      "availableHint": "Semences reçues, commission Eclesify déduite",
+      "availableHint": "Semences reçues, frais de service pris en charge déduits",
       "reserved": "Retraits en cours",
       "reservedHint": "Montant réservé par vos demandes non terminées",
       "received": "Total reçu (net)",
-      "receivedHint": "Depuis le début, commission déduite"
+      "receivedHint": "Depuis le début, frais de service pris en charge déduits"
     },
     "tabs": {
       "seeds": "Semences",
@@ -2113,8 +2134,8 @@
     "seedsTable": {
       "date": "Date",
       "payer": "Fidèle",
-      "amount": "Montant",
-      "commission": "Commission",
+      "amount": "Prix",
+      "commission": "Frais de service",
       "net": "Net",
       "branch": "Branche",
       "target": "Pour",
@@ -2127,12 +2148,15 @@
       "emptyTitle": "Aucune semence",
       "emptyDescription": "Les semences de vos fidèles apparaîtront ici dès les premiers dons.",
       "emptyFiltered": "Aucune semence ne correspond à ces filtres.",
-      "exportName": "semences"
+      "exportName": "semences",
+      "feePaidByPayer": "Payés par le fidèle"
     },
     "withdrawalsTable": {
       "date": "Demandé le",
       "branch": "Branche",
       "amount": "Montant",
+      "fee": "Frais de retrait",
+      "net": "Net reçu",
       "destination": "Destination",
       "status": "Statut",
       "reason": "Motif",
@@ -2173,11 +2197,15 @@
     },
     "modal": {
       "title": "Demander un retrait",
-      "intro": "Eclesify verse la somme sur le compte indiqué après examen de la demande. Aucun frais de retrait ne s’ajoute à la commission déjà prélevée sur chaque semence.",
+      "intro": "Eclesify verse le montant net (frais de retrait déduits, s’il y en a) sur le compte indiqué après examen de la demande. Ces frais s’ajoutent aux frais de service déjà prévus sur chaque semence.",
       "branch": "Branche",
       "branchAvailable": "{name} — {amount} disponible",
       "amount": "Montant à retirer",
       "amountHint": "Disponible : {available}. Minimum : {min}.",
+      "feeWithdrawn": "Montant retiré",
+      "feeLine": "Frais de retrait ({rate} %)",
+      "feeNet": "Vous recevrez",
+      "errNet": "Le montant est trop faible : après les frais de retrait, il ne resterait rien à verser.",
       "amountHintNoMin": "Disponible : {available}.",
       "all": "Tout retirer",
       "method": "Mode de versement",

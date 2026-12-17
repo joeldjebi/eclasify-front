@@ -38,6 +38,8 @@ export interface OrgBalances {
   currencySymbol: string;
   currencyDecimals: number;
   minWithdrawalAmount: number | null;
+  /** Frais de retrait du pays, en % du montant retiré (déduits du net versé) */
+  withdrawalFeeRate: number;
   verified: boolean;
   totals: {
     balance: number;
@@ -51,8 +53,16 @@ export interface OrgBalances {
 export interface OrgSeedRow {
   id: string;
   reference: string;
+  /** Prix de la semence (hors frais de service) */
   amount: number;
+  /** Retiré du prix : frais de service pris en charge par le ministère, ou ancienne commission */
   commission: number;
+  /** Frais de service de la semence, quel que soit le payeur */
+  serviceFee: number;
+  /** null : ancien paiement (commission) */
+  feeBearer: 'PAYER' | 'ORGANIZATION' | null;
+  /** Payé par le fidèle */
+  total: number;
   net: number;
   currencyCode: string;
   paidAt: string;
@@ -68,6 +78,11 @@ export interface OrgWithdrawal {
   branchId: string | null;
   branch: string | null;
   amount: number;
+  /** Frais de retrait figés à la demande (0 pour un ancien retrait) */
+  feeRate: number;
+  feeAmount: number;
+  /** Net versé = montant − frais */
+  netAmount: number;
   currencyCode: string;
   status: WithdrawalStatus;
   method: PayoutMethod;
@@ -176,6 +191,11 @@ export interface AdminWithdrawal {
   createdAt: string;
   status: WithdrawalStatus;
   amount: number;
+  /** Frais de retrait figés à la demande (0 pour un ancien retrait) */
+  feeRate: number;
+  feeAmount: number;
+  /** Net à verser = montant − frais */
+  netAmount: number;
   currencyCode: string;
   method: PayoutMethod;
   provider: string | null;
@@ -211,6 +231,8 @@ export interface AdminWithdrawalDetail extends AdminWithdrawal {
   previous: {
     id: string;
     amount: number;
+    feeAmount: number;
+    netAmount: number;
     status: WithdrawalStatus;
     createdAt: string;
     paidAt: string | null;

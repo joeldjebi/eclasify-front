@@ -438,6 +438,12 @@ export interface AdminOrgPayment {
   teaching: { id: string; title: string } | null;
   branch: { id: string; name: string };
   paymentMethod: { name: string; type: 'MOBILE_MONEY' | 'CARD' } | null;
+  /** Payé par le fidèle (prix + frais si le fidèle les paie) */
+  total?: number;
+  /** Frais de service (0 pour un ancien paiement) */
+  serviceFee?: number;
+  feeBearer?: 'PAYER' | 'ORGANIZATION' | null;
+  providerFeeEstimate?: number | null;
 }
 
 export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
@@ -445,6 +451,8 @@ export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
   type: string;
   summary: {
     byStatus: { status: PaymentStatus; count: number; amount: number }[];
+    /** Frais de service des paiements réussis : encaissés, part FineoPay estimée, part Eclesify estimée */
+    serviceFees?: { collected: number; providerEstimate: number; ecclesifyEstimate: number; providerReported: number };
     wallets: { branchId: string; branchName: string; currencyCode: string; balance: number; available: number }[];
     withdrawals: {
       byStatus: { status: string; count: number; amount: number }[];

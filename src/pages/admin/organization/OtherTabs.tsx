@@ -159,6 +159,13 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
         </Text>
       )}
 
+      {s?.serviceFees && s.serviceFees.collected > 0 && (
+        <Text size="sm" c="dimmed">
+          Frais de service encaissés : {money(s.serviceFees.collected)} · part FineoPay estimée {money(s.serviceFees.providerEstimate)} · part Eclesify
+          estimée {money(s.serviceFees.ecclesifyEstimate)}.
+        </Text>
+      )}
+
       {s && s.wallets.length > 0 && (
         <Card>
           <Title order={4} mb="sm">

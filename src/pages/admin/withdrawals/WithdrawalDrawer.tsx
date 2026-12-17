@@ -62,7 +62,7 @@ const ACTION_TEXT: Record<
     title: "Marquer cette demande comme payée",
     label: "Marquer payé",
     field: "Référence du transfert",
-    help: "À saisir après avoir versé la somme (Mobile Money ou virement) : identifiant de la transaction ou du virement.",
+    help: "À saisir après avoir versé le montant net (Mobile Money ou virement) : identifiant de la transaction ou du virement.",
     confirm: "Confirmer le paiement",
     color: "green",
     multiline: false,
@@ -144,8 +144,8 @@ export function WithdrawalDrawer({
       children: (
         <Text size="sm">
           Vous confirmez que la demande est recevable. Vous pourrez ensuite
-          verser {w ? formatMoney(w.amount, w.currencyCode) : "la somme"} puis
-          la marquer comme payée.
+          verser {w ? formatMoney(w.netAmount, w.currencyCode) : "la somme"}{" "}
+          (montant net, frais de retrait déduits) puis la marquer comme payée.
         </Text>
       ),
       centered: true,
@@ -188,7 +188,13 @@ export function WithdrawalDrawer({
             <Group justify="space-between" align="flex-start">
               <Stack gap={2}>
                 <Text fz={28} fw={700} lh={1.1}>
-                  {formatMoney(w.amount, w.currencyCode)}
+                  À verser : {formatMoney(w.netAmount, w.currencyCode)}
+                </Text>
+                <Text size="sm">
+                  Montant demandé {formatMoney(w.amount, w.currencyCode)}
+                  {w.feeAmount > 0
+                    ? ` · frais de retrait (${w.feeRate} %) ${formatMoney(w.feeAmount, w.currencyCode)}`
+                    : " · sans frais de retrait"}
                 </Text>
                 <Text size="sm" c="dimmed">
                   Demandé le {formatDateTime(w.createdAt)} par{" "}
@@ -360,6 +366,11 @@ export function WithdrawalDrawer({
                         </Table.Td>
                         <Table.Td>
                           {formatMoney(p.amount, w.currencyCode)}
+                          {p.feeAmount > 0 && (
+                            <Text size="xs" c="dimmed">
+                              net {formatMoney(p.netAmount, w.currencyCode)}
+                            </Text>
+                          )}
                         </Table.Td>
                         <Table.Td>
                           <StatusBadge value={withdrawalStatus[p.status]} />
@@ -388,6 +399,16 @@ export function WithdrawalDrawer({
             <Text size="sm" c="dimmed">
               {text.help}
             </Text>
+            {action === "pay" && w && (
+              <Alert color="green" variant="light">
+                Montant net à verser :{" "}
+                <Text span fw={700}>
+                  {formatMoney(w.netAmount, w.currencyCode)}
+                </Text>
+                {w.feeAmount > 0 &&
+                  ` (demandé ${formatMoney(w.amount, w.currencyCode)}, frais de retrait ${formatMoney(w.feeAmount, w.currencyCode)})`}
+              </Alert>
+            )}
             {text.multiline ? (
               <Textarea
                 label={text.field}

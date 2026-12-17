@@ -14,6 +14,7 @@ import { normalizeTiktokUsername, TIKTOK_USERNAME_PATTERN } from '@/utils/lives'
 import { PlatformIcon } from '@/components/Live';
 import { notifyError, notifySuccess } from '@/utils/notify';
 import { OrganizationLogoCard } from './OrganizationLogoCard';
+import { ServiceFeesCard } from './ServiceFeesCard';
 
 export function SettingsPage() {
   const { org } = useOrg();
@@ -68,6 +69,9 @@ export function SettingsPage() {
     <>
       <PageHeader title={t('settings.title')} />
       <OrganizationLogoCard org={org} />
+      <Stack mt="md">
+        <ServiceFeesCard orgId={org.id} />
+      </Stack>
       <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
         <Stack mt="md">
           <Card withBorder radius="lg">

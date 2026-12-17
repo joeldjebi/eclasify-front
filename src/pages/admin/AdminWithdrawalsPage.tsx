@@ -131,6 +131,29 @@ export function AdminWithdrawalsPage() {
       ),
     },
     {
+      key: "feeAmount",
+      header: "Frais de retrait",
+      visibleFrom: "lg",
+      numeric: true,
+      value: (w) => w.feeAmount,
+      render: (w) => (
+        <Text size="sm" ta="right" c={w.feeAmount > 0 ? undefined : "dimmed"}>
+          {w.feeAmount > 0 ? formatMoney(w.feeAmount, w.currencyCode) : "—"}
+        </Text>
+      ),
+    },
+    {
+      key: "netAmount",
+      header: "À verser",
+      numeric: true,
+      value: (w) => w.netAmount,
+      render: (w) => (
+        <Text size="sm" fw={600} ta="right">
+          {formatMoney(w.netAmount, w.currencyCode)}
+        </Text>
+      ),
+    },
+    {
       key: "method",
       header: "Versement",
       visibleFrom: "md",
