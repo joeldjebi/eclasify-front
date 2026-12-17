@@ -15,6 +15,7 @@ import {
   IconPlus,
   IconSeeding,
   IconSettings,
+  IconShoppingBag,
   IconShieldCheck,
   IconSitemap,
   IconUsers,
@@ -110,6 +111,7 @@ export function BackofficeLayout() {
           ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
           : []),
         ...(canFinance ? [{ to: `${base}/seeds`, label: t('nav.seeds'), icon: IconSeeding }] : []),
+        ...(canFinance ? [{ to: `${base}/shop`, label: t('nav.shop'), icon: IconShoppingBag }] : []),
         ...(canPray ? [prayerLink] : []),
         ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),
       ],

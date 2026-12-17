@@ -21,6 +21,7 @@ import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDeta
 import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { AdminWithdrawalsPage } from '@/pages/admin/AdminWithdrawalsPage';
+import { AdminShopPage } from '@/pages/admin/AdminShopPage';
 import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -40,6 +41,8 @@ import { PrayersPage } from '@/pages/backoffice/PrayersPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
 import { SeedsPage } from '@/pages/backoffice/SeedsPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
+import { ShopPage } from '@/pages/backoffice/ShopPage';
+import { ShopProductPage } from '@/pages/backoffice/ShopProductPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
 import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
 import { NewTeachingPage } from '@/pages/backoffice/NewTeachingPage';
@@ -89,6 +92,9 @@ export const router = createBrowserRouter([
           { path: 'lives', element: <LivesPage /> },
           { path: 'audience', element: <AudiencePage /> },
           { path: 'seeds', element: <SeedsPage /> },
+          { path: 'shop', element: <ShopPage /> },
+          { path: 'shop/products/new', element: <ShopProductPage /> },
+          { path: 'shop/products/:productId', element: <ShopProductPage /> },
           { path: 'media', element: <MediaLibraryPage /> },
           { path: 'team', element: <TeamPage /> },
           { path: 'activity', element: <ActivityPage /> },
@@ -121,6 +127,7 @@ export const router = createBrowserRouter([
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
               { path: 'withdrawals', element: <AdminWithdrawalsPage /> },
+              { path: 'shop', element: <AdminShopPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },
               { path: 'countries/new', element: <AdminCountryEditPage /> },
               { path: 'countries/:id', element: <AdminCountryEditPage /> },
