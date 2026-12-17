@@ -134,6 +134,8 @@ export function SeedsPage() {
 
   const b = balances.data;
   const money = (n: number) => (b ? formatMoney(n, b) : "—");
+  // Symbole du pays (FCFA) plutôt que le code ISO (XOF) dans les tableaux
+  const amountIn = (n: number, code: string) => formatMoney(n, b ?? code);
   const selected = b?.branches.find((x) => x.branchId === branchId);
   const totals = selected
     ? {
@@ -174,7 +176,7 @@ export function SeedsPage() {
       children: (
         <Text size="sm">
           {t("seeds.cancelConfirm.text", {
-            amount: formatMoney(w.amount, w.currencyCode),
+            amount: amountIn(w.amount, w.currencyCode),
           })}
         </Text>
       ),
@@ -221,7 +223,7 @@ export function SeedsPage() {
       value: (s) => s.amount,
       render: (s) => (
         <Text size="sm" ta="right">
-          {formatMoney(s.amount, s.currencyCode)}
+          {amountIn(s.amount, s.currencyCode)}
         </Text>
       ),
     },
@@ -235,7 +237,7 @@ export function SeedsPage() {
         <Text size="sm" ta="right" c="dimmed">
           {s.commission === 0 && s.feeBearer === "PAYER"
             ? t("seeds.seedsTable.feePaidByPayer")
-            : formatMoney(s.commission, s.currencyCode)}
+            : amountIn(s.commission, s.currencyCode)}
         </Text>
       ),
     },
@@ -247,7 +249,7 @@ export function SeedsPage() {
       value: (s) => s.net,
       render: (s) => (
         <Text size="sm" fw={600} ta="right">
-          {formatMoney(s.net, s.currencyCode)}
+          {amountIn(s.net, s.currencyCode)}
         </Text>
       ),
     },
@@ -306,7 +308,7 @@ export function SeedsPage() {
       value: (w) => w.amount,
       render: (w) => (
         <Text size="sm" fw={600} ta="right">
-          {formatMoney(w.amount, w.currencyCode)}
+          {amountIn(w.amount, w.currencyCode)}
         </Text>
       ),
     },
@@ -318,7 +320,7 @@ export function SeedsPage() {
       value: (w) => w.feeAmount,
       render: (w) => (
         <Text size="sm" ta="right" c={w.feeAmount > 0 ? undefined : "dimmed"}>
-          {w.feeAmount > 0 ? formatMoney(w.feeAmount, w.currencyCode) : "—"}
+          {w.feeAmount > 0 ? amountIn(w.feeAmount, w.currencyCode) : "—"}
         </Text>
       ),
     },
@@ -330,7 +332,7 @@ export function SeedsPage() {
       value: (w) => w.netAmount,
       render: (w) => (
         <Text size="sm" ta="right">
-          {formatMoney(w.netAmount, w.currencyCode)}
+          {amountIn(w.netAmount, w.currencyCode)}
         </Text>
       ),
     },
