@@ -448,17 +448,31 @@ export interface AdminOrgPayment {
 
 export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
   currency: OrgCurrency;
-  type: string;
+  /** Type demandé ; null : semences, achats et billets */
+  type: string | null;
   summary: {
     byStatus: { status: PaymentStatus; count: number; amount: number }[];
     /** Frais de service des paiements réussis : encaissés, part FineoPay estimée, part Eclesify estimée */
     serviceFees?: { collected: number; providerEstimate: number; ecclesifyEstimate: number; providerReported: number };
-    wallets: { branchId: string; branchName: string; currencyCode: string; balance: number; available: number }[];
+    wallets: { branchId: string; branchName: string; currencyCode: string; balance: number; available: number; reserved: number }[];
+    /** Soldes cumulés des portefeuilles : total (réservé compris), disponible, réservé */
+    walletTotals: { total: number; available: number; reserved: number };
+    /** Paiements réussis (prix et total payé) */
+    seeds: { count: number; price: number; total: number };
+    shop: { count: number; price: number; total: number };
+    /** Frais de service des paiements réussis : payés par les fidèles / pris en charge par le ministère */
+    serviceFeesSplit: { payers: number; ministry: number };
+    /** 12 derniers mois : semences et achats (prix) */
+    monthly: { month: string; type: 'SEED' | 'PURCHASE'; count: number; amount: number }[];
     withdrawals: {
-      byStatus: { status: string; count: number; amount: number }[];
+      byStatus: { status: string; count: number; amount: number; fees: number; net: number }[];
       pendingCount: number;
       pendingAmount: number;
       paidAmount: number;
+      paidNet: number;
+      paidCount: number;
+      /** Frais de retrait des retraits payés */
+      feesPaid: number;
     };
   };
 }

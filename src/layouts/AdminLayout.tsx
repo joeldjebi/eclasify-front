@@ -7,6 +7,8 @@ import {
   IconLifebuoy,
   IconBell,
   IconCash,
+  IconChartBar,
+  IconArrowsExchange,
   IconMail,
   IconMessageReport,
   IconMicrophone,
@@ -41,10 +43,17 @@ export function AdminLayout() {
         { to: '/admin/dashboard', label: 'Tableau de bord', icon: IconLayoutDashboard },
         { to: '/admin/users', label: 'Utilisateurs', icon: IconUsers },
         { to: '/admin/organizations', label: 'Ministères', icon: IconBuildingChurch, count: p ? p.organizations : undefined },
-        { to: '/admin/withdrawals', label: 'Retraits', icon: IconCash, count: withdrawals.data?.count || undefined },
         { to: '/admin/shop', label: 'Boutique', icon: IconShoppingBag },
         { to: '/admin/communications', label: 'Communications', icon: IconMail },
         { to: '/admin/push', label: 'Notifications push', icon: IconBell },
+      ],
+    },
+    {
+      label: 'Finances',
+      links: [
+        { to: '/admin/finance', label: 'Bilan financier', icon: IconChartBar },
+        { to: '/admin/transactions', label: 'Transactions', icon: IconArrowsExchange },
+        { to: '/admin/withdrawals', label: 'Retraits', icon: IconCash, count: withdrawals.data?.count || undefined },
       ],
     },
     {

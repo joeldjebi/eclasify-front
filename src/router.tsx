@@ -22,6 +22,8 @@ import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
 import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
 import { AdminWithdrawalsPage } from '@/pages/admin/AdminWithdrawalsPage';
 import { AdminShopPage } from '@/pages/admin/AdminShopPage';
+import { AdminTransactionsPage } from '@/pages/admin/AdminTransactionsPage';
+import { AdminFinanceReportPage } from '@/pages/admin/AdminFinanceReportPage';
 import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -127,6 +129,8 @@ export const router = createBrowserRouter([
               { path: 'organizations', element: <AdminOrganizationsPage /> },
               { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
               { path: 'withdrawals', element: <AdminWithdrawalsPage /> },
+              { path: 'transactions', element: <AdminTransactionsPage /> },
+              { path: 'finance', element: <AdminFinanceReportPage /> },
               { path: 'shop', element: <AdminShopPage /> },
               { path: 'countries', element: <AdminCountriesPage /> },
               { path: 'countries/new', element: <AdminCountryEditPage /> },

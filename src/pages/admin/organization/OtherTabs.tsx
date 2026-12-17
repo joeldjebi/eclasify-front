@@ -1,10 +1,13 @@
+import { BarChart } from '@mantine/charts';
 import { Alert, Anchor, Card, Code, Collapse, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
-import { IconArrowsExchange, IconCoins, IconHistory, IconInfoCircle, IconSeeding, IconWallet } from '@tabler/icons-react';
+import { IconArrowsExchange, IconCoins, IconEye, IconHistory, IconInfoCircle, IconSeeding, IconShoppingBag, IconWallet } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import dayjs from 'dayjs';
+import { Link, useNavigate } from 'react-router';
 import type { AdminAuditEntry, AdminAuditPage, AdminOrgFinances, AdminOrgOverview, AdminOrgPayment, OrgCurrency, PaymentStatus } from '@/api/admin';
 import { useOrganizationDocuments } from '@/api/admin';
+import type { TxType } from '@/api/finance';
 import { api } from '@/api/client';
 import type { AdminOrganizationDetail } from '@/api/types';
 import { CommentModeration } from '@/components/CommentModeration';
@@ -13,6 +16,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { UserAvatar } from '@/components/UserAvatar';
 import { auditTargetLink, describeAudit } from '@/utils/adminLabels';
 import { formatDateTime, formatMoney, formatNumber, formatShortDate, fullName } from '@/utils/format';
+import { txType } from '../finance/constants';
 import { DocumentsChecklist, OrganizationDocumentsReview } from '../OrganizationDocumentsReview';
 import { KpiTile, KpiTileSkeleton } from './shared';
 
@@ -25,15 +29,17 @@ const paymentStatusLabels: Record<PaymentStatus, { label: string; color: string 
   REFUNDED: { label: 'Remboursé', color: 'yellow' },
 };
 
-const PAYMENT_FILTERS = { status: '' };
+const PAYMENT_FILTERS = { type: '', status: '' };
 
-/** Semences et finances : synthèse, portefeuilles des branches et liste des semences. */
+/** Finances : cartes (semences, boutique, frais, portefeuilles, retraits), courbe mensuelle et transactions du ministère. */
 export function FinancesTab({ orgId, overview }: { orgId: string; overview: AdminOrgOverview | undefined }) {
+  const navigate = useNavigate();
   const table = useTableState({ prefix: 'f_', defaultFilters: PAYMENT_FILTERS });
   const query = useQuery({
     queryKey: ['admin', 'organizations', orgId, 'finances', table.filters, table.page, table.limit],
     queryFn: () =>
       api.get<AdminOrgFinances>(`/admin/organizations/${orgId}/finances`, {
+        type: table.filters.type || undefined,
         status: table.filters.status || undefined,
         page: table.page,
         limit: table.limit,
@@ -47,18 +53,58 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
   const byStatus = (st: PaymentStatus) => s?.byStatus.find((x) => x.status === st);
   const inProgress = (byStatus('INITIATED')?.count ?? 0) + (byStatus('PENDING')?.count ?? 0);
   const notCompleted = (byStatus('FAILED')?.count ?? 0) + (byStatus('EXPIRED')?.count ?? 0);
-  const balance = s?.wallets.reduce((n, w) => n + w.balance, 0) ?? 0;
-  const available = s?.wallets.reduce((n, w) => n + w.available, 0) ?? 0;
+
+  // 12 derniers mois : semences et ventes boutique (prix des paiements réussis)
+  const months = Array.from({ length: 12 }, (_, i) => dayjs().startOf('month').subtract(11 - i, 'month'));
+  const chart = months.map((m) => {
+    const key = m.format('YYYY-MM');
+    const at = (type: 'SEED' | 'PURCHASE') => s?.monthly.find((x) => x.month === key && x.type === type)?.amount ?? 0;
+    return { mois: m.locale('fr').format('MMM YY'), Semences: at('SEED'), Ventes: at('PURCHASE') };
+  });
 
   const columns: DataTableColumn<AdminOrgPayment>[] = [
     {
+      key: 'date',
+      header: 'Date',
+      width: 140,
+      card: 'subtitle',
+      value: (p) => p.paidAt ?? p.createdAt,
+      render: (p) => formatShortDate(p.paidAt ?? p.createdAt),
+    },
+    { key: 'type', header: 'Type', width: 90, value: (p) => txType[p.type as TxType] ?? p.type },
+    {
       key: 'amount',
-      header: 'Montant',
+      header: 'Prix',
       card: 'title',
+      numeric: true,
       value: (p) => p.amount,
       render: (p) => (
-        <Text fw={600} size="sm" style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+        <Text fw={600} size="sm" ta="right" style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {money(p.amount, p.currencyCode)}
+        </Text>
+      ),
+    },
+    {
+      key: 'serviceFee',
+      header: 'Frais',
+      numeric: true,
+      visibleFrom: 'lg',
+      value: (p) => p.serviceFee ?? 0,
+      render: (p) => (
+        <Text size="sm" ta="right" c={p.serviceFee ? undefined : 'dimmed'}>
+          {p.serviceFee ? money(p.serviceFee, p.currencyCode) : '—'}
+        </Text>
+      ),
+    },
+    {
+      key: 'total',
+      header: 'Total payé',
+      numeric: true,
+      visibleFrom: 'md',
+      value: (p) => p.total ?? p.amount,
+      render: (p) => (
+        <Text size="sm" ta="right">
+          {money(p.total ?? p.amount, p.currencyCode)}
         </Text>
       ),
     },
@@ -80,18 +126,18 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
     {
       key: 'teaching',
       header: 'Prédication',
-      visibleFrom: 'md',
+      visibleFrom: 'lg',
       value: (p) => p.teaching?.title ?? null,
       render: (p) =>
         p.teaching ? (
-          <Anchor component={Link} to={`/admin/teachings?open=${p.teaching.id}`} size="sm" lineClamp={1} maw={260}>
+          <Anchor component={Link} to={`/admin/teachings?open=${p.teaching.id}`} size="sm" lineClamp={1} maw={240}>
             {p.teaching.title}
           </Anchor>
         ) : (
           '—'
         ),
     },
-    { key: 'branch', header: 'Branche', visibleFrom: 'lg', value: (p) => p.branch.name },
+    { key: 'branch', header: 'Branche', visibleFrom: 'xl', value: (p) => p.branch.name },
     { key: 'method', header: 'Moyen', visibleFrom: 'xl', value: (p) => p.paymentMethod?.name ?? null },
     {
       key: 'status',
@@ -99,56 +145,103 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
       value: (p) => paymentStatusLabels[p.status].label,
       render: (p) => <StatusBadge value={paymentStatusLabels[p.status]} dot />,
     },
-    { key: 'date', header: 'Date', visibleFrom: 'sm', value: (p) => p.paidAt ?? p.createdAt, render: (p) => formatShortDate(p.paidAt ?? p.createdAt) },
-    { key: 'reference', header: 'Référence', card: 'hidden', visibleFrom: 'xl', value: (p) => p.reference, render: (p) => <Text size="xs" ff="monospace">{p.reference}</Text> },
+    { key: 'reference', header: 'Référence', card: 'hidden', exportOnly: true, value: (p) => p.reference },
   ];
+
+  const w = s?.withdrawals;
+  const fees = s?.serviceFeesSplit;
 
   return (
     <Stack gap="lg">
       <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
-        {!overview || !s ? (
-          Array.from({ length: 4 }, (_, i) => <KpiTileSkeleton key={i} />)
+        {!overview || !s || !w || !fees ? (
+          Array.from({ length: 8 }, (_, i) => <KpiTileSkeleton key={i} />)
         ) : (
           <>
             <KpiTile
               label="Semences reçues"
               icon={IconSeeding}
               color="teal"
-              value={money(overview.seeds.amount)}
-              caption={`${formatNumber(overview.seeds.count)} semence(s) depuis toujours`}
+              value={money(s.seeds.price)}
+              caption={`${formatNumber(s.seeds.count)} semence(s) · ${money(s.seeds.total)} payés par les fidèles`}
             />
             <KpiTile
-              label="Ces 30 derniers jours"
+              label="Ventes boutique"
+              icon={IconShoppingBag}
+              color="violet"
+              value={money(s.shop.price)}
+              caption={`${formatNumber(s.shop.count)} achat(s) · ${money(s.shop.total)} payés par les fidèles`}
+            />
+            <KpiTile
+              label="Frais de service payés par les fidèles"
               icon={IconCoins}
               color="teal"
-              value={money(overview.seeds.amountRecent)}
-              caption={`${formatNumber(overview.seeds.countRecent)} semence(s)${overview.seeds.lastAt ? ` · dernière ${formatShortDate(overview.seeds.lastAt)}` : ''}`}
+              value={money(fees.payers)}
+              caption="facturés en plus du prix"
+            />
+            <KpiTile
+              label="Frais pris en charge par le ministère"
+              icon={IconCoins}
+              color="orange"
+              value={money(fees.ministry)}
+              caption="déduits du prix (ou ancienne commission)"
             />
             <KpiTile
               label="Solde des portefeuilles"
               icon={IconWallet}
-              value={money(balance)}
-              caption={s.wallets.length ? `dont ${money(available)} disponible(s) au retrait` : 'Aucun portefeuille ouvert'}
+              value={money(s.walletTotals.total)}
+              caption={s.wallets.length ? 'tous portefeuilles, réservé compris' : 'Aucun portefeuille ouvert'}
             />
+            <KpiTile label="Disponible au retrait" icon={IconWallet} color="green" value={money(s.walletTotals.available)} caption={`${money(s.walletTotals.reserved)} réservé(s) par des retraits en cours`} />
             <KpiTile
               label="Retraits en cours"
               icon={IconArrowsExchange}
-              value={formatNumber(s.withdrawals.pendingCount)}
-              caption={
-                s.withdrawals.pendingCount
-                  ? `${money(s.withdrawals.pendingAmount)} à verser · ${money(s.withdrawals.paidAmount)} déjà versé(s)`
-                  : `${money(s.withdrawals.paidAmount)} déjà versé(s)`
-              }
+              value={formatNumber(w.pendingCount)}
+              caption={w.pendingCount ? `${money(w.pendingAmount)} à verser` : 'Aucune demande en cours'}
+            />
+            <KpiTile
+              label="Retraits payés"
+              icon={IconArrowsExchange}
+              color="green"
+              value={money(w.paidNet)}
+              caption={`${formatNumber(w.paidCount)} retrait(s) · ${money(w.feesPaid)} de frais de retrait`}
             />
           </>
         )}
       </SimpleGrid>
 
-      <Group justify="flex-end">
+      <Group justify="flex-end" gap="lg">
+        <Anchor component={Link} to={`/admin/transactions?organizationId=${orgId}`} size="sm">
+          Voir toutes les transactions de ce ministère
+        </Anchor>
         <Anchor component={Link} to={`/admin/withdrawals?organizationId=${orgId}`} size="sm">
-          Voir les demandes de retrait de ce ministère
+          Voir les retraits de ce ministère
         </Anchor>
       </Group>
+
+      <Card>
+        <Title order={4} mb="xs">
+          Semences et ventes sur 12 mois
+        </Title>
+        <BarChart
+          h={240}
+          data={chart}
+          dataKey="mois"
+          withLegend
+          legendProps={{ verticalAlign: 'bottom', height: 40 }}
+          series={[
+            { name: 'Semences', color: 'teal.6' },
+            { name: 'Ventes', color: 'violet.6' },
+          ]}
+          gridAxis="y"
+          tickLine="none"
+          valueFormatter={(v) => money(v)}
+          yAxisProps={{ tickFormatter: (v: number) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v), width: 48 }}
+        />
+        <Text size="xs" c="dimmed" mt={4}>
+          Prix des paiements réussis, par mois de paiement.
+        </Text>
+      </Card>
 
       {s && (inProgress > 0 || notCompleted > 0) && (
         <Text size="sm" c="dimmed">
@@ -178,14 +271,16 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
                   <Table.Th>Branche</Table.Th>
                   <Table.Th ta="right">Solde</Table.Th>
                   <Table.Th ta="right">Disponible</Table.Th>
+                  <Table.Th ta="right">Réservé</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {s.wallets.map((w) => (
-                  <Table.Tr key={w.branchId}>
-                    <Table.Td>{w.branchName}</Table.Td>
-                    <Table.Td ta="right">{money(w.balance, w.currencyCode)}</Table.Td>
-                    <Table.Td ta="right">{money(w.available, w.currencyCode)}</Table.Td>
+                {s.wallets.map((x) => (
+                  <Table.Tr key={x.branchId}>
+                    <Table.Td>{x.branchName}</Table.Td>
+                    <Table.Td ta="right">{money(x.balance + x.reserved, x.currencyCode)}</Table.Td>
+                    <Table.Td ta="right">{money(x.available, x.currencyCode)}</Table.Td>
+                    <Table.Td ta="right">{money(x.reserved, x.currencyCode)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
@@ -196,37 +291,52 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
 
       <div>
         <Group mb="md" justify="space-between" wrap="wrap">
-          <Title order={4}>Semences</Title>
-          <FilterChips
-            label="Statut"
-            value={table.filters.status}
-            onChange={(v) => table.setFilter('status', v)}
-            options={[
-              { value: '', label: 'Toutes', count: s?.byStatus.reduce((n, x) => n + x.count, 0) },
-              { value: 'SUCCEEDED', label: 'Reçues', count: byStatus('SUCCEEDED')?.count ?? 0 },
-              { value: 'PENDING', label: 'En cours', count: byStatus('PENDING')?.count ?? 0 },
-              { value: 'FAILED', label: 'Non abouties', count: byStatus('FAILED')?.count ?? 0 },
-              { value: 'REFUNDED', label: 'Remboursées', count: byStatus('REFUNDED')?.count ?? 0 },
-            ]}
-          />
+          <Title order={4}>Transactions (semences et achats)</Title>
+          <Group gap="md" wrap="wrap">
+            <FilterChips
+              label="Type"
+              value={table.filters.type}
+              onChange={(v) => table.setFilter('type', v)}
+              options={[
+                { value: '', label: 'Tous' },
+                { value: 'SEED', label: 'Semences' },
+                { value: 'PURCHASE', label: 'Achats' },
+              ]}
+            />
+            <FilterChips
+              label="Statut"
+              value={table.filters.status}
+              onChange={(v) => table.setFilter('status', v)}
+              options={[
+                { value: '', label: 'Toutes', count: s?.byStatus.reduce((n, x) => n + x.count, 0) },
+                { value: 'SUCCEEDED', label: 'Reçues', count: byStatus('SUCCEEDED')?.count ?? 0 },
+                { value: 'PENDING', label: 'En cours', count: byStatus('PENDING')?.count ?? 0 },
+                { value: 'FAILED', label: 'Non abouties', count: byStatus('FAILED')?.count ?? 0 },
+                { value: 'REFUNDED', label: 'Remboursées', count: byStatus('REFUNDED')?.count ?? 0 },
+              ]}
+            />
+          </Group>
         </Group>
         <DataTable
           columns={columns}
           data={query.data?.items}
           total={query.data?.total}
           rowKey={(p) => p.id}
-          unit={['semence', 'semences']}
+          rowLabel={(p) => p.reference}
+          unit={['transaction', 'transactions']}
           state={table}
           loading={query.isLoading}
           fetching={query.isFetching}
           error={query.error}
           onRetry={() => void query.refetch()}
+          onRowClick={(p) => navigate(`/admin/transactions?open=${p.id}`)}
+          rowActions={(p) => [{ label: 'Voir le détail du paiement', icon: IconEye, onClick: () => navigate(`/admin/transactions?open=${p.id}`) }]}
           empty={{
             icon: IconSeeding,
-            title: table.isFiltered ? 'Aucune semence avec ce statut' : 'Aucune semence reçue pour l’instant',
-            description: table.isFiltered ? 'Choisissez un autre statut.' : 'Les semences des fidèles apparaîtront ici dès les premiers dons.',
+            title: table.isFiltered ? 'Aucune transaction avec ces filtres' : 'Aucune transaction pour l’instant',
+            description: table.isFiltered ? 'Choisissez un autre type ou statut.' : 'Les semences et les achats des fidèles apparaîtront ici.',
           }}
-          exportName="semences"
+          exportName="transactions-ministere"
         />
       </div>
     </Stack>
