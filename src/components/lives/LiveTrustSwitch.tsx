@@ -14,14 +14,19 @@ export function LiveTrustSwitch({ orgId }: { orgId: string }) {
   const trusted = Boolean(org.data?.liveTrusted);
 
   const toggle = useMutation({
-    mutationFn: (liveTrusted: boolean) => api.patch<{ liveTrusted: boolean }>(`/admin/organizations/${orgId}/live-trust`, { liveTrusted }),
+    mutationFn: (liveTrusted: boolean) =>
+      api.patch<{ liveTrusted: boolean; approvedPending?: number }>(`/admin/organizations/${orgId}/live-trust`, { liveTrusted }),
     onSuccess: async (res) => {
+      const pending = res.approvedPending ?? 0;
       notifySuccess(
         res.liveTrusted
-          ? 'Ministère autorisé : ses prochains lives seront publiés sans validation.'
+          ? `Ministère autorisé : ses prochains lives seront publiés sans validation.${
+              pending ? ` ${pending} live${pending > 1 ? 's' : ''} en attente ${pending > 1 ? 'ont été validés' : 'a été validé'} et publié${pending > 1 ? 's' : ''}.` : ''
+            }`
           : 'Les prochains lives de ce ministère seront relus avant publication.',
       );
       await queryClient.invalidateQueries({ queryKey: ['admin', 'organizations', orgId] });
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'lives'] });
       await queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
     },
     onError: notifyError,
@@ -33,7 +38,7 @@ export function LiveTrustSwitch({ orgId }: { orgId: string }) {
       children: (
         <Text size="sm">
           {next
-            ? `Les prochains lives de ${org.data?.name ?? 'ce ministère'} apparaîtront aux fidèles dès leur création. Les lives déjà en attente restent à valider dans la file.`
+            ? `Les prochains lives de ${org.data?.name ?? 'ce ministère'} apparaîtront aux fidèles dès leur création. Ses lives encore en attente seront validés et publiés tout de suite.`
             : 'Chaque nouveau live, ou changement de lien, devra être validé par l’équipe Eclesify avant d’être visible.'}
         </Text>
       ),
