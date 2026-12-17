@@ -1,9 +1,10 @@
 import { Button, Card, FileButton, Group, Stack, Text } from '@mantine/core';
-import { IconPhotoUp, IconTrash } from '@tabler/icons-react';
+import { IconLink, IconPhotoUp, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '@/api/client';
 import type { Media, Organization } from '@/api/types';
+import { ImageLinkField } from '@/components/ImageLinkField';
 import { OrgLogo } from '@/components/OrgLogo';
 import { useT } from '@/i18n';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -41,6 +42,17 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
     onSettled: () => resetRef.current?.(),
   });
 
+  const [linking, setLinking] = useState(false);
+  const setLink = useMutation({
+    mutationFn: (logoUrl: string) => api.patch<Organization>(`/organizations/${org.id}`, { logoUrl }),
+    onSuccess: async () => {
+      notifySuccess(t('settings.logo.updated'));
+      setLinking(false);
+      await refresh();
+    },
+    onError: notifyError,
+  });
+
   const remove = useMutation({
     mutationFn: () => api.patch<Organization>(`/organizations/${org.id}`, { logoMediaId: null }),
     onSuccess: async () => {
@@ -71,6 +83,14 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
                 </Button>
               )}
             </FileButton>
+            <Button
+              variant="default"
+              leftSection={<IconLink size={16} />}
+              disabled={linking || change.isPending || remove.isPending}
+              onClick={() => setLinking(true)}
+            >
+              {t('settings.logo.useLink')}
+            </Button>
             {hasLogo && (
               <Button
                 variant="subtle"
@@ -84,6 +104,20 @@ export function OrganizationLogoCard({ org }: { org: Organization }) {
               </Button>
             )}
           </Group>
+          {linking && (
+            <ImageLinkField
+              labels={{
+                link: t('settings.logo.linkLabel'),
+                invalid: t('settings.logo.linkInvalid'),
+                loadError: t('settings.logo.linkLoadError'),
+                preview: t('settings.logo.linkPreview'),
+              }}
+              confirmLabel={t('common.save')}
+              loading={setLink.isPending}
+              onCancel={() => setLinking(false)}
+              onConfirm={(url) => setLink.mutate(url)}
+            />
+          )}
         </Stack>
       </Group>
     </Card>

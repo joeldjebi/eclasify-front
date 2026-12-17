@@ -1280,7 +1280,12 @@
       "title": "Logo du ministère",
       "help": "Affiché dans l’application mobile et le back-office. Image carrée conseillée, JPEG, PNG ou WebP, 5 Mo maximum.",
       "change": "Changer le logo",
-      "add": "Ajouter un logo"
+      "add": "Ajouter un logo",
+      "useLink": "Utiliser un lien",
+      "linkLabel": "Lien de l’image (https://…)",
+      "linkInvalid": "Entrez une adresse https:// valide (1000 caractères au maximum).",
+      "linkLoadError": "Impossible d’afficher une image depuis ce lien. Vérifiez-le.",
+      "linkPreview": "Aperçu du logo"
     },
     "fees": {
       "title": "Frais de service",
@@ -2366,7 +2371,14 @@
       "hint": "1 à {n} photos (JPEG, PNG, WebP, 5 Mo max). La première est la photo principale.",
       "limit": "Vous pouvez ajouter {n} photos au maximum.",
       "badFormat": "{name} : format non accepté (JPEG, PNG ou WebP).",
-      "tooLarge": "{name} : fichier trop lourd (5 Mo maximum)."
+      "tooLarge": "{name} : fichier trop lourd (5 Mo maximum).",
+      "addByLink": "Ajouter par lien",
+      "linkLabel": "Lien de l’image (https://…)",
+      "linkInvalid": "Entrez une adresse https:// valide (1000 caractères au maximum).",
+      "linkLoadError": "Impossible d’afficher une image depuis ce lien. Vérifiez-le.",
+      "linkPreview": "Aperçu de l’image",
+      "linkAdd": "Ajouter cette photo",
+      "linkDuplicate": "Cette photo est déjà dans la liste."
     },
     "variants": {
       "name": "Variante",

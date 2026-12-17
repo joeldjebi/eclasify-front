@@ -1280,7 +1280,12 @@
       "title": "Ministry logo",
       "help": "Shown in the mobile app and the back office. Square image recommended, JPEG, PNG or WebP, 5 MB maximum.",
       "change": "Change logo",
-      "add": "Add a logo"
+      "add": "Add a logo",
+      "useLink": "Use a link",
+      "linkLabel": "Image link (https://…)",
+      "linkInvalid": "Enter a valid https:// address (1,000 characters maximum).",
+      "linkLoadError": "Can’t display an image from this link. Please check it.",
+      "linkPreview": "Logo preview"
     },
     "fees": {
       "title": "Service fees",
@@ -2366,7 +2371,14 @@
       "hint": "1 to {n} photos (JPEG, PNG, WebP, 5 MB max). The first one is the main photo.",
       "limit": "You can add {n} photos at most.",
       "badFormat": "{name}: unsupported format (JPEG, PNG or WebP).",
-      "tooLarge": "{name}: file too large (5 MB maximum)."
+      "tooLarge": "{name}: file too large (5 MB maximum).",
+      "addByLink": "Add by link",
+      "linkLabel": "Image link (https://…)",
+      "linkInvalid": "Enter a valid https:// address (1,000 characters maximum).",
+      "linkLoadError": "Can’t display an image from this link. Please check it.",
+      "linkPreview": "Image preview",
+      "linkAdd": "Add this photo",
+      "linkDuplicate": "This photo is already in the list."
     },
     "variants": {
       "name": "Variant",

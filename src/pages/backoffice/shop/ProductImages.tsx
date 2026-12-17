@@ -1,8 +1,9 @@
 import { ActionIcon, Badge, Box, Button, FileButton, Group, Image, Loader, Stack, Text, Tooltip } from '@mantine/core';
-import { IconArrowLeft, IconArrowRight, IconPhotoPlus, IconTrash } from '@tabler/icons-react';
+import { IconArrowLeft, IconArrowRight, IconLink, IconPhotoPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 import { api } from '@/api/client';
 import { MAX_PRODUCT_IMAGES } from '@/api/shop';
+import { ImageLinkField } from '@/components/ImageLinkField';
 import { useT } from '@/i18n';
 import { notifyError } from '@/utils/notify';
 
@@ -28,6 +29,7 @@ export function ProductImages({
 }) {
   const { t } = useT();
   const [uploading, setUploading] = useState(0);
+  const [linking, setLinking] = useState(false);
 
   const upload = async (files: File[]) => {
     const room = MAX_PRODUCT_IMAGES - value.length;
@@ -100,6 +102,24 @@ export function ProductImages({
             </Box>
           ))}
       </Group>
+      {!disabled && linking && (
+        <ImageLinkField
+          labels={{
+            link: t('shop.images.linkLabel'),
+            invalid: t('shop.images.linkInvalid'),
+            loadError: t('shop.images.linkLoadError'),
+            preview: t('shop.images.linkPreview'),
+            duplicate: t('shop.images.linkDuplicate'),
+          }}
+          confirmLabel={t('shop.images.linkAdd')}
+          duplicate={(url) => value.some((x) => x.key === url)}
+          onCancel={() => setLinking(false)}
+          onConfirm={(url) => {
+            onChange([...value, { key: url, url }]);
+            setLinking(false);
+          }}
+        />
+      )}
       {!disabled && (
         <Group gap="sm">
           <FileButton onChange={(files) => void upload(files)} accept={TYPES.join(',')} multiple>
@@ -109,6 +129,14 @@ export function ProductImages({
               </Button>
             )}
           </FileButton>
+          <Button
+            variant="default"
+            leftSection={<IconLink size={16} />}
+            disabled={linking || value.length + uploading >= MAX_PRODUCT_IMAGES}
+            onClick={() => setLinking(true)}
+          >
+            {t('shop.images.addByLink')}
+          </Button>
           <Text size="xs" c="dimmed">
             {t('shop.images.hint', { n: MAX_PRODUCT_IMAGES })}
           </Text>
