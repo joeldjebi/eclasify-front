@@ -94,12 +94,31 @@ export interface AdminWallPost {
   id: string;
   text: string;
   displayName: string;
-  organization: { id: string; name: string; slug: string };
+  /** null : publication confiée aux intercesseurs (sans église) */
+  organization: { id: string; name: string; slug: string } | null;
+  intercessorsCount?: number;
   status: WallStatus;
   prayCount: number;
   createdAt: string;
   hidden: { isHidden: boolean; byAdmin: boolean; reason: string | null; at: string | null };
   reports: { count: number; notes: string[] };
+}
+
+/** Publication du mur envoyée aux intercesseurs, à valider par le Super Admin. */
+export interface AdminPendingWallPost {
+  id: string;
+  text: string;
+  anonymous: boolean;
+  displayName: string;
+  createdAt: string;
+  intercessorsCount: number;
+  countryName: string | null;
+}
+
+export interface AdminPendingWallPage {
+  items: AdminPendingWallPost[];
+  nextCursor: string | null;
+  total: number;
 }
 
 export interface AdminWallPage {
@@ -124,6 +143,8 @@ export interface AdminPrayerStats {
     activePenalties: number;
   };
   wall: { byStatus: Record<WallStatus, number>; hidden: number; prayers: number };
+  /** Publications du mur confiées aux intercesseurs, en attente du Super Admin */
+  wallPendingIntercessors?: number;
   intercessors: {
     byStatus: Record<'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED', number>;
     total: number;
