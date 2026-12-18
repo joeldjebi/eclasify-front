@@ -54,6 +54,8 @@ interface CountryForm {
   cardSeedServiceFeeRate: number;
   cardShopServiceFeeRate: number;
   cardTicketServiceFeeRate: number;
+  cardOfferingServiceFeeRate: number;
+  offeringServiceFeeRate: number;
   seedServiceFeeRate: number;
   shopServiceFeeRate: number;
   ticketServiceFeeRate: number;
@@ -88,6 +90,8 @@ const empty: CountryForm = {
   cardSeedServiceFeeRate: 5,
   cardShopServiceFeeRate: 7,
   cardTicketServiceFeeRate: 10,
+  cardOfferingServiceFeeRate: 5,
+  offeringServiceFeeRate: 5,
   seedServiceFeeRate: 5,
   shopServiceFeeRate: 7,
   ticketServiceFeeRate: 10,
@@ -154,6 +158,8 @@ export function AdminCountryEditPage() {
         cardSeedServiceFeeRate: Number(c.cardSeedServiceFeeRate ?? 5),
         cardShopServiceFeeRate: Number(c.cardShopServiceFeeRate ?? 7),
         cardTicketServiceFeeRate: Number(c.cardTicketServiceFeeRate ?? 10),
+        cardOfferingServiceFeeRate: Number(c.cardOfferingServiceFeeRate ?? 5),
+        offeringServiceFeeRate: Number(c.offeringServiceFeeRate ?? 5),
         seedServiceFeeRate: Number(c.seedServiceFeeRate),
         shopServiceFeeRate: Number(c.shopServiceFeeRate),
         ticketServiceFeeRate: Number(c.ticketServiceFeeRate),
@@ -331,6 +337,7 @@ export function AdminCountryEditPage() {
                 <NumberInput label={isPsp ? 'Semences, Mobile Money (%)' : 'Semences (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
                 <NumberInput label={isPsp ? 'Boutique, Mobile Money (%)' : 'Boutique (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
                 <NumberInput label={isPsp ? 'Billets, Mobile Money (%)' : 'Billets (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
+                <NumberInput label={isPsp ? 'Frais de service offrandes, Mobile Money (%)' : 'Frais de service offrandes (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('offeringServiceFeeRate')} />
                 <NumberInput
                   label="Retraits (%)"
                   description="Déduits du montant retiré par le ministère"
@@ -359,6 +366,7 @@ export function AdminCountryEditPage() {
                     <NumberInput label="Semences, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardSeedServiceFeeRate')} />
                     <NumberInput label="Boutique, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardShopServiceFeeRate')} />
                     <NumberInput label="Billets, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardTicketServiceFeeRate')} />
+                    <NumberInput label="Frais de service offrandes, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardOfferingServiceFeeRate')} />
                   </SimpleGrid>
                 </>
               )}

@@ -26,6 +26,7 @@ import {
   adminWithdrawalsKey,
   useAdminWithdrawal,
 } from "@/api/withdrawals";
+import { kycStatusLabel } from "@/api/intercessors";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatDateTime, formatMoney, fullName } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
@@ -214,7 +215,37 @@ export function WithdrawalDrawer({
               </Alert>
             )}
 
+            {w.intercessor && (
+              <Alert color="blue" variant="light">
+                Vérifiez que le titulaire du compte Mobile Money correspond au nom vérifié (
+                {w.intercessor.kyc?.fullName ?? w.holderName}) avant de verser.
+              </Alert>
+            )}
+
             <SimpleGrid cols={2}>
+              {w.intercessor && (
+                <>
+                  <Field label="Intercesseur">{w.intercessor.displayName}</Field>
+                  <Field label="Nom vérifié (KYC)">{w.intercessor.kyc?.fullName ?? "—"}</Field>
+                  <Field label="Statut de l’identité">
+                    {w.intercessor.kyc ? (
+                      <Group gap="xs">
+                        <StatusBadge value={kycStatusLabel[w.intercessor.kyc.status]} />
+                        <Anchor
+                          component={Link}
+                          to={`/admin/intercessors?tab=kyc&kyc=${w.intercessor.kyc.id}`}
+                          size="sm"
+                        >
+                          Voir la fiche
+                        </Anchor>
+                      </Group>
+                    ) : (
+                      "Non soumise"
+                    )}
+                  </Field>
+                </>
+              )}
+              {!w.intercessor && (
               <Field label="Ministère">
                 {w.organization ? (
                   <Anchor
@@ -227,7 +258,8 @@ export function WithdrawalDrawer({
                   "—"
                 )}
               </Field>
-              <Field label="Branche">{w.branch?.name ?? "—"}</Field>
+              )}
+              {!w.intercessor && <Field label="Branche">{w.branch?.name ?? "—"}</Field>}
               <Field label="Mode de versement">
                 {payoutMethodLabels[w.method]}
               </Field>
@@ -271,7 +303,7 @@ export function WithdrawalDrawer({
 
             <Card withBorder>
               <Text size="sm" fw={600} mb={6}>
-                Portefeuille de la branche
+                {w.intercessor ? "Portefeuille de l’intercesseur" : "Portefeuille de la branche"}
               </Text>
               <SimpleGrid cols={3}>
                 <Field label="Fonds détenus">
@@ -346,7 +378,7 @@ export function WithdrawalDrawer({
             <Divider label="Retraits précédents" labelPosition="left" />
             {w.previous.length === 0 ? (
               <Text size="sm" c="dimmed">
-                Aucun autre retrait pour cette branche.
+                {w.intercessor ? "Aucun autre retrait pour cet intercesseur." : "Aucun autre retrait pour cette branche."}
               </Text>
             ) : (
               <Table.ScrollContainer minWidth={380}>

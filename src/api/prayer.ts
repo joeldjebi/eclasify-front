@@ -131,4 +131,11 @@ export interface AdminPrayerStats {
     checkIns: number;
     reports: number;
   };
+  prayerTestimonies: {
+    byStatus: Record<'PENDING' | 'APPROVED' | 'REJECTED', number>;
+    total: number;
+    privateOnly: number;
+    hidden: number;
+    reports: number;
+  };
 }

@@ -6,7 +6,11 @@ import { api } from "@/api/client";
 import {
   type AdminIntercessor,
   type IntercessorStatus,
+  type AdminKyc,
   type AdminPrayerPenalty,
+  type KycStatus,
+  kycStatusLabel,
+  useAdminKycList,
   intercessorStatus,
   useAdminIntercessors,
   useAdminPrayerPenalties,
@@ -23,6 +27,7 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatDate, formatDateTime, fullName } from "@/utils/format";
+import { KycDrawer } from "./intercessors/KycDrawer";
 import { IntercessorDrawer } from "./intercessors/IntercessorDrawer";
 
 const DEFAULT_FILTERS = { status: "PENDING", country: "" };
@@ -86,6 +91,109 @@ function PenaltiesTable() {
       }}
       exportName="sanctions-priere"
     />
+  );
+}
+
+/** File des vérifications d'identité (KYC) : en attente par défaut. */
+function KycTable() {
+  const table = useTableState({ prefix: "kyc_", defaultFilters: { status: "PENDING" } });
+  const [params, setParams] = useSearchParams();
+  const open = params.get("kyc");
+  const setOpen = (id: string | null) =>
+    setParams(
+      (p) => {
+        if (id) p.set("kyc", id);
+        else p.delete("kyc");
+        return p;
+      },
+      { replace: true },
+    );
+  const status = table.filters.status;
+  const list = useAdminKycList({
+    page: table.page,
+    limit: table.limit,
+    status: status === "ALL" ? "" : status,
+    q: table.debouncedSearch,
+  });
+  const columns: DataTableColumn<AdminKyc>[] = [
+    {
+      key: "intercessor",
+      header: "Intercesseur",
+      card: "title",
+      value: (k) => k.intercessor.displayName,
+      render: (k) => <Text size="sm" fw={600}>{k.intercessor.displayName}</Text>,
+    },
+    {
+      key: "fullName",
+      header: "Nom et prénoms",
+      value: (k) => k.fullName,
+      render: (k) => <Text size="sm">{k.fullName}</Text>,
+    },
+    { key: "idType", header: "Pièce", visibleFrom: "md", value: (k) => k.idType ?? "" },
+    {
+      key: "phone",
+      header: "Téléphone",
+      visibleFrom: "md",
+      value: (k) => k.user.phone ?? "",
+    },
+    {
+      key: "status",
+      header: "Statut",
+      card: "subtitle",
+      width: 130,
+      value: (k) => kycStatusLabel[k.status].label,
+      render: (k) => <StatusBadge value={kycStatusLabel[k.status]} dot />,
+    },
+    {
+      key: "submittedAt",
+      header: "Soumise le",
+      value: (k) => k.submittedAt ?? "",
+      render: (k) => <Text size="sm">{k.submittedAt ? formatDateTime(k.submittedAt) : "—"}</Text>,
+    },
+    {
+      key: "reviewedAt",
+      header: "Examinée le",
+      visibleFrom: "lg",
+      value: (k) => k.reviewedAt ?? "",
+      render: (k) => <Text size="sm">{k.reviewedAt ? formatDateTime(k.reviewedAt) : "—"}</Text>,
+    },
+  ];
+  return (
+    <>
+      <Group mb="md">
+        <FilterChips
+          label="Statut de l’identité"
+          value={status}
+          onChange={(v) => table.setFilter("status", v)}
+          options={[
+            ...(Object.keys(kycStatusLabel) as KycStatus[]).map((s) => ({ value: s, label: kycStatusLabel[s].label })),
+            { value: "ALL", label: "Toutes" },
+          ]}
+        />
+      </Group>
+      <DataTable
+        columns={columns}
+        data={list.data?.items}
+        total={list.data?.total}
+        rowKey={(k) => k.id}
+        rowLabel={(k) => k.intercessor.displayName}
+        unit={["identité", "identités"]}
+        state={table}
+        loading={list.isLoading}
+        fetching={list.isFetching}
+        error={list.error}
+        onRetry={() => void list.refetch()}
+        search={{ placeholder: "Nom, intercesseur, téléphone…" }}
+        onRowClick={(k) => setOpen(k.id)}
+        rowActions={(k) => [{ label: "Voir la fiche", icon: IconEye, onClick: () => setOpen(k.id) }]}
+        empty={{
+          icon: IconShieldOff,
+          title: "Aucune identité à examiner",
+          description: "Les vérifications d’identité soumises par les intercesseurs apparaîtront ici.",
+        }}
+      />
+      <KycDrawer id={open} onClose={() => setOpen(null)} />
+    </>
   );
 }
 
@@ -249,11 +357,12 @@ export function AdminIntercessorsPage() {
     },
   ];
 
-  const tab = params.get("tab") === "penalties" ? "penalties" : "profiles";
+  const tabParam = params.get("tab");
+  const tab = tabParam === "penalties" || tabParam === "kyc" ? tabParam : "profiles";
   const setTab = (v: string | null) =>
     setParams(
       (p) => {
-        if (v === "penalties") p.set("tab", v);
+        if (v === "penalties" || v === "kyc") p.set("tab", v);
         else p.delete("tab");
         return p;
       },
@@ -269,12 +378,15 @@ export function AdminIntercessorsPage() {
       <Tabs value={tab} onChange={setTab} mb="md">
         <Tabs.List>
           <Tabs.Tab value="profiles">Profils</Tabs.Tab>
+          <Tabs.Tab value="kyc">Identités</Tabs.Tab>
           <Tabs.Tab value="penalties">
             Sanctions{stats.data ? ` · ${stats.data.requests.activePenalties}` : ""}
           </Tabs.Tab>
         </Tabs.List>
       </Tabs>
-      {tab === "penalties" ? (
+      {tab === "kyc" ? (
+        <KycTable />
+      ) : tab === "penalties" ? (
         <PenaltiesTable />
       ) : (
       <>

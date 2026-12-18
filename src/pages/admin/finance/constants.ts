@@ -13,6 +13,7 @@ export const txType: Record<TxType, string> = {
   SEED: 'Semence',
   PURCHASE: 'Achat',
   TICKET: 'Billet',
+  INTERCESSOR_OFFERING: 'Offrande intercesseur',
 };
 
 /** Couleurs des séries des graphiques : une par type, les mêmes partout. */
@@ -20,6 +21,7 @@ export const typeColor: Record<TxType, string> = {
   SEED: 'teal.6',
   PURCHASE: 'violet.6',
   TICKET: 'orange.6',
+  INTERCESSOR_OFFERING: 'pink.6',
 };
 
 export const feeBearerLabels = { PAYER: 'Le fidèle', ORGANIZATION: 'Le ministère' } as const;

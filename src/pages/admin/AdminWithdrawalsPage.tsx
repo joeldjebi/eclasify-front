@@ -25,6 +25,7 @@ import { WithdrawalDrawer } from "./withdrawals/WithdrawalDrawer";
 const DEFAULT_FILTERS = {
   status: "",
   organizationId: "",
+  owner: "",
   country: "",
   from: "",
   to: "",
@@ -59,6 +60,7 @@ export function AdminWithdrawalsPage() {
     limit: table.limit,
     status: f.status as WithdrawalStatus | "",
     organizationId: f.organizationId,
+    owner: f.owner as "BRANCH" | "INTERCESSOR" | "",
     country: f.country,
     from: f.from,
     to: f.to,
@@ -90,21 +92,32 @@ export function AdminWithdrawalsPage() {
     },
     {
       key: "organization",
-      header: "Ministère",
+      header: "Bénéficiaire",
       sortable: true,
       card: "title",
-      value: (w) => w.organization?.name ?? "",
-      render: (w) => (
-        <Stack gap={0} style={{ minWidth: 0 }}>
-          <Text size="sm" fw={600} lineClamp={1}>
-            {w.organization?.name ?? "—"}
-          </Text>
-          <Text size="xs" c="dimmed" lineClamp={1}>
-            {w.branch?.name ?? ""}
-            {w.organization ? ` · ${w.organization.country.name}` : ""}
-          </Text>
-        </Stack>
-      ),
+      value: (w) =>
+        w.intercessor ? `Intercesseur ${w.intercessor.displayName}` : (w.organization?.name ?? ""),
+      render: (w) =>
+        w.intercessor ? (
+          <Stack gap={0} style={{ minWidth: 0 }}>
+            <Text size="sm" fw={600} lineClamp={1}>
+              Intercesseur {w.intercessor.displayName}
+            </Text>
+            <Text size="xs" c="dimmed" lineClamp={1}>
+              {w.holderName}
+            </Text>
+          </Stack>
+        ) : (
+          <Stack gap={0} style={{ minWidth: 0 }}>
+            <Text size="sm" fw={600} lineClamp={1}>
+              {w.organization?.name ?? "—"}
+            </Text>
+            <Text size="xs" c="dimmed" lineClamp={1}>
+              {w.branch?.name ?? ""}
+              {w.organization ? ` · ${w.organization.country.name}` : ""}
+            </Text>
+          </Stack>
+        ),
     },
     {
       key: "branch",
@@ -116,7 +129,11 @@ export function AdminWithdrawalsPage() {
       key: "country",
       header: "Pays",
       exportOnly: true,
-      value: (w) => w.organization?.country.name ?? "",
+      value: (w) =>
+        w.organization?.country.name ??
+        (typeof w.intercessor?.country === "string"
+          ? w.intercessor.country
+          : (w.intercessor?.country.name ?? "")),
     },
     {
       key: "amount",
@@ -224,16 +241,26 @@ export function AdminWithdrawalsPage() {
         data={list.data?.items}
         total={list.data?.total}
         rowKey={(w) => w.id}
-        rowLabel={(w) => w.organization?.name ?? "Retrait"}
+        rowLabel={(w) => w.intercessor?.displayName ?? w.organization?.name ?? "Retrait"}
         unit={["demande", "demandes"]}
         state={table}
         loading={list.isLoading}
         fetching={list.isFetching}
         error={list.error}
         onRetry={() => void list.refetch()}
-        search={{ placeholder: "Ministère, branche, titulaire, référence…" }}
+        search={{ placeholder: "Ministère, intercesseur, titulaire, référence…" }}
         filters={
           <>
+            <FilterSelect
+              label="Ministères et intercesseurs"
+              value={f.owner}
+              onChange={(v) => table.setFilter("owner", v)}
+              data={[
+                { value: "BRANCH", label: "Ministères" },
+                { value: "INTERCESSOR", label: "Intercesseurs" },
+              ]}
+              w={210}
+            />
             <FilterSelect
               label="Tous les statuts"
               value={f.status}

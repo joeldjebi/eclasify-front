@@ -213,6 +213,18 @@ export interface AdminWithdrawal {
     country: { iso2: string; name: string };
   } | null;
   branch: { id: string; name: string } | null;
+  /** BRANCH (ministère) ou INTERCESSOR */
+  ownerType?: "BRANCH" | "INTERCESSOR";
+  /** « Intercesseur <nom> » ou le ministère */
+  beneficiary?: string;
+  intercessor?: {
+    id: string;
+    displayName: string;
+    status: string;
+    country: { iso2: string; name: string } | string;
+    kycStatus: "PENDING" | "VERIFIED" | "REJECTED" | null;
+    kyc: { id: string; status: "PENDING" | "VERIFIED" | "REJECTED"; fullName: string } | null;
+  } | null;
   requestedBy: Person;
 }
 
@@ -248,6 +260,8 @@ export interface AdminWithdrawalParams {
   limit: number;
   status?: WithdrawalStatus | "";
   organizationId?: string;
+  /** BRANCH : ministères ; INTERCESSOR : intercesseurs ; vide : tous */
+  owner?: "BRANCH" | "INTERCESSOR" | "";
   country?: string;
   from?: string;
   to?: string;
@@ -264,6 +278,7 @@ export const useAdminWithdrawals = (params: AdminWithdrawalParams) =>
         ...params,
         status: params.status || undefined,
         organizationId: params.organizationId || undefined,
+        owner: params.owner || undefined,
         country: params.country || undefined,
         from: params.from || undefined,
         to: params.to || undefined,

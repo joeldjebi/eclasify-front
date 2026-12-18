@@ -93,6 +93,9 @@ export interface Country {
   cardSeedServiceFeeRate?: string;
   cardShopServiceFeeRate?: string;
   cardTicketServiceFeeRate?: string;
+  /** Frais de service des offrandes aux intercesseurs (%) : Mobile Money puis carte */
+  offeringServiceFeeRate?: string;
+  cardOfferingServiceFeeRate?: string;
   /** Agrégateur de paiement actif dans le pays (nouveaux paiements) */
   paymentProvider?: 'FINEOPAY_LINK' | 'FINEOPAY_PSP';
   /** Qui paie les frais FineoPay : PAYER (le fidèle, aucun frais de service Eclesify) ou PLATFORM (Eclesify) */

@@ -108,17 +108,22 @@ export function AdminTransactionsPage() {
     { key: 'orderNumber', header: 'N° de commande', exportOnly: true, value: (p) => p.orderNumber ?? '' },
     {
       key: 'organization',
-      header: 'Ministère',
+      header: 'Bénéficiaire',
       sortable: true,
       card: 'title',
-      value: (p) => p.organization.name,
-      render: (p) => (
-        <Anchor component={Link} to={`/admin/organizations/${p.organization.id}`} size="sm" lineClamp={1} onClick={(e) => e.stopPropagation()}>
-          {p.organization.name}
-        </Anchor>
-      ),
+      value: (p) => p.organization?.name ?? (p.intercessor ? `Intercesseur ${p.intercessor.displayName}` : ''),
+      render: (p) =>
+        p.organization ? (
+          <Anchor component={Link} to={`/admin/organizations/${p.organization.id}`} size="sm" lineClamp={1} onClick={(e) => e.stopPropagation()}>
+            {p.organization.name}
+          </Anchor>
+        ) : (
+          <Text size="sm" lineClamp={1}>
+            Intercesseur {p.intercessor?.displayName ?? '—'}
+          </Text>
+        ),
     },
-    { key: 'branch', header: 'Branche', visibleFrom: 'xl', value: (p) => p.branch.name },
+    { key: 'branch', header: 'Branche', visibleFrom: 'xl', value: (p) => p.branch?.name ?? '' },
     { key: 'country', header: 'Pays', exportOnly: true, value: (p) => p.country },
     {
       key: 'payer',

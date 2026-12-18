@@ -1,5 +1,6 @@
 import {
   Alert,
+  Anchor,
   Avatar,
   Button,
   Card,
@@ -17,14 +18,16 @@ import { modals } from "@mantine/modals";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import {
   adminIntercessorsKey,
   intercessorStatus,
+  kycStatusLabel,
   updateIntercessorStatus,
   useAdminIntercessor,
 } from "@/api/intercessors";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDateTime, fullName } from "@/utils/format";
+import { formatDateTime, formatMoney, fullName } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
 
 type Target = "VERIFIED" | "REJECTED" | "SUSPENDED";
@@ -214,6 +217,31 @@ export function IntercessorDrawer({
               <Text size="xs" c="dimmed" mt={6}>
                 {d.stats.attendance.plannedSlots} créneau(x) prévu(s) au total. Un créneau est manqué s’il n’est pas pointé 3 h après son heure.
               </Text>
+            </Card>
+
+            <Card withBorder>
+              <Text size="sm" fw={600} mb={6}>
+                Identité et portefeuille
+              </Text>
+              <Group mb="xs" gap="xs">
+                <Text size="sm">Vérification d’identité :</Text>
+                {d.kycStatus ? <StatusBadge value={kycStatusLabel[d.kycStatus]} dot /> : <Text size="sm" c="dimmed">non soumise</Text>}
+                {d.kycId && (
+                  <Anchor component={Link} to={`/admin/intercessors?tab=kyc&kyc=${d.kycId}`} size="sm">
+                    Ouvrir la fiche
+                  </Anchor>
+                )}
+              </Group>
+              {d.wallet ? (
+                <SimpleGrid cols={{ base: 2, sm: 4 }}>
+                  <Field label="Solde">{formatMoney(d.wallet.balance, d.wallet.currencySymbol ?? d.wallet.currency ?? "")}</Field>
+                  <Field label="Disponible">{formatMoney(d.wallet.available, d.wallet.currencySymbol ?? d.wallet.currency ?? "")}</Field>
+                  <Field label="Réservé">{formatMoney(d.wallet.reserved ?? d.wallet.pending ?? 0, d.wallet.currencySymbol ?? d.wallet.currency ?? "")}</Field>
+                  <Field label="Total reçu">{formatMoney(d.wallet.totalReceived, d.wallet.currencySymbol ?? d.wallet.currency ?? "")}</Field>
+                </SimpleGrid>
+              ) : (
+                <Text size="sm" c="dimmed">Aucune offrande reçue pour le moment.</Text>
+              )}
             </Card>
 
             <Group>

@@ -3,11 +3,11 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import type { Country, Paginated } from './types';
 
-export type TxType = 'SEED' | 'PURCHASE' | 'TICKET';
+export type TxType = 'SEED' | 'PURCHASE' | 'TICKET' | 'INTERCESSOR_OFFERING';
 export type TxStatus = 'INITIATED' | 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
 
 export interface TxTarget {
-  kind: 'TEACHING' | 'LIVE' | 'PRODUCTS' | 'NONE';
+  kind: 'TEACHING' | 'LIVE' | 'PRODUCTS' | 'INTERCESSOR' | 'NONE';
   id: string | null;
   title: string | null;
   quantity: number | null;
@@ -24,8 +24,11 @@ export interface TxRow {
   orderNumber: string | null;
   currencyCode: string;
   country: string;
-  organization: { id: string; name: string };
-  branch: { id: string; name: string };
+  /** null pour une offrande à un intercesseur */
+  organization: { id: string; name: string } | null;
+  branch: { id: string; name: string } | null;
+  beneficiary?: { kind: 'INTERCESSOR' | 'ORGANIZATION'; id: string; name: string } | null;
+  intercessor?: { id: string; displayName: string } | null;
   payer: { id: string | null; name: string | null; phone: string | null } | null;
   target: TxTarget;
   amount: number;
@@ -127,7 +130,12 @@ export interface TxDetail extends TxRow {
     amount: number;
     description: string | null;
     createdAt: string;
-    wallet: { ownerType: 'BRANCH' | 'PLATFORM'; currencyCode: string; branch: { id: string; name: string } | null };
+    wallet: {
+      ownerType: 'BRANCH' | 'PLATFORM' | 'INTERCESSOR';
+      currencyCode: string;
+      branch: { id: string; name: string } | null;
+      intercessor?: { id: string; displayName: string } | null;
+    };
   }[];
 }
 
@@ -153,10 +161,12 @@ export interface Figures {
     price: number;
     payerFees: number;
     total: number;
-    byType: Record<'SEED' | 'PURCHASE' | 'TICKET' | 'OTHER', TypeFigures>;
+    byType: Record<'SEED' | 'PURCHASE' | 'TICKET' | 'INTERCESSOR_OFFERING' | 'OTHER', TypeFigures>;
   };
   split: {
     ministries: number;
+    /** Part nette des offrandes aux intercesseurs */
+    intercessors: number;
     serviceFee: number;
     serviceFeeByPayers: number;
     serviceFeeByMinistries: number;
@@ -178,6 +188,7 @@ export interface Figures {
 
 export interface Balances {
   ministries: { total: number; available: number; reserved: number };
+  intercessors: { total: number; available: number; reserved: number };
   platform: { balance: number; providerShareEstimated: number; ecclesifyEstimated: number };
 }
 
@@ -187,10 +198,12 @@ export interface MonthRow {
   seed: number;
   purchase: number;
   ticket: number;
+  offering: number;
   price: number;
   payerFees: number;
   serviceFee: number;
   ministries: number;
+  intercessors: number;
   providerEstimated: number;
   providerReported: number;
   ecclesifyEstimated: number;
@@ -201,6 +214,7 @@ export interface MonthRow {
   outflows: number;
   ministriesBalance: number;
   ministriesReserved: number;
+  intercessorsBalance: number;
   platformBalance: number;
   gap: number;
 }

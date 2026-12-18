@@ -71,6 +71,13 @@ export function AdminPrayerWallPage() {
           />
           <StatCard label="Engagements actifs" value={s.intercessors.activeCommitments} caption={`${s.intercessors.checkIns} pointage(s) au total`} icon={IconPray} />
           <StatCard label="Intercesseurs signalés" value={s.intercessors.reports} caption="Signalements reçus" icon={IconEyeOff} />
+          <StatCard
+            label="Témoignages d’exaucement"
+            value={s.prayerTestimonies.total}
+            caption={`${s.prayerTestimonies.byStatus.PENDING} en attente · ${s.prayerTestimonies.byStatus.APPROVED} publié(s) · ${s.prayerTestimonies.privateOnly} privé(s) · ${s.prayerTestimonies.hidden} masqué(s)`}
+            icon={IconHeartHandshake}
+          />
+          <StatCard label="Témoignages signalés" value={s.prayerTestimonies.reports} caption="Signalements en attente" icon={IconEyeOff} />
           <StatCard label="Sanctions actives" value={s.requests.activePenalties} caption="Fidèles bloqués après suppression d’un sujet porté" icon={IconEyeOff} />
         </SimpleGrid>
       )}

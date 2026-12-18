@@ -91,13 +91,27 @@ export function TransactionDrawer({ id, onClose }: { id: string | null; onClose:
             </Field>
             <Field label="Moyen de paiement">{p.paymentMethod?.name ?? '—'}</Field>
             <Field label="Pays">{p.country}</Field>
-            <Field label="Ministère">
-              <Anchor component={Link} to={`/admin/organizations/${p.organization.id}`}>
-                {p.organization.name}
-              </Anchor>
-            </Field>
-            <Field label="Branche">{p.branch.name}</Field>
-            <Field label={p.target.kind === 'PRODUCTS' ? 'Commande' : p.target.kind === 'LIVE' ? 'Live' : 'Enseignement'}>
+            {p.organization ? (
+              <>
+                <Field label="Ministère">
+                  <Anchor component={Link} to={`/admin/organizations/${p.organization.id}`}>
+                    {p.organization.name}
+                  </Anchor>
+                </Field>
+                <Field label="Branche">{p.branch?.name ?? '—'}</Field>
+              </>
+            ) : (
+              <Field label="Intercesseur bénéficiaire">
+                {p.intercessor ? (
+                  <Anchor component={Link} to={`/admin/intercessors?open=${p.intercessor.id}`}>
+                    {p.intercessor.displayName}
+                  </Anchor>
+                ) : (
+                  '—'
+                )}
+              </Field>
+            )}
+            <Field label={p.target.kind === 'PRODUCTS' ? 'Commande' : p.target.kind === 'LIVE' ? 'Live' : p.target.kind === 'INTERCESSOR' ? 'Offrande' : 'Enseignement'}>
               {p.target.kind === 'TEACHING' && p.target.id ? (
                 <Anchor component={Link} to={`/admin/teachings?open=${p.target.id}`}>
                   {p.target.title}
@@ -217,7 +231,7 @@ export function TransactionDrawer({ id, onClose }: { id: string | null; onClose:
                   {p.ledgerEntries.map((e) => (
                     <Table.Tr key={e.id}>
                       <Table.Td>{ledgerTypeLabels[e.type] ?? e.type}</Table.Td>
-                      <Table.Td>{e.wallet.ownerType === 'PLATFORM' ? 'Eclesify' : (e.wallet.branch?.name ?? 'Branche')}</Table.Td>
+                      <Table.Td>{e.wallet.ownerType === 'PLATFORM' ? 'Eclesify' : e.wallet.ownerType === 'INTERCESSOR' ? `Intercesseur ${e.wallet.intercessor?.displayName ?? ''}`.trim() : (e.wallet.branch?.name ?? 'Branche')}</Table.Td>
                       <Table.Td ta="right" c={e.amount < 0 ? 'red' : undefined}>
                         {formatMoney(e.amount, currency(e.wallet.currencyCode))}
                       </Table.Td>

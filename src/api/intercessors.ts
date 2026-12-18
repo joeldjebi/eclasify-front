@@ -46,6 +46,17 @@ export interface AdminIntercessorDetail extends AdminIntercessor {
       rate: number | null;
     };
   };
+  kycStatus?: KycStatus | null;
+  kycId?: string | null;
+  wallet?: {
+    currency?: string;
+    currencySymbol?: string;
+    balance: number;
+    available: number;
+    reserved?: number;
+    pending?: number;
+    totalReceived: number;
+  } | null;
   reports: {
     id: string;
     reason: string;
@@ -53,6 +64,8 @@ export interface AdminIntercessorDetail extends AdminIntercessor {
     reporter: { id: string; firstName: string | null; lastName: string | null };
   }[];
 }
+
+export type KycStatus = "PENDING" | "VERIFIED" | "REJECTED";
 
 export interface AdminIntercessorParams {
   page: number;
@@ -118,3 +131,131 @@ export const useAdminPrayerPenalties = (params: { page: number; limit: number })
     queryFn: () => api.get<Paginated<AdminPrayerPenalty>>("/admin/prayer/penalties", params),
     placeholderData: keepPreviousData,
   });
+
+// ── Témoignages d'exaucement (modération SA) ──────────────────────
+
+export type PrayerTestimonyStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export const adminPrayerTestimoniesKey = ["prayer", "admin-testimonies"] as const;
+
+export interface AdminPrayerTestimony {
+  id: string;
+  text: string;
+  anonymous: boolean;
+  displayName: string;
+  status: PrayerTestimonyStatus | null;
+  rejectionReason: string | null;
+  hidden: boolean;
+  hiddenByAdmin: boolean;
+  hiddenReason: string | null;
+  hiddenAt: string | null;
+  moderatedAt: string | null;
+  submittedAt: string | null;
+  createdAt: string;
+  intercessorsCount: number;
+  pendingReports: number;
+}
+
+export interface AdminPrayerTestimonyParams {
+  page: number;
+  limit: number;
+  status?: PrayerTestimonyStatus | "";
+  hidden?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+}
+
+export const useAdminPrayerTestimonies = (params: AdminPrayerTestimonyParams) =>
+  useQuery({
+    queryKey: [...adminPrayerTestimoniesKey, "list", params],
+    queryFn: () =>
+      api.get<Paginated<AdminPrayerTestimony>>("/admin/prayer-testimonies", {
+        ...params,
+        status: params.status || undefined,
+        hidden: params.hidden || undefined,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+export const moderatePrayerTestimony = (
+  id: string,
+  body: { status: "APPROVED" | "REJECTED"; reason?: string },
+) => api.patch<AdminPrayerTestimony>(`/admin/prayer-testimonies/${id}/moderation`, body);
+
+export const setPrayerTestimonyVisibility = (
+  id: string,
+  body: { hidden: boolean; reason?: string },
+) => api.patch<AdminPrayerTestimony>(`/admin/prayer-testimonies/${id}/visibility`, body);
+
+export const prayerTestimonyStatus: Record<
+  PrayerTestimonyStatus,
+  { label: string; color: string }
+> = {
+  PENDING: { label: "En attente", color: "yellow" },
+  APPROVED: { label: "Approuvé", color: "green" },
+  REJECTED: { label: "Refusé", color: "red" },
+};
+
+// ── Vérification d'identité (KYC) ──────────────────────
+
+export const adminKycKey = ["admin", "intercessor-kyc"] as const;
+
+export const kycStatusLabel: Record<KycStatus, { label: string; color: string }> = {
+  PENDING: { label: "En attente", color: "yellow" },
+  VERIFIED: { label: "Vérifiée", color: "green" },
+  REJECTED: { label: "Refusée", color: "red" },
+};
+
+export interface AdminKyc {
+  id: string;
+  status: KycStatus;
+  fullName: string;
+  idType: string | null;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  intercessor: {
+    id: string;
+    displayName: string;
+    status: IntercessorStatus;
+    country: { iso2: string; name: string } | string;
+  };
+  user: { id: string; firstName: string | null; lastName: string | null; phone: string | null; email?: string | null };
+}
+
+export interface AdminKycDetail extends AdminKyc {
+  idNumber: string;
+  /** Lien signé valable 2 minutes : jamais mis en cache ni exporté */
+  selfieUrl: string | null;
+  note: string | null;
+  reviewedBy: { id: string; firstName: string | null; lastName: string | null } | null;
+}
+
+export const useAdminKycList = (params: { page: number; limit: number; status?: string; q?: string }) =>
+  useQuery({
+    queryKey: [...adminKycKey, "list", params],
+    queryFn: () =>
+      api.get<Paginated<AdminKyc>>("/admin/intercessor-kyc", {
+        ...params,
+        status: params.status || undefined,
+        q: params.q || undefined,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+/** Chaque lecture est journalisée côté serveur : aucun cache, aucune relecture automatique. */
+export const useAdminKyc = (id: string | null) =>
+  useQuery({
+    queryKey: [...adminKycKey, "detail", id],
+    queryFn: () => api.get<AdminKycDetail>(`/admin/intercessor-kyc/${id}`),
+    enabled: Boolean(id),
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+export const reviewKyc = (id: string, body: { status: "VERIFIED" | "REJECTED"; note?: string }) =>
+  api.patch<{ id: string; status: KycStatus; note: string | null; reviewedAt: string }>(
+    `/admin/intercessor-kyc/${id}`,
+    body,
+  );

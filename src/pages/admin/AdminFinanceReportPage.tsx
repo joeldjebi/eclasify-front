@@ -219,6 +219,7 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
   const ecclesify = s.ecclesifyEstimated;
   const parts = [
     { name: 'Église (ministères)', value: Math.max(s.ministries, 0), color: 'teal.6' },
+    { name: 'Intercesseurs (offrandes)', value: Math.max(s.intercessors ?? 0, 0), color: 'pink.6' },
     { name: 'FineoPay (estimé)', value: Math.max(s.providerEstimated, 0), color: 'orange.6' },
     { name: 'Eclesify (commission)', value: Math.max(ecclesify, 0), color: 'indigo.6' },
   ];
@@ -233,10 +234,12 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
         ['seed', 'Dont semences'],
         ['purchase', 'Dont achats'],
         ['ticket', 'Dont billets'],
+        ['offering', 'Dont offrandes intercesseurs'],
         ['price', 'Dont prix'],
         ['payerFees', 'Dont frais facturés'],
         ['serviceFee', 'Frais de service'],
         ['ministries', 'Part des ministères'],
+        ['intercessors', 'Part des intercesseurs'],
         ['providerEstimated', 'FineoPay estimé'],
         ['providerReported', 'FineoPay rapporté'],
         ['ecclesifyEstimated', 'Commission Eclesify'],
@@ -247,6 +250,7 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
         ['outflows', 'Sorties'],
         ['ministriesBalance', 'Fonds des ministères'],
         ['ministriesReserved', 'Dont réservé'],
+        ['intercessorsBalance', 'Fonds des intercesseurs'],
         ['platformBalance', 'Portefeuille Eclesify'],
         ['gap', 'Écart de contrôle'],
       ] as [keyof MonthRow, string][]
@@ -292,6 +296,7 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
           <Kpi label="Semences" value={i.byType.SEED.total} prev={pv?.inflows.byType.SEED.total} money={money} hint={`${formatNumber(i.byType.SEED.count)} semence(s)`} />
           <Kpi label="Achats boutique" value={i.byType.PURCHASE.total} prev={pv?.inflows.byType.PURCHASE.total} money={money} hint={`${formatNumber(i.byType.PURCHASE.count)} achat(s)`} />
           <Kpi label="Billets" value={i.byType.TICKET.total} prev={pv?.inflows.byType.TICKET.total} money={money} hint={`${formatNumber(i.byType.TICKET.count)} billet(s)`} />
+          <Kpi label="Offrandes aux intercesseurs" value={i.byType.INTERCESSOR_OFFERING?.total ?? 0} prev={pv?.inflows.byType.INTERCESSOR_OFFERING?.total} money={money} hint={`${formatNumber(i.byType.INTERCESSOR_OFFERING?.count ?? 0)} offrande(s)`} />
           <Kpi label="Dont prix" value={i.price} prev={pv?.inflows.price} money={money} hint="semences, articles et billets" />
           <Kpi label="Dont frais de service facturés" value={i.payerFees} prev={pv?.inflows.payerFees} money={money} hint="payés en plus du prix par les fidèles" />
         </SimpleGrid>
@@ -302,6 +307,7 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
           <Stack gap="md" style={{ gridColumn: 'span 2' }}>
             <SimpleGrid cols={{ base: 1, xs: 2 }}>
               <Kpi label="Part des ministères (net)" value={s.ministries} prev={pv?.split.ministries} money={money} tone="teal" />
+              <Kpi label="Part des intercesseurs (net)" value={s.intercessors ?? 0} prev={pv?.split.intercessors} money={money} hint="offrandes reçues, frais de service exclus" />
               <Kpi
                 label="Frais FineoPay (estimés)"
                 value={s.providerEstimated}
@@ -386,6 +392,9 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
           <Kpi label="Fonds détenus pour les ministères" value={c.balances.ministries.total} prev={pb?.ministries.total} money={money} good="none" hint="somme des portefeuilles des branches, réservé compris" />
           <Kpi label="Dont disponible au retrait" value={c.balances.ministries.available} prev={pb?.ministries.available} money={money} good="none" />
           <Kpi label="Dont réservé (retraits en cours)" value={c.balances.ministries.reserved} prev={pb?.ministries.reserved} money={money} good="none" />
+          <Kpi label="Fonds détenus pour les intercesseurs" value={c.balances.intercessors?.total ?? 0} prev={pb?.intercessors?.total} money={money} good="none" hint="portefeuilles des intercesseurs, réservé compris" />
+          <Kpi label="Dont disponible (intercesseurs)" value={c.balances.intercessors?.available ?? 0} prev={pb?.intercessors?.available} money={money} good="none" />
+          <Kpi label="Dont réservé (intercesseurs)" value={c.balances.intercessors?.reserved ?? 0} prev={pb?.intercessors?.reserved} money={money} good="none" />
           <Kpi
             label="Portefeuille Eclesify (cumulé)"
             value={c.balances.platform.balance}

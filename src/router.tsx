@@ -12,6 +12,7 @@ import { AdminFeaturedPage } from '@/pages/admin/AdminFeaturedPage';
 import { AdminTeachingsPage } from '@/pages/admin/AdminTeachingsPage';
 import { AdminTestimoniesPage } from '@/pages/admin/AdminTestimoniesPage';
 import { AdminIntercessorsPage } from '@/pages/admin/AdminIntercessorsPage';
+import { AdminPrayerTestimoniesPage } from '@/pages/admin/AdminPrayerTestimoniesPage';
 import { AdminPrayerWallPage } from '@/pages/admin/AdminPrayerWallPage';
 import { AdminLivesReviewPage } from '@/pages/admin/AdminLivesReviewPage';
 import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
@@ -141,6 +142,7 @@ export const router = createBrowserRouter([
               { path: 'comments', element: <AdminCommentsPage /> },
               { path: 'testimonies', element: <AdminTestimoniesPage /> },
               { path: 'prayer-wall', element: <AdminPrayerWallPage /> },
+              { path: 'prayer-testimonies', element: <AdminPrayerTestimoniesPage /> },
               { path: 'intercessors', element: <AdminIntercessorsPage /> },
               { path: 'lives', element: <AdminLivesReviewPage /> },
               { path: 'profile', element: <ProfilePage /> },
