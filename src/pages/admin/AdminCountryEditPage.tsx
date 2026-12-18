@@ -61,6 +61,9 @@ interface CountryForm {
   providerFeeRate: number | '';
   minWithdrawalAmount: number | '';
   helpLines: { label: string; labelEn: string; phone: string }[];
+  intercessorsPerRequestMax: number;
+  requestsPerIntercessorMax: number;
+  prayerDeleteCooldownDays: number;
   isActive: boolean;
 }
 
@@ -92,6 +95,9 @@ const empty: CountryForm = {
   providerFeeRate: '',
   minWithdrawalAmount: '',
   helpLines: [],
+  intercessorsPerRequestMax: 10,
+  requestsPerIntercessorMax: 15,
+  prayerDeleteCooldownDays: 7,
   isActive: false,
 };
 
@@ -124,6 +130,9 @@ export function AdminCountryEditPage() {
           : v.every((a) => Number(a) >= values.minAmount && Number(a) <= values.maxAmount)
             ? null
             : 'Chaque montant suggéré doit être entre le minimum et le maximum',
+      intercessorsPerRequestMax: (v) => (Number.isInteger(v) && v >= 1 && v <= 100 ? null : 'Entier de 1 à 100'),
+      requestsPerIntercessorMax: (v) => (Number.isInteger(v) && v >= 1 && v <= 100 ? null : 'Entier de 1 à 100'),
+      prayerDeleteCooldownDays: (v) => (Number.isInteger(v) && v >= 0 && v <= 90 ? null : 'Entier de 0 à 90'),
       maxAmount: (v, values) => (v > values.minAmount ? null : 'Doit dépasser le minimum'),
     },
   });
@@ -151,6 +160,9 @@ export function AdminCountryEditPage() {
         withdrawalFeeRate: Number(c.withdrawalFeeRate ?? 0),
         providerFeeRate: c.providerFeeRate === null ? '' : Number(c.providerFeeRate),
         minWithdrawalAmount: c.minWithdrawalAmount == null ? '' : Number(c.minWithdrawalAmount),
+        intercessorsPerRequestMax: c.intercessorsPerRequestMax ?? 10,
+        requestsPerIntercessorMax: c.requestsPerIntercessorMax ?? 15,
+        prayerDeleteCooldownDays: c.prayerDeleteCooldownDays ?? 7,
         helpLines: (c.helpLines ?? []).map((l) => ({ label: l.label, labelEn: l.labelEn ?? '', phone: l.phone })),
       });
       form.resetDirty();
@@ -387,6 +399,35 @@ export function AdminCountryEditPage() {
                 {...form.getInputProps('minWithdrawalAmount')}
               />
             </SimpleGrid>
+            <Stack gap="xs">
+              <Title order={5}>Intercession</Title>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <NumberInput
+                  label="Intercesseurs max. par sujet"
+                  description="Nombre d’intercesseurs qui peuvent porter un même sujet (1 à 100)"
+                  min={1}
+                  max={100}
+                  allowDecimal={false}
+                  {...form.getInputProps('intercessorsPerRequestMax')}
+                />
+                <NumberInput
+                  label="Sujets en cours max. par intercesseur"
+                  description="Nombre de sujets qu’un intercesseur peut porter en même temps (1 à 100)"
+                  min={1}
+                  max={100}
+                  allowDecimal={false}
+                  {...form.getInputProps('requestsPerIntercessorMax')}
+                />
+                <NumberInput
+                  label="Blocage après suppression d’un sujet porté (jours)"
+                  description="Si un fidèle supprime un sujet que des intercesseurs portent, il ne peut plus envoyer de demande pendant ce délai (0 : aucun blocage)"
+                  min={0}
+                  max={90}
+                  allowDecimal={false}
+                  {...form.getInputProps('prayerDeleteCooldownDays')}
+                />
+              </SimpleGrid>
+            </Stack>
             <Stack gap="xs">
               <Title order={5}>Numéros d’aide (détresse)</Title>
               <Text size="sm" c="dimmed">

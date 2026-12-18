@@ -120,6 +120,15 @@ export interface AdminPrayerStats {
     reportedAsAbusive: number;
     contactRequested: number;
     churchesConcerned: number;
+    sentToIntercessors: number;
+    activePenalties: number;
   };
   wall: { byStatus: Record<WallStatus, number>; hidden: number; prayers: number };
+  intercessors: {
+    byStatus: Record<'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED', number>;
+    total: number;
+    activeCommitments: number;
+    checkIns: number;
+    reports: number;
+  };
 }

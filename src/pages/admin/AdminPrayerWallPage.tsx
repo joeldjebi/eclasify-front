@@ -60,6 +60,20 @@ export function AdminPrayerWallPage() {
           <StatCard label="Mur : publications masquées" value={s.wall.hidden} caption={`${s.wall.prayers} « Je prie » au total`} icon={IconEye} />
         </SimpleGrid>
       )}
+      {s && (
+        <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} mb="xl">
+          <StatCard label="Demandes envoyées aux intercesseurs" value={s.requests.sentToIntercessors} caption="Sur le total des demandes" icon={IconPray} />
+          <StatCard
+            label="Intercesseurs"
+            value={s.intercessors.total}
+            caption={`${s.intercessors.byStatus.PENDING} en attente · ${s.intercessors.byStatus.VERIFIED} validé(s) · ${s.intercessors.byStatus.REJECTED} refusé(s) · ${s.intercessors.byStatus.SUSPENDED} suspendu(s)`}
+            icon={IconHeartHandshake}
+          />
+          <StatCard label="Engagements actifs" value={s.intercessors.activeCommitments} caption={`${s.intercessors.checkIns} pointage(s) au total`} icon={IconPray} />
+          <StatCard label="Intercesseurs signalés" value={s.intercessors.reports} caption="Signalements reçus" icon={IconEyeOff} />
+          <StatCard label="Sanctions actives" value={s.requests.activePenalties} caption="Fidèles bloqués après suppression d’un sujet porté" icon={IconEyeOff} />
+        </SimpleGrid>
+      )}
 
       <Group mb="md">
         <FilterChips

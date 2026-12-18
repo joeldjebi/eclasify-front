@@ -105,6 +105,12 @@ export interface Country {
   minWithdrawalAmount?: string | null;
   /** Numéros d'aide affichés en cas de détresse (aucun par défaut) */
   helpLines?: { label: string; labelEn?: string; phone: string }[] | null;
+  /** Intercesseurs max. par sujet de prière (1-100, défaut 10) */
+  intercessorsPerRequestMax?: number;
+  /** Sujets en cours max. par intercesseur (1-100, défaut 15) */
+  requestsPerIntercessorMax?: number;
+  /** Jours de blocage après suppression d'un sujet porté (0-90, défaut 7 ; 0 : aucun) */
+  prayerDeleteCooldownDays?: number;
   isActive: boolean;
   paymentMethods: PaymentMethod[];
 }

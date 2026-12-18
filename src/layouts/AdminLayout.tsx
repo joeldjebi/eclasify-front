@@ -64,6 +64,7 @@ export function AdminLayout() {
         { to: '/admin/comments', label: 'Commentaires', icon: IconMessageReport, count: p ? p.reportedComments : undefined },
         { to: '/admin/testimonies', label: 'Témoignages', icon: IconHeartHandshake },
         { to: '/admin/prayer-wall', label: 'Mur de prière', icon: IconPray },
+        { to: '/admin/intercessors', label: 'Intercesseurs', icon: IconHeartHandshake },
         { to: '/admin/lives', label: 'Lives à valider', icon: IconBroadcast, count: p ? p.pendingLives : undefined },
       ],
     },
