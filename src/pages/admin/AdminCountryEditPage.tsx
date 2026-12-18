@@ -1,5 +1,7 @@
 import {
+  Alert,
   Anchor,
+  Badge,
   Button,
   Card,
   Group,
@@ -22,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
+import { usePspStatus, useRegisterPspWebhook } from '@/api/psp';
 import type { Country, PaymentMethod, PaymentMethodType } from '@/api/types';
 import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
@@ -47,6 +50,10 @@ interface CountryForm {
   minAmount: number;
   maxAmount: number;
   providerFeesPaidBy: 'PAYER' | 'PLATFORM';
+  paymentProvider: 'FINEOPAY_LINK' | 'FINEOPAY_PSP';
+  cardSeedServiceFeeRate: number;
+  cardShopServiceFeeRate: number;
+  cardTicketServiceFeeRate: number;
   seedServiceFeeRate: number;
   shopServiceFeeRate: number;
   ticketServiceFeeRate: number;
@@ -74,6 +81,10 @@ const empty: CountryForm = {
   minAmount: 100,
   maxAmount: 1_000_000,
   providerFeesPaidBy: 'PAYER',
+  paymentProvider: 'FINEOPAY_LINK',
+  cardSeedServiceFeeRate: 5,
+  cardShopServiceFeeRate: 7,
+  cardTicketServiceFeeRate: 10,
   seedServiceFeeRate: 5,
   shopServiceFeeRate: 7,
   ticketServiceFeeRate: 10,
@@ -130,6 +141,10 @@ export function AdminCountryEditPage() {
         minAmount: Number(c.minAmount),
         maxAmount: Number(c.maxAmount),
         providerFeesPaidBy: c.providerFeesPaidBy ?? 'PAYER',
+        paymentProvider: c.paymentProvider ?? 'FINEOPAY_LINK',
+        cardSeedServiceFeeRate: Number(c.cardSeedServiceFeeRate ?? 5),
+        cardShopServiceFeeRate: Number(c.cardShopServiceFeeRate ?? 7),
+        cardTicketServiceFeeRate: Number(c.cardTicketServiceFeeRate ?? 10),
         seedServiceFeeRate: Number(c.seedServiceFeeRate),
         shopServiceFeeRate: Number(c.shopServiceFeeRate),
         ticketServiceFeeRate: Number(c.ticketServiceFeeRate),
@@ -177,6 +192,9 @@ export function AdminCountryEditPage() {
   });
 
   const feesActive = form.values.providerFeesPaidBy === 'PLATFORM';
+  const isPsp = form.values.paymentProvider === 'FINEOPAY_PSP';
+  const psp = usePspStatus(isPsp);
+  const registerWebhook = useRegisterPspWebhook();
 
   if (!isNew && query.isLoading) return <LoadingState />;
   if (!isNew && query.error) return <ErrorState error={query.error} />;
@@ -211,6 +229,73 @@ export function AdminCountryEditPage() {
               <NumberInput label="Décimales" min={0} max={3} {...form.getInputProps('currencyDecimals')} />
             </SimpleGrid>
             <Stack gap="xs">
+              <Title order={5}>Agrégateur de paiement</Title>
+              <Radio.Group
+                value={form.values.paymentProvider}
+                onChange={(v) => form.setFieldValue('paymentProvider', v as 'FINEOPAY_LINK' | 'FINEOPAY_PSP')}
+              >
+                <Stack mt="xs" gap="xs">
+                  <Radio value="FINEOPAY_LINK" label="FineoPay Lien (page de paiement hébergée, intégration actuelle)" />
+                  <Radio value="FINEOPAY_PSP" label="FineoPay PSP (le fidèle choisit son moyen de paiement dans l’application)" />
+                </Stack>
+              </Radio.Group>
+              <Alert color="orange" variant="light" radius="md">
+                La bascule s’applique aux <b>nouveaux paiements</b> : un paiement déjà en cours se termine avec l’agrégateur qui l’a créé. Les retraits des ministères restent manuels.
+              </Alert>
+              {isPsp && (
+                <Card withBorder radius="md" p="sm">
+                  <Stack gap="xs">
+                    <Group gap="xs">
+                      <Text size="sm" fw={600}>
+                        État de FineoPay PSP
+                      </Text>
+                      {psp.data && (
+                        <>
+                          <Badge color={psp.data.configured ? 'green' : 'red'} variant="light">
+                            Clé API : {psp.data.configured ? 'présente' : 'absente'}
+                          </Badge>
+                          <Badge color={psp.data.environment === 'live' ? 'red' : 'blue'} variant="light">
+                            Environnement : {psp.data.environment}
+                          </Badge>
+                          <Badge color={psp.data.webhookSecretConfigured ? 'green' : 'orange'} variant="light">
+                            Secret de webhook : {psp.data.webhookSecretConfigured ? 'présent' : 'absent'}
+                          </Badge>
+                        </>
+                      )}
+                    </Group>
+                    {psp.isLoading && <Text size="sm" c="dimmed">Lecture de la configuration…</Text>}
+                    {psp.data && !psp.data.configured && (
+                      <Text size="sm" c="red">
+                        La clé PSP n’est pas configurée sur le serveur : l’activation sera refusée (voir deploy/README.md).
+                      </Text>
+                    )}
+                    {psp.data && (
+                      <Text size="sm">
+                        Canaux actifs {psp.data.channelsSource === 'live' ? '(lus en direct)' : psp.data.channelsSource === 'default' ? '(lecture impossible : liste par défaut)' : ''} :{' '}
+                        {psp.data.channels.length ? psp.data.channels.map((c) => `${c.name} (${c.type === 'card' ? 'carte' : 'Mobile Money'})`).join(', ') : 'aucun'}
+                      </Text>
+                    )}
+                    {psp.data && (
+                      <Group gap="sm">
+                        <Button
+                          size="xs"
+                          variant="light"
+                          disabled={!psp.data.configured}
+                          loading={registerWebhook.isPending}
+                          onClick={() => registerWebhook.mutate(undefined, { onSuccess: () => notifySuccess('Webhook enregistré chez FineoPay.'), onError: notifyError })}
+                        >
+                          Enregistrer le webhook chez FineoPay
+                        </Button>
+                        <Text size="xs" c="dimmed">
+                          {psp.data.webhookUrl} — action manuelle, jamais automatique.
+                        </Text>
+                      </Group>
+                    )}
+                  </Stack>
+                </Card>
+              )}
+            </Stack>
+            <Stack gap="xs">
               <Title order={5}>Frais de service</Title>
               <Radio.Group
                 label="Frais FineoPay payés par"
@@ -231,9 +316,9 @@ export function AdminCountryEditPage() {
                 Frais de service = frais FineoPay + commission Eclesify. Ils se calculent toujours sur le prix (semence, article, billet), arrondis au franc supérieur. Chaque ministère choisit s’il les fait payer au fidèle ou s’il les prend en charge.
               </Text>
               <SimpleGrid cols={{ base: 1, sm: 5 }}>
-                <NumberInput label="Semences (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
-                <NumberInput label="Boutique (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
-                <NumberInput label="Billets (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
+                <NumberInput label={isPsp ? 'Semences, Mobile Money (%)' : 'Semences (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
+                <NumberInput label={isPsp ? 'Boutique, Mobile Money (%)' : 'Boutique (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
+                <NumberInput label={isPsp ? 'Billets, Mobile Money (%)' : 'Billets (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
                 <NumberInput
                   label="Retraits (%)"
                   description="Déduits du montant retiré par le ministère"
@@ -253,6 +338,18 @@ export function AdminCountryEditPage() {
                   {...form.getInputProps('providerFeeRate')}
                 />
               </SimpleGrid>
+              {isPsp && (
+                <>
+                  <Text size="sm" c="dimmed">
+                    Avec FineoPay PSP le moyen de paiement est choisi avant de payer : les frais peuvent dépendre de son type. Les taux ci-dessus s’appliquent au Mobile Money, ceux-ci aux cartes.
+                  </Text>
+                  <SimpleGrid cols={{ base: 1, sm: 3 }}>
+                    <NumberInput label="Semences, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardSeedServiceFeeRate')} />
+                    <NumberInput label="Boutique, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardShopServiceFeeRate')} />
+                    <NumberInput label="Billets, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardTicketServiceFeeRate')} />
+                  </SimpleGrid>
+                </>
+              )}
               <Text size="sm">
                 Retrait de {formatMoney(100000, form.values.currencySymbol)} : frais{' '}
                 {formatMoney(serviceFeeOf(100000, Number(form.values.withdrawalFeeRate) || 0), form.values.currencySymbol)}, versé{' '}

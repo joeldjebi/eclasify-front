@@ -3,6 +3,7 @@ import { Alert, Badge, Card, Group, Select, SimpleGrid, Skeleton, Stack, Switch,
 import { IconAlertTriangle, IconChartBar, IconCircleCheck, IconInfoCircle } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { type ReactNode, useState } from 'react';
+import { usePspBalance } from '@/api/psp';
 import { type CurrencyReport, type MonthRow, useFinanceReport } from '@/api/finance';
 import { DataTable, type DataTableColumn, useTableState } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
@@ -65,6 +66,49 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </Stack>
 );
 
+/** Rapprochement en lecture seule : solde FineoPay PSP à côté de notre total ; masqué si aucun pays n'est en PSP ; n'empêche jamais l'affichage du bilan. */
+function PspBalanceCard() {
+  const balance = usePspBalance();
+  const d = balance.data;
+  if (!d?.enabled) return null;
+  return (
+    <Card p="md" mb="lg">
+      <Group justify="space-between" mb="xs">
+        <Title order={5}>Solde FineoPay PSP</Title>
+        <Badge variant="light" color="gray">
+          Lecture seule
+        </Badge>
+      </Group>
+      {d.error ? (
+        <Text size="sm" c="orange">
+          Le solde FineoPay PSP est momentanément indisponible. Le bilan ci-dessous n’est pas affecté.
+        </Text>
+      ) : (
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
+          {d.items.map((i) => {
+            const money = (n: number) => formatMoney(n, i.currency);
+            return (
+              <Stack key={i.currency} gap={2}>
+                <Text size="sm" c="dimmed">
+                  Devise : {i.currency}
+                </Text>
+                <Text size="sm">Solde FineoPay disponible : <b>{i.provider ? money(i.provider.available) : '—'}</b></Text>
+                <Text size="sm">Notre total (portefeuilles ministères + plateforme) : <b>{money(i.ours.total)}</b></Text>
+                <Text size="sm" c={i.gap === null || i.gap === 0 ? undefined : 'orange'}>
+                  Écart : <b>{i.gap === null ? '—' : money(i.gap)}</b>
+                </Text>
+              </Stack>
+            );
+          })}
+        </SimpleGrid>
+      )}
+      <Text size="xs" c="dimmed" mt="xs">
+        Sert au rapprochement uniquement : aucun transfert n’est déclenché depuis l’application. Notre total inclut aussi les paiements encaissés via FineoPay Lien.
+      </Text>
+    </Card>
+  );
+}
+
 /** Bilan financier de la plateforme : entrées, répartition, sorties, soldes et contrôle, par devise. */
 export function AdminFinanceReportPage() {
   const [range, setRange] = useState(PRESETS.month());
@@ -89,6 +133,8 @@ export function AdminFinanceReportPage() {
           versement. Les soldes sont ceux de la fin de la période ; l’écart de contrôle (encaissé − retraits versés ± ajustements − soldes) doit valoir 0. Dates en UTC.
         </Text>
       </Alert>
+
+      <PspBalanceCard />
 
       <Card p="md" mb="lg">
         <Group align="flex-end" gap="md" wrap="wrap">

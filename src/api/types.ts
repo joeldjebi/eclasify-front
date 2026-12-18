@@ -89,6 +89,12 @@ export interface Country {
   seedServiceFeeRate: string;
   shopServiceFeeRate: string;
   ticketServiceFeeRate: string;
+  /** Taux « carte » (agrégateur FINEOPAY_PSP seulement) ; les taux ci-dessus sont ceux du Mobile Money */
+  cardSeedServiceFeeRate?: string;
+  cardShopServiceFeeRate?: string;
+  cardTicketServiceFeeRate?: string;
+  /** Agrégateur de paiement actif dans le pays (nouveaux paiements) */
+  paymentProvider?: 'FINEOPAY_LINK' | 'FINEOPAY_PSP';
   /** Qui paie les frais FineoPay : PAYER (le fidèle, aucun frais de service Eclesify) ou PLATFORM (Eclesify) */
   providerFeesPaidBy?: 'PAYER' | 'PLATFORM';
   /** Frais de retrait en % du montant retiré */
