@@ -1970,7 +1970,9 @@
     "preparingAudio": "Nous préparons votre message pour l’application. Vous pouvez continuer à remplir les informations.",
     "ready": "Prêt : le fichier pourra être écouté dans l’application.",
     "failed": "Ce fichier n’a pas pu être lu ({error}). Essayez un autre fichier.",
-    "unreadable": "fichier illisible"
+    "unreadable": "fichier illisible",
+    "dubHint": "Un enregistrement audio (MP3, M4A, WAV, AAC).",
+    "dubChoose": "Choisir l’enregistrement audio"
   },
   "verification": {
     "uploaded": "Merci ! Votre document a bien été envoyé.",
@@ -2523,5 +2525,43 @@
       "timesFixed": "Seul le texte est modifiable : les temps restent ceux de la transcription.",
       "loadError": "Impossible de charger ces sous-titres."
     }
+  },
+  "dubs": {
+    "title": "Doublage",
+    "soon": "Doublage bientôt disponible.",
+    "lang": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "explain": "Téléversez l’enregistrement de l’interprète ou une voix enregistrée sur la prédication. Il doit avoir la même durée que le message.",
+    "status": {
+      "PROCESSING": "En traitement…",
+      "READY": "Prêt",
+      "FAILED": "Le traitement a échoué."
+    },
+    "failedReason": "Le traitement a échoué : {reason}",
+    "processingHint": "Le traitement prend quelques minutes. Cette page se met à jour toute seule.",
+    "published": "Publié",
+    "withdrawn": "Retiré",
+    "publish": "Publier",
+    "unpublish": "Retirer",
+    "published_done": "Doublage publié.",
+    "unpublished_done": "Doublage retiré.",
+    "replace": "Remplacer",
+    "delete": "Supprimer",
+    "deleted": "Doublage supprimé.",
+    "deleteTitle": "Supprimer ce doublage ?",
+    "deleteText": "La piste doublée sera supprimée et ne sera plus proposée aux fidèles. Vous pourrez en téléverser une autre.",
+    "attached": "Piste rattachée, traitement en cours.",
+    "attachError": "Impossible de rattacher ce fichier.",
+    "durations": "Durée du fichier : {dub} · durée du message : {media}",
+    "mismatch": "Ce fichier dure {gap} s de différence avec le message ({pct} %). L’écart toléré est de 3 % ou {tolerance} s. Vérifiez que c’est le bon enregistrement ; un écart trop grand sera refusé.",
+    "attachAnyway": "Rattacher quand même",
+    "previewHint": "Écoute de contrôle : vérifiez que la voix est bien calée sur le message.",
+    "offset": "Décalage de la voix",
+    "offsetHelp": "Positif : la voix arrive plus tard. Négatif : plus tôt. De −30 à +30 secondes.",
+    "apply": "Appliquer",
+    "offsetStarted": "Décalage appliqué, retraitement en cours.",
+    "offsetWait": "Le retraitement prend quelques minutes."
   }
 }

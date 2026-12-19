@@ -35,6 +35,13 @@ const config = {
     hint: 'uploader.sermonHint',
     choose: 'uploader.sermonChoose',
   },
+  /** Piste de doublage : audio seul (mêmes limites que l'audio d'un enseignement) */
+  DUB: {
+    accept: ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/wav', 'audio/x-wav'],
+    maxSize: 1024 * MB,
+    hint: 'uploader.dubHint',
+    choose: 'uploader.dubChoose',
+  },
   IMAGE: {
     accept: IMAGE_TYPES,
     maxSize: 5 * MB,
@@ -66,7 +73,7 @@ export function MediaUploader({
   extraActions,
 }: {
   branchId: string;
-  kind: 'SERMON' | 'IMAGE';
+  kind: 'SERMON' | 'IMAGE' | 'DUB';
   mediaId: string | null;
   onUploaded: (media: Media) => void;
   compact?: boolean;
@@ -100,7 +107,8 @@ export function MediaUploader({
 
   const upload = async (file: File) => {
     const form = new FormData();
-    form.append('kind', kind === 'SERMON' ? (file.type.startsWith('video/') ? 'VIDEO' : 'AUDIO') : 'IMAGE');
+    form.append('kind', kind === 'SERMON' ? (file.type.startsWith('video/') ? 'VIDEO' : 'AUDIO') : kind === 'DUB' ? 'AUDIO' : 'IMAGE');
+    if (kind === 'DUB') form.append('purpose', 'DUBBING');
     form.append('file', file);
     abort.current = new AbortController();
     setError(null);

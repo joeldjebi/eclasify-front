@@ -1970,7 +1970,9 @@
     "preparingAudio": "We’re preparing your message for the app. You can keep filling in the details.",
     "ready": "Ready: the file can be played in the app.",
     "failed": "This file couldn’t be read ({error}). Try another file.",
-    "unreadable": "unreadable file"
+    "unreadable": "unreadable file",
+    "dubHint": "An audio recording (MP3, M4A, WAV, AAC).",
+    "dubChoose": "Choose the audio recording"
   },
   "verification": {
     "uploaded": "Thank you! Your document has been sent.",
@@ -2523,5 +2525,43 @@
       "timesFixed": "Only the text can be edited: timings stay those of the transcription.",
       "loadError": "These subtitles could not be loaded."
     }
+  },
+  "dubs": {
+    "title": "Dubbing",
+    "soon": "Dubbing coming soon.",
+    "lang": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "explain": "Upload the interpreter’s recording or a voice recorded over the sermon. It must be the same length as the message.",
+    "status": {
+      "PROCESSING": "Processing…",
+      "READY": "Ready",
+      "FAILED": "Processing failed."
+    },
+    "failedReason": "Processing failed: {reason}",
+    "processingHint": "Processing takes a few minutes. This page updates by itself.",
+    "published": "Published",
+    "withdrawn": "Withdrawn",
+    "publish": "Publish",
+    "unpublish": "Withdraw",
+    "published_done": "Dubbing published.",
+    "unpublished_done": "Dubbing withdrawn.",
+    "replace": "Replace",
+    "delete": "Delete",
+    "deleted": "Dubbing deleted.",
+    "deleteTitle": "Delete this dubbing?",
+    "deleteText": "The dubbed track will be deleted and no longer offered to members. You can upload another one.",
+    "attached": "Track attached, processing.",
+    "attachError": "Could not attach this file.",
+    "durations": "File length: {dub} · message length: {media}",
+    "mismatch": "This file differs from the message by {gap} s ({pct} %). The allowed gap is 3% or {tolerance} s. Check that it is the right recording; a gap that is too large will be refused.",
+    "attachAnyway": "Attach anyway",
+    "previewHint": "Check playback: make sure the voice lines up with the message.",
+    "offset": "Voice offset",
+    "offsetHelp": "Positive: the voice comes in later. Negative: earlier. From −30 to +30 seconds.",
+    "apply": "Apply",
+    "offsetStarted": "Offset applied, reprocessing.",
+    "offsetWait": "Reprocessing takes a few minutes."
   }
 }

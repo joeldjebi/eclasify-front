@@ -43,10 +43,11 @@ import { kindToSeriesType, kindWords, seriesTypeToKind, todayIn, type TeachingKi
 import { EMPTY_NEW_SERIES, type NewSeriesDraft } from './teaching-form/newSeries';
 import { SeriesPicker } from './teaching-form/SeriesPicker';
 import { TypeChoice } from './teaching-form/TypeChoice';
+import { DubsBlock } from './dubs/DubsBlock';
 import { SubtitlesBlock } from './subtitles/SubtitlesBlock';
 import { useMedia, useTeachingData } from './teaching-form/useTeachingData';
 
-const ALL_SECTIONS = ['type', 'file', 'info', 'subtitles', 'publication'];
+const ALL_SECTIONS = ['type', 'file', 'info', 'subtitles', 'dubs', 'publication'];
 
 /**
  * Fiche d'un enseignement existant : mêmes composants que l'assistant de création, rangés en
@@ -368,6 +369,8 @@ export function TeachingEditPage() {
                   t('subtitles.title'),
                   <SubtitlesBlock teachingId={item.id} mediaUrl={media.data?.previewUrl ?? null} mediaKind={media.data?.kind === 'VIDEO' ? 'VIDEO' : media.data?.kind === 'AUDIO' ? 'AUDIO' : null} />,
                 )}
+              {v.mediaId &&
+                section('dubs', IconLanguage, t('dubs.title'), t('dubs.title'), <DubsBlock teachingId={item.id} branchId={branchId} />)}
               {section('publication', IconCalendarClock, t('teachingEdit.sections.publication'), sentence.text, publicationPanel)}
             </Accordion>
           </fieldset>
