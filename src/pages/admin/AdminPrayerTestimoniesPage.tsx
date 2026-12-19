@@ -1,5 +1,5 @@
 import { Badge, Group, Text } from "@mantine/core";
-import { IconEye, IconHeartHandshake } from "@tabler/icons-react";
+import { IconEye, IconHeartHandshake, IconMicrophone, IconVideo } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/api/client";
@@ -19,7 +19,7 @@ import {
 } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, formatDuration } from "@/utils/format";
 import { PrayerTestimonyDrawer } from "./intercessors/PrayerTestimonyDrawer";
 
 const DEFAULT_FILTERS = { status: "PENDING", hidden: "" };
@@ -49,11 +49,25 @@ export function AdminPrayerTestimoniesPage() {
       key: "text",
       header: "Témoignage",
       card: "title",
-      value: (t) => t.text,
+      value: (t) => t.text || (t.format === "VIDEO" ? "Vidéo" : t.format === "VOICE" ? "Note vocale" : ""),
       render: (t) => (
-        <Text size="sm" lineClamp={2} maw={420}>
-          {t.text}
-        </Text>
+        <Group gap={6} wrap="nowrap" maw={420}>
+          {t.format !== "TEXT" && (
+            <Badge
+              variant="light"
+              color="grape"
+              leftSection={t.format === "VIDEO" ? <IconVideo size={12} /> : <IconMicrophone size={12} />}
+            >
+              {t.format === "VIDEO" ? "Vidéo" : "Note vocale"}
+              {t.media?.durationSec ? ` · ${formatDuration(t.media.durationSec)}` : ""}
+            </Badge>
+          )}
+          {t.text && (
+            <Text size="sm" lineClamp={2}>
+              {t.text}
+            </Text>
+          )}
+        </Group>
       ),
     },
     {

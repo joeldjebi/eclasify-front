@@ -1,4 +1,4 @@
-import { Alert, Button, Drawer, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
+import { Alert, Button, Card, Drawer, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -11,7 +11,7 @@ import {
 } from "@/api/intercessors";
 import { PRAYER_KEY } from "@/api/prayer";
 import { StatusBadge } from "@/components/StatusBadge";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, formatDuration } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
 
 type Ask = "reject" | "hide";
@@ -113,7 +113,35 @@ export function PrayerTestimonyDrawer({
               )}
             </Group>
 
-            <Text style={{ whiteSpace: "pre-wrap" }}>{t.text}</Text>
+            {t.media && (
+              <Card radius="lg" padding="sm" withBorder data-testid="prayer-testimony-media">
+                <Stack gap={6} align={t.media.format === "VIDEO" ? "center" : "stretch"}>
+                  <Text size="sm" fw={600}>
+                    {t.media.format === "VIDEO" ? "Vidéo" : "Note vocale"}
+                    {t.media.durationSec ? ` · ${formatDuration(t.media.durationSec)}` : ""}
+                  </Text>
+                  {!t.media.url ? (
+                    <Text size="sm" c={t.media.status === "FAILED" ? "red" : "dimmed"}>
+                      {t.media.status === "FAILED"
+                        ? "Le fichier n’a pas pu être traité : refusez ce témoignage en invitant le fidèle à l’enregistrer de nouveau."
+                        : "Fichier en préparation : il sera disponible dans un instant."}
+                    </Text>
+                  ) : t.media.format === "VIDEO" ? (
+                    <video
+                      src={t.media.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      style={{ width: "100%", maxWidth: 260, aspectRatio: "9 / 16", background: "#000", borderRadius: 12, objectFit: "contain" }}
+                    />
+                  ) : (
+                    <audio src={t.media.url} controls preload="metadata" style={{ width: "100%" }} />
+                  )}
+                </Stack>
+              </Card>
+            )}
+
+            {t.text && <Text style={{ whiteSpace: "pre-wrap" }}>{t.text}</Text>}
 
             <Text size="sm" c="dimmed">
               {t.intercessorsCount} intercesseur(s) ont prié pour ce sujet.

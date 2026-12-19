@@ -138,9 +138,21 @@ export type PrayerTestimonyStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 export const adminPrayerTestimoniesKey = ["prayer", "admin-testimonies"] as const;
 
+/** Note vocale ou vidéo d'un témoignage ; `url` temporaire, absente tant que le fichier est en préparation. */
+export interface PrayerTestimonyMedia {
+  id: string;
+  format: "VOICE" | "VIDEO";
+  status: "UPLOADED" | "PROCESSING" | "READY" | "FAILED";
+  durationSec: number | null;
+  url: string | null;
+}
+
 export interface AdminPrayerTestimony {
   id: string;
+  /** Vide pour une note vocale ou une vidéo sans légende */
   text: string;
+  format: "TEXT" | "VOICE" | "VIDEO";
+  media: PrayerTestimonyMedia | null;
   anonymous: boolean;
   displayName: string;
   status: PrayerTestimonyStatus | null;
