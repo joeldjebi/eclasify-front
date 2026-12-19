@@ -42,7 +42,7 @@ export function OnboardingPage() {
     <Box bg="gray.0" mih="100vh">
       <Center mih="100vh" p="md">
         <Stack w="100%" maw={620} gap="xl" align="center">
-          <BrandLogo width={144} />
+          <BrandLogo width={120} />
           <LanguageSwitcher />
           <Paper withBorder shadow="sm" p="xl" radius="lg" w="100%">
             <form onSubmit={form.onSubmit((v) => create.mutate(v))}>

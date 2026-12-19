@@ -90,7 +90,7 @@ export function AppFrame({
       <AppShell.Navbar className={classes.navbar}>
         <Box p="sm" pb={0}>
           <Group justify="space-between" wrap="nowrap" h={44} px={8}>
-            <BrandLogo width={112} badge={brandBadge} />
+            <BrandLogo width={88} badge={brandBadge} />
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
           </Group>
           {workspace && <Box mt={6}>{workspace}</Box>}

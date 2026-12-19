@@ -14,7 +14,7 @@ export function AuthLayout({ children }: { children?: ReactNode }) {
         <Stack w="100%" maw={420} gap="xl">
           <Stack gap={10} align="center">
             <Title order={1} style={{ lineHeight: 0 }}>
-              <BrandLogo width={176} />
+              <BrandLogo width={140} />
             </Title>
             <Text c="dimmed" size="sm">
               {t('authLayout.tagline')}

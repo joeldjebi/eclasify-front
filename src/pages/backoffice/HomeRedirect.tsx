@@ -16,7 +16,7 @@ export function HomeRedirect() {
     return (
       <Center mih="100vh">
         <Stack align="center" gap="sm" maw={420} ta="center">
-          <BrandLogo width={144} badge="Super Admin" />
+          <BrandLogo width={120} badge="Super Admin" />
           <Title mt="md" order={3}>Accès réservé</Title>
           <Text c="dimmed">
             Cet espace est réservé à l’équipe Eclesify. Les églises se
