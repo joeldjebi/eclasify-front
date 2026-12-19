@@ -143,6 +143,8 @@ export interface Organization {
   verifiedAt: string | null;
   financialMode: FinancialMode;
   requireContentApproval: boolean;
+  /** Publier automatiquement les sous-titres générés (défaut : oui) */
+  subtitlesAutoPublish?: boolean;
   createdAt: string;
   country: { iso2: string; name: string; currencyCode: string; timezone: string };
   _count: { branches: number };

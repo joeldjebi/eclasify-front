@@ -1307,7 +1307,9 @@
         "payer": "{item} of {price}: the member pays {total}, you receive {net}.",
         "organization": "{item} of {price}: the member pays {total}, you receive {net}."
       }
-    }
+    },
+    "subtitlesAutoPublish": "Automatically publish subtitles",
+    "subtitlesAutoPublishHelp": "Generated subtitles appear in the app as soon as they are ready. If you turn this off, you review and publish them yourself, teaching by teaching."
   },
   "teachingEdit": {
     "validation": {
@@ -2464,6 +2466,62 @@
       "cameraDenied": "Camera access was denied. Allow it in your browser, or enter the code.",
       "cameraUnsupported": "The camera is not available here (a secure connection is required). Enter the code.",
       "cameraError": "Could not open the camera. Enter the code."
+    }
+  },
+  "subtitles": {
+    "title": "Subtitles",
+    "soon": "Automatic subtitles coming soon.",
+    "status": {
+      "NONE": "No subtitles generated yet.",
+      "QUEUED": "Queued…",
+      "TRANSCRIBING": "Transcribing…",
+      "TRANSLATING": "Translating…",
+      "READY": "Subtitles ready.",
+      "FAILED": "Generation failed."
+    },
+    "failedReason": "Reason: {reason}",
+    "lang": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "source": {
+      "TRANSCRIPTION": "automatic",
+      "TRANSLATION": "translated",
+      "EDITED": "edited"
+    },
+    "published": "Published",
+    "draft": "Draft",
+    "noTrack": "No subtitles in this language yet.",
+    "cues": "{n} line(s)",
+    "review": "Review",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "published_done": "Subtitles published.",
+    "unpublished_done": "Subtitles unpublished.",
+    "generateStarted": "Generation started.",
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "regenTitle": "Regenerate subtitles?",
+    "regenText": "Subtitles will be recomputed from the file. Your edits will be kept unless you choose to replace them.",
+    "regenKeep": "Regenerate (keep my edits)",
+    "regenForce": "Replace everything",
+    "editor": {
+      "title": "Reviewing subtitles: {lang}",
+      "search": "Search in the text",
+      "count": "{n} line(s) shown of {total}",
+      "tooLong": "200 characters maximum.",
+      "empty": "The text cannot be empty.",
+      "save": "Save",
+      "saved": "Subtitles saved.",
+      "unsaved": "Unsaved changes",
+      "close": "Close",
+      "confirmCloseTitle": "Leave without saving?",
+      "confirmCloseText": "Your changes will be lost.",
+      "confirmClose": "Leave",
+      "noMatch": "No line matches.",
+      "errors": "Fix {n} line(s) before saving.",
+      "timesFixed": "Only the text can be edited: timings stay those of the transcription.",
+      "loadError": "These subtitles could not be loaded."
     }
   }
 }

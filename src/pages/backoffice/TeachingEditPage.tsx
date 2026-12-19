@@ -8,6 +8,7 @@ import {
   IconDeviceFloppy,
   IconFileMusic,
   IconForms,
+  IconLanguage,
   IconListDetails,
   IconSend,
   IconX,
@@ -42,9 +43,10 @@ import { kindToSeriesType, kindWords, seriesTypeToKind, todayIn, type TeachingKi
 import { EMPTY_NEW_SERIES, type NewSeriesDraft } from './teaching-form/newSeries';
 import { SeriesPicker } from './teaching-form/SeriesPicker';
 import { TypeChoice } from './teaching-form/TypeChoice';
+import { SubtitlesBlock } from './subtitles/SubtitlesBlock';
 import { useMedia, useTeachingData } from './teaching-form/useTeachingData';
 
-const ALL_SECTIONS = ['type', 'file', 'info', 'publication'];
+const ALL_SECTIONS = ['type', 'file', 'info', 'subtitles', 'publication'];
 
 /**
  * Fiche d'un enseignement existant : mêmes composants que l'assistant de création, rangés en
@@ -358,6 +360,14 @@ export function TeachingEditPage() {
                   today={todayIn(tz)}
                 />,
               )}
+              {v.mediaId &&
+                section(
+                  'subtitles',
+                  IconLanguage,
+                  t('subtitles.title'),
+                  t('subtitles.title'),
+                  <SubtitlesBlock teachingId={item.id} mediaUrl={media.data?.previewUrl ?? null} mediaKind={media.data?.kind === 'VIDEO' ? 'VIDEO' : media.data?.kind === 'AUDIO' ? 'AUDIO' : null} />,
+                )}
               {section('publication', IconCalendarClock, t('teachingEdit.sections.publication'), sentence.text, publicationPanel)}
             </Accordion>
           </fieldset>

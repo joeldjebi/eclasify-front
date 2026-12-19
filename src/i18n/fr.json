@@ -1307,7 +1307,9 @@
         "payer": "{item} de {price} : le fidèle paie {total}, vous recevez {net}.",
         "organization": "{item} de {price} : le fidèle paie {total}, vous recevez {net}."
       }
-    }
+    },
+    "subtitlesAutoPublish": "Publier automatiquement les sous-titres",
+    "subtitlesAutoPublishHelp": "Les sous-titres générés sont visibles dans l’app dès qu’ils sont prêts. Si vous désactivez cette option, vous les relisez et les publiez vous-même, enseignement par enseignement."
   },
   "teachingEdit": {
     "validation": {
@@ -2464,6 +2466,62 @@
       "cameraDenied": "L’accès à la caméra est refusé. Autorisez-le dans votre navigateur, ou saisissez le code.",
       "cameraUnsupported": "La caméra n’est pas disponible ici (il faut une connexion sécurisée). Saisissez le code.",
       "cameraError": "Impossible d’ouvrir la caméra. Saisissez le code."
+    }
+  },
+  "subtitles": {
+    "title": "Sous-titres",
+    "soon": "Sous-titres automatiques bientôt disponibles.",
+    "status": {
+      "NONE": "Aucun sous-titre généré pour le moment.",
+      "QUEUED": "En file d’attente…",
+      "TRANSCRIBING": "Transcription en cours…",
+      "TRANSLATING": "Traduction en cours…",
+      "READY": "Sous-titres prêts.",
+      "FAILED": "La génération a échoué."
+    },
+    "failedReason": "Motif : {reason}",
+    "lang": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "source": {
+      "TRANSCRIPTION": "automatique",
+      "TRANSLATION": "traduit",
+      "EDITED": "corrigé"
+    },
+    "published": "Publié",
+    "draft": "Brouillon",
+    "noTrack": "Pas encore de sous-titres dans cette langue.",
+    "cues": "{n} ligne(s)",
+    "review": "Relire",
+    "publish": "Publier",
+    "unpublish": "Retirer",
+    "published_done": "Sous-titres publiés.",
+    "unpublished_done": "Sous-titres retirés.",
+    "generateStarted": "Génération lancée.",
+    "generate": "Générer",
+    "regenerate": "Regénérer",
+    "regenTitle": "Regénérer les sous-titres ?",
+    "regenText": "Les sous-titres seront recalculés à partir du fichier. Vos corrections seront conservées, sauf si vous choisissez de les remplacer.",
+    "regenKeep": "Regénérer (garder mes corrections)",
+    "regenForce": "Tout remplacer",
+    "editor": {
+      "title": "Relecture des sous-titres : {lang}",
+      "search": "Rechercher dans le texte",
+      "count": "{n} ligne(s) affichée(s) sur {total}",
+      "tooLong": "200 caractères au maximum.",
+      "empty": "Le texte ne peut pas être vide.",
+      "save": "Enregistrer",
+      "saved": "Sous-titres enregistrés.",
+      "unsaved": "Modifications non enregistrées",
+      "close": "Fermer",
+      "confirmCloseTitle": "Quitter sans enregistrer ?",
+      "confirmCloseText": "Vos modifications seront perdues.",
+      "confirmClose": "Quitter",
+      "noMatch": "Aucune ligne ne correspond.",
+      "errors": "Corrigez {n} ligne(s) avant d’enregistrer.",
+      "timesFixed": "Seul le texte est modifiable : les temps restent ceux de la transcription.",
+      "loadError": "Impossible de charger ces sous-titres."
     }
   }
 }

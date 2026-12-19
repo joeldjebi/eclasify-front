@@ -26,6 +26,7 @@ export function SettingsPage() {
       acronym: org.acronym ?? '',
       description: org.description ?? '',
       requireContentApproval: org.requireContentApproval,
+      subtitlesAutoPublish: org.subtitlesAutoPublish ?? true,
       financialMode: org.financialMode,
       youtubeChannelUrl: org.youtubeChannelUrl ?? '',
       facebookPageUrl: org.facebookPageUrl ?? '',
@@ -138,6 +139,13 @@ export function SettingsPage() {
               label={t('settings.approval')}
               description={t('settings.approvalHelp')}
               {...form.getInputProps('requireContentApproval', { type: 'checkbox' })}
+            />
+          </Card>
+          <Card withBorder radius="lg">
+            <Switch
+              label={t('settings.subtitlesAutoPublish')}
+              description={t('settings.subtitlesAutoPublishHelp')}
+              {...form.getInputProps('subtitlesAutoPublish', { type: 'checkbox' })}
             />
           </Card>
           <Card withBorder radius="lg">
