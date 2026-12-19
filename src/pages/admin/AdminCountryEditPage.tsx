@@ -66,6 +66,8 @@ interface CountryForm {
   intercessorsPerRequestMax: number;
   requestsPerIntercessorMax: number;
   prayerDeleteCooldownDays: number;
+  testimonyAutoPublish: boolean;
+  wallAutoPublish: boolean;
   isActive: boolean;
 }
 
@@ -102,6 +104,8 @@ const empty: CountryForm = {
   intercessorsPerRequestMax: 10,
   requestsPerIntercessorMax: 15,
   prayerDeleteCooldownDays: 7,
+  testimonyAutoPublish: true,
+  wallAutoPublish: true,
   isActive: false,
 };
 
@@ -169,6 +173,8 @@ export function AdminCountryEditPage() {
         intercessorsPerRequestMax: c.intercessorsPerRequestMax ?? 10,
         requestsPerIntercessorMax: c.requestsPerIntercessorMax ?? 15,
         prayerDeleteCooldownDays: c.prayerDeleteCooldownDays ?? 7,
+        testimonyAutoPublish: c.testimonyAutoPublish ?? true,
+        wallAutoPublish: c.wallAutoPublish ?? true,
         helpLines: (c.helpLines ?? []).map((l) => ({ label: l.label, labelEn: l.labelEn ?? '', phone: l.phone })),
       });
       form.resetDirty();
@@ -435,6 +441,21 @@ export function AdminCountryEditPage() {
                   {...form.getInputProps('prayerDeleteCooldownDays')}
                 />
               </SimpleGrid>
+              <Text size="sm" c="dimmed">
+                Publication automatique : un texte est publié tout de suite s’il ne contient ni lien, ni numéro de
+                téléphone, ni e-mail, ni mot blessant ; sinon, il attend votre validation. Les fidèles peuvent toujours
+                signaler : au 3e signalement, le texte est masqué en attendant votre décision.
+              </Text>
+              <Switch
+                label="Publier automatiquement les témoignages de prière exaucée"
+                description="Désactivé : chaque témoignage public attend votre validation."
+                {...form.getInputProps('testimonyAutoPublish', { type: 'checkbox' })}
+              />
+              <Switch
+                label="Publier automatiquement les publications du mur sans église"
+                description="Désactivé : chaque publication sans église attend votre validation. Avec une église, c’est elle qui valide."
+                {...form.getInputProps('wallAutoPublish', { type: 'checkbox' })}
+              />
             </Stack>
             <Stack gap="xs">
               <Title order={5}>Numéros d’aide (détresse)</Title>

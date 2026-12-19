@@ -114,6 +114,10 @@ export interface Country {
   requestsPerIntercessorMax?: number;
   /** Jours de blocage après suppression d'un sujet porté (0-90, défaut 7 ; 0 : aucun) */
   prayerDeleteCooldownDays?: number;
+  /** Témoignages d'exaucement publics publiés automatiquement s'ils passent les filtres (défaut true) */
+  testimonyAutoPublish?: boolean;
+  /** Publications du mur sans église publiées automatiquement (défaut true) */
+  wallAutoPublish?: boolean;
   isActive: boolean;
   paymentMethods: PaymentMethod[];
 }
