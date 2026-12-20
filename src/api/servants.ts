@@ -130,6 +130,8 @@ export interface AdminServantDetail {
     status: ServantKycStatus;
     fullName: string;
     idType: string | null;
+    /** Libellé français du type de pièce (ex. « Passeport ») */
+    idTypeLabel?: string | null;
     idNumber: string;
     selfieUrl: string | null;
     note: string | null;

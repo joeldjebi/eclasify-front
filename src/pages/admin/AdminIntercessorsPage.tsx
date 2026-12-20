@@ -129,7 +129,7 @@ function KycTable() {
       value: (k) => k.fullName,
       render: (k) => <Text size="sm">{k.fullName}</Text>,
     },
-    { key: "idType", header: "Pièce", visibleFrom: "md", value: (k) => k.idType ?? "" },
+    { key: "idType", header: "Pièce", visibleFrom: "md", value: (k) => k.idTypeLabel ?? k.idType ?? "" },
     {
       key: "phone",
       header: "Téléphone",

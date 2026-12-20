@@ -92,7 +92,7 @@ export function KycDrawer({ id, onClose }: { id: string | null; onClose: () => v
 
             <SimpleGrid cols={2}>
               <Field label="Nom et prénoms">{k.fullName}</Field>
-              <Field label="Type de pièce">{k.idType ?? "—"}</Field>
+              <Field label="Type de pièce">{k.idTypeLabel ?? k.idType ?? "—"}</Field>
               <Field label="Numéro de pièce">
                 <Text span ff="monospace" size="sm">
                   {k.idNumber}

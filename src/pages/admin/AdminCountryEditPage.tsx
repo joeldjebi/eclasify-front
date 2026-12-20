@@ -30,6 +30,7 @@ import { ErrorState, LoadingState } from '@/components/LoadingState';
 import { PageHeader } from '@/components/PageHeader';
 import { formatMoney } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { CountryCitiesSection } from '@/pages/admin/CountryCitiesSection';
 import { serviceFeeOf } from '@/utils/serviceFee';
 
 interface CountryForm {
@@ -522,6 +523,8 @@ export function AdminCountryEditPage() {
           <PaymentMethodModal countryId={query.data.id} opened={methodModal} onClose={() => setMethodModal(false)} />
         </Card>
       )}
+
+      {!isNew && query.data && <CountryCitiesSection countryId={query.data.id} />}
     </>
   );
 }

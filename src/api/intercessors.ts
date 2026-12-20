@@ -225,6 +225,8 @@ export interface AdminKyc {
   status: KycStatus;
   fullName: string;
   idType: string | null;
+  /** Libellé français du type de pièce (ex. « Passeport ») */
+  idTypeLabel?: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
   intercessor: {

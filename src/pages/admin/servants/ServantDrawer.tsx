@@ -317,7 +317,7 @@ export function ServantDrawer({ id, onClose }: { id: string | null; onClose: () 
                   </Alert>
                   <SimpleGrid cols={2}>
                     <Field label="Nom et prénoms">{d.kyc.fullName}</Field>
-                    <Field label="Type de pièce">{d.kyc.idType ?? "—"}</Field>
+                    <Field label="Type de pièce">{d.kyc.idTypeLabel ?? d.kyc.idType ?? "—"}</Field>
                     <Field label="Numéro de pièce">
                       <Text span ff="monospace" size="sm">
                         {d.kyc.idNumber}
