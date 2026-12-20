@@ -20,6 +20,7 @@ import {
 import { IconAlertCircle, IconAlertTriangle, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "@/api/client";
 import {
   adminServantsKey,
@@ -249,6 +250,12 @@ export function ServantDrawer({ id, onClose }: { id: string | null; onClose: () 
                 {d.bio || "—"}
               </Text>
             </div>
+
+            {(d.status === "VERIFIED" || d.status === "SUSPENDED") && (
+              <Anchor component={Link} to={`/admin/teachings?servantId=${d.id}`} size="sm">
+                Voir ses messages
+              </Anchor>
+            )}
 
             <SimpleGrid cols={2}>
               <Field label="Type">{d.type.name}</Field>

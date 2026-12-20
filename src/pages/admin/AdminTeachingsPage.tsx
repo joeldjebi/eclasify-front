@@ -1,5 +1,5 @@
-import { Group, Text, Tooltip } from '@mantine/core';
-import { IconEyeOff, IconMicrophone, IconMovie, IconMusic, IconStar } from '@tabler/icons-react';
+import { Badge, Group, Text, Tooltip } from '@mantine/core';
+import { IconEyeOff, IconFlag, IconMicrophone, IconMovie, IconMusic, IconStar } from '@tabler/icons-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import type { AdminTeaching } from '@/api/admin';
@@ -11,9 +11,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDuration, formatNumber, formatShortDate } from '@/utils/format';
 import { teachingDisplayStatus } from '@/utils/labels';
+import { adminServantsKey, type AdminServantList } from '@/api/servants';
 import { AdminTeachingDrawer } from './AdminTeachingDrawer';
 
-const DEFAULT_FILTERS = { status: '', organizationId: '', theme: '', kind: '', featured: '', hidden: '' };
+const DEFAULT_FILTERS = { status: '', organizationId: '', servantId: '', reported: '', theme: '', kind: '', featured: '', hidden: '' };
 
 /** Toutes les prédications de la plateforme, tous statuts et tous ministères. */
 export function AdminTeachingsPage() {
@@ -34,6 +35,11 @@ export function AdminTeachingsPage() {
     queryFn: () => api.get<Paginated<AdminOrganization>>('/admin/organizations', { limit: 100, sort: 'name', order: 'asc' }),
     staleTime: 5 * 60_000,
   });
+  const servants = useQuery({
+    queryKey: [...adminServantsKey, 'options'],
+    queryFn: () => api.get<AdminServantList>('/admin/servants', { limit: 100 }),
+    staleTime: 5 * 60_000,
+  });
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS, defaultSort: { key: 'createdAt', direction: 'desc' } });
   const f = table.filters;
 
@@ -44,6 +50,8 @@ export function AdminTeachingsPage() {
         search: table.debouncedSearch || undefined,
         status: f.status || undefined,
         organizationId: f.organizationId || undefined,
+        servantId: f.servantId || undefined,
+        reported: f.reported || undefined,
         theme: f.theme || undefined,
         kind: f.kind || undefined,
         featured: f.featured || undefined,
@@ -79,6 +87,13 @@ export function AdminTeachingsPage() {
                   <IconStar size={15} color="var(--app-accent)" />
                 </Tooltip>
               )}
+              {(t.counts.reports ?? 0) > 0 && (
+                <Tooltip label={`${t.counts.reports} signalement(s)`}>
+                  <Badge size="xs" color="red" variant="light" leftSection={<IconFlag size={10} />}>
+                    {t.counts.reports}
+                  </Badge>
+                </Tooltip>
+              )}
               {t.hiddenByAdmin && (
                 <Tooltip label={`Masqué : ${t.adminHiddenReason ?? ''}`}>
                   <IconEyeOff size={15} color="var(--mantine-color-orange-6)" />
@@ -86,7 +101,7 @@ export function AdminTeachingsPage() {
               )}
             </Group>
             <Text size="xs" c="dimmed" truncate maw={340}>
-              {t.preacher.name} · {t.organization.acronym ?? t.organization.name}
+              {t.servant ? `${t.servant.displayName} · ${t.servant.type.name}` : `${t.preacher.name} · ${t.organization.acronym ?? t.organization.name}`}
               {t.durationSec ? ` · ${formatDuration(t.durationSec)}` : ''}
             </Text>
           </div>
@@ -99,6 +114,13 @@ export function AdminTeachingsPage() {
       value: (t) => (t.hiddenByAdmin ? 'Masqué' : teachingDisplayStatus(t).label),
       render: (t) =>
         t.hiddenByAdmin ? <StatusBadge value={{ label: 'Masqué', color: 'orange' }} dot /> : <StatusBadge value={teachingDisplayStatus(t)} dot />,
+    },
+    {
+      key: 'reports',
+      header: 'Signalements',
+      numeric: true,
+      visibleFrom: 'md',
+      value: (t) => t.counts.reports ?? 0,
     },
     { key: 'listens', header: 'Écoutes', numeric: true, visibleFrom: 'md', value: (t) => t.counts.qualifiedListens },
     { key: 'likes', header: 'J’aime', numeric: true, visibleFrom: 'lg', value: (t) => t.counts.likes },
@@ -127,6 +149,15 @@ export function AdminTeachingsPage() {
             { value: 'ARCHIVED', label: 'Archivés' },
           ]}
         />
+        <FilterChips
+          label="Signalements"
+          value={f.reported}
+          onChange={(v) => table.setFilter('reported', v)}
+          options={[
+            { value: '', label: 'Tous' },
+            { value: 'true', label: 'Signalés' },
+          ]}
+        />
       </Group>
       <DataTable
         columns={columns}
@@ -147,6 +178,13 @@ export function AdminTeachingsPage() {
               value={f.organizationId}
               onChange={(v) => table.setFilter('organizationId', v)}
               data={(orgs.data?.items ?? []).map((o) => ({ value: o.id, label: o.acronym ? `${o.acronym} — ${o.name}` : o.name }))}
+              w={220}
+            />
+            <FilterSelect
+              label="Tous les serviteurs"
+              value={f.servantId}
+              onChange={(v) => table.setFilter('servantId', v)}
+              data={(servants.data?.items ?? []).map((s) => ({ value: s.id, label: `${s.displayName} (${s.type.name})` }))}
               w={220}
             />
             <FilterSelect

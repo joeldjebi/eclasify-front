@@ -66,6 +66,8 @@ interface CountryForm {
   helpLines: { label: string; labelEn: string; phone: string }[];
   intercessorsPerRequestMax: number;
   requestsPerIntercessorMax: number;
+  servantAudioMaxMinutes: number;
+  servantVideoMaxMinutes: number;
   prayerDeleteCooldownDays: number;
   testimonyAutoPublish: boolean;
   wallAutoPublish: boolean;
@@ -104,6 +106,8 @@ const empty: CountryForm = {
   helpLines: [],
   intercessorsPerRequestMax: 10,
   requestsPerIntercessorMax: 15,
+  servantAudioMaxMinutes: 90,
+  servantVideoMaxMinutes: 30,
   prayerDeleteCooldownDays: 7,
   testimonyAutoPublish: true,
   wallAutoPublish: true,
@@ -141,6 +145,8 @@ export function AdminCountryEditPage() {
             : 'Chaque montant suggéré doit être entre le minimum et le maximum',
       intercessorsPerRequestMax: (v) => (Number.isInteger(v) && v >= 1 && v <= 100 ? null : 'Entier de 1 à 100'),
       requestsPerIntercessorMax: (v) => (Number.isInteger(v) && v >= 1 && v <= 100 ? null : 'Entier de 1 à 100'),
+      servantAudioMaxMinutes: (v) => (Number.isInteger(v) && v >= 1 && v <= 240 ? null : 'Entier de 1 à 240'),
+      servantVideoMaxMinutes: (v) => (Number.isInteger(v) && v >= 1 && v <= 120 ? null : 'Entier de 1 à 120'),
       prayerDeleteCooldownDays: (v) => (Number.isInteger(v) && v >= 0 && v <= 90 ? null : 'Entier de 0 à 90'),
       maxAmount: (v, values) => (v > values.minAmount ? null : 'Doit dépasser le minimum'),
     },
@@ -173,6 +179,8 @@ export function AdminCountryEditPage() {
         minWithdrawalAmount: c.minWithdrawalAmount == null ? '' : Number(c.minWithdrawalAmount),
         intercessorsPerRequestMax: c.intercessorsPerRequestMax ?? 10,
         requestsPerIntercessorMax: c.requestsPerIntercessorMax ?? 15,
+        servantAudioMaxMinutes: c.servantAudioMaxMinutes ?? 90,
+        servantVideoMaxMinutes: c.servantVideoMaxMinutes ?? 30,
         prayerDeleteCooldownDays: c.prayerDeleteCooldownDays ?? 7,
         testimonyAutoPublish: c.testimonyAutoPublish ?? true,
         wallAutoPublish: c.wallAutoPublish ?? true,
@@ -414,6 +422,27 @@ export function AdminCountryEditPage() {
                 {...form.getInputProps('minWithdrawalAmount')}
               />
             </SimpleGrid>
+            <Stack gap="xs">
+              <Title order={5}>Serviteurs de Dieu</Title>
+              <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                <NumberInput
+                  label="Durée max. audio des serviteurs (min)"
+                  description="Durée maximale d’un message audio publié par un serviteur de ce pays (1 à 240, défaut 90)"
+                  min={1}
+                  max={240}
+                  allowDecimal={false}
+                  {...form.getInputProps('servantAudioMaxMinutes')}
+                />
+                <NumberInput
+                  label="Durée max. vidéo des serviteurs (min)"
+                  description="Durée maximale d’un message vidéo publié par un serviteur de ce pays (1 à 120, défaut 30)"
+                  min={1}
+                  max={120}
+                  allowDecimal={false}
+                  {...form.getInputProps('servantVideoMaxMinutes')}
+                />
+              </SimpleGrid>
+            </Stack>
             <Stack gap="xs">
               <Title order={5}>Intercession</Title>
               <SimpleGrid cols={{ base: 1, sm: 2 }}>

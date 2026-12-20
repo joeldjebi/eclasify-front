@@ -9,6 +9,7 @@ import {
   IconHeadphones,
   IconHeart,
   IconMessageCircle,
+  IconFlag,
   IconMessageReport,
   IconMicrophone,
   IconShare,
@@ -90,10 +91,11 @@ export function AdminDashboardPage() {
       <Title order={4} mb="sm">
         À traiter
       </Title>
-      <SimpleGrid cols={{ base: 2, md: 4 }} mb="xl">
+      <SimpleGrid cols={{ base: 2, md: 5 }} mb="xl">
         <PendingCard count={s.pending.organizations} label="Ministères à vérifier" to="/admin/organizations?status=PENDING" icon={IconBuildingChurch} />
         <PendingCard count={s.pending.documents} label="Pièces à examiner" to="/admin/organizations?status=PENDING" icon={IconFileCertificate} />
         <PendingCard count={s.pending.reportedComments} label="Commentaires signalés" to="/admin/comments" icon={IconMessageReport} />
+        <PendingCard count={s.pending.reportedTeachings ?? 0} label="Enseignements signalés" to="/admin/teachings?reported=true" icon={IconFlag} />
         <PendingCard count={s.pending.failedMedia} label="Fichiers en échec" to="/admin/teachings" icon={IconFileAlert} />
       </SimpleGrid>
 

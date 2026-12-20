@@ -13,6 +13,8 @@ export interface PendingCounts {
   failedMedia: number;
   /** Lives d'églises non autorisées en attente de validation */
   pendingLives?: number;
+  /** Enseignements signalés par des fidèles, pas encore masqués */
+  reportedTeachings?: number;
 }
 
 export interface OrgMini {
@@ -145,6 +147,23 @@ export type NotVisibleReason =
   | 'BRANCH_INACTIVE'
   | 'ORGANIZATION_NOT_VERIFIED';
 
+/** Serviteur de Dieu derrière une chaîne (null pour une église). */
+export interface TeachingServant {
+  id: string;
+  slug: string;
+  displayName: string;
+  photoUrl: string | null;
+  type: { id: string; slug: string; name: string; namePlural: string; iconKey: string };
+  verified: boolean;
+}
+
+export interface TeachingReport {
+  id: string;
+  reason: string;
+  createdAt: string;
+  reporter: { id: string; firstName: string | null; lastName: string | null } | null;
+}
+
 export interface AdminTeaching {
   id: string;
   title: string;
@@ -158,6 +177,8 @@ export interface AdminTeaching {
   preacher: { id: string; name: string; title: string | null; avatarUrl: string | null; firstName: string | null; lastName: string | null };
   branch: { id: string; name: string; city: string | null; isActive: boolean };
   organization: OrgMini & { slug: string; logoUrl: string | null; verificationStatus: VerificationStatus };
+  /** Serviteur de Dieu si l'enseignement vient d'une chaîne de serviteur, sinon null (église) */
+  servant?: TeachingServant | null;
   series: { id: string; title: string } | null;
   themes: { id: string; slug: string; name: string }[];
   mediaKind: MediaKind | null;
@@ -170,7 +191,7 @@ export interface AdminTeaching {
   isHero: boolean;
   heroPosition: number | null;
   collectionsCount: number;
-  counts: { likes: number; qualifiedListens: number; comments: number };
+  counts: { likes: number; qualifiedListens: number; comments: number; reports?: number };
 }
 
 export interface AdminTeachingDetail extends AdminTeaching {
@@ -183,6 +204,8 @@ export interface AdminTeachingDetail extends AdminTeaching {
   streamUrl: string | null;
   videoUrl: string | null;
   collections: { id: string; title: string }[];
+  /** Signalements de fidèles (les 50 plus récents) */
+  reports?: TeachingReport[];
   counts: AdminTeaching['counts'] & {
     uniqueListeners: number;
     openedShares: number;

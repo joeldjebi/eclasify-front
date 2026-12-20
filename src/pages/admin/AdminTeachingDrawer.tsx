@@ -1,4 +1,4 @@
-import { Alert, Anchor, Badge, Button, Drawer, Group, Image, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
+import { Alert, Anchor, Avatar, Badge, Button, Drawer, Group, Image, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
 import { IconEye, IconEyeOff, IconStar } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -77,13 +77,32 @@ function TeachingDetail({ id }: { id: string }) {
       <div>
         <Title order={3}>{t.title}</Title>
         <Text size="sm" c="dimmed">
-          {t.preacher.name} ·{' '}
-          <Anchor component={Link} to={`/admin/organizations/${t.organization.id}`} size="sm">
-            {t.organization.name}
-          </Anchor>{' '}
-          · {t.branch.name}
+          {t.servant ? (
+            <>
+              {t.servant.displayName} · {t.servant.type.name}
+            </>
+          ) : (
+            <>
+              {t.preacher.name} ·{' '}
+              <Anchor component={Link} to={`/admin/organizations/${t.organization.id}`} size="sm">
+                {t.organization.name}
+              </Anchor>{' '}
+              · {t.branch.name}
+            </>
+          )}
           {t.series ? ` · série « ${t.series.title} »` : ''}
         </Text>
+        {t.servant && (
+          <Group gap="xs" mt={6}>
+            <Avatar src={t.servant.photoUrl} size="sm" radius="xl" name={t.servant.displayName} />
+            <Anchor component={Link} to={`/admin/servants?open=${t.servant.id}`} size="sm">
+              Serviteur de Dieu : {t.servant.displayName}
+            </Anchor>
+            <Anchor component={Link} to={`/admin/teachings?servantId=${t.servant.id}`} size="sm">
+              Tous ses messages
+            </Anchor>
+          </Group>
+        )}
       </div>
       <Group gap="xs">
         {t.hiddenByAdmin ? <StatusBadge value={{ label: 'Masqué par Eclesify', color: 'orange' }} /> : <StatusBadge value={teachingDisplayStatus(t)} />}
@@ -159,6 +178,22 @@ function TeachingDetail({ id }: { id: string }) {
               Annuler
             </Button>
           </Group>
+        </Stack>
+      )}
+
+      {(t.reports?.length ?? 0) > 0 && (
+        <Stack gap="xs" data-testid="teaching-reports">
+          <Title order={5}>Signalements ({formatNumber(t.counts.reports ?? t.reports?.length ?? 0)})</Title>
+          {t.reports?.map((r) => (
+            <Alert key={r.id} color="red" variant="light" radius="md">
+              <Text size="sm" style={{ whiteSpace: 'pre-line' }}>
+                {r.reason}
+              </Text>
+              <Text size="xs" c="dimmed" mt={4}>
+                {r.reporter ? fullName(r.reporter) || 'Fidèle' : 'Compte supprimé'} · {formatDateTime(r.createdAt)}
+              </Text>
+            </Alert>
+          ))}
         </Stack>
       )}
 

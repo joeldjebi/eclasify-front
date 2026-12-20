@@ -112,6 +112,10 @@ export interface Country {
   intercessorsPerRequestMax?: number;
   /** Sujets en cours max. par intercesseur (1-100, défaut 15) */
   requestsPerIntercessorMax?: number;
+  /** Serviteurs de Dieu : durée max. d'un audio, en minutes (1-240, défaut 90) */
+  servantAudioMaxMinutes?: number;
+  /** Serviteurs de Dieu : durée max. d'une vidéo, en minutes (1-120, défaut 30) */
+  servantVideoMaxMinutes?: number;
   /** Jours de blocage après suppression d'un sujet porté (0-90, défaut 7 ; 0 : aucun) */
   prayerDeleteCooldownDays?: number;
   /** Témoignages d'exaucement publics publiés automatiquement s'ils passent les filtres (défaut true) */

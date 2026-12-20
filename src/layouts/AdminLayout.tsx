@@ -61,7 +61,7 @@ export function AdminLayout() {
     {
       label: 'Contenus',
       links: [
-        { to: '/admin/teachings', label: 'Prédications', icon: IconMicrophone },
+        { to: '/admin/teachings', label: 'Prédications', icon: IconMicrophone, count: p ? p.reportedTeachings || undefined : undefined },
         { to: '/admin/featured', label: 'Mise en avant', icon: IconStar },
         { to: '/admin/comments', label: 'Commentaires', icon: IconMessageReport, count: p ? p.reportedComments : undefined },
         { to: '/admin/testimonies', label: 'Témoignages', icon: IconHeartHandshake },
