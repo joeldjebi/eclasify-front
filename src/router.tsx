@@ -27,6 +27,8 @@ import { AdminShopPage } from '@/pages/admin/AdminShopPage';
 import { AdminTransactionsPage } from '@/pages/admin/AdminTransactionsPage';
 import { AdminFinanceReportPage } from '@/pages/admin/AdminFinanceReportPage';
 import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
+import { AdminServantsPage } from '@/pages/admin/AdminServantsPage';
+import { AdminServantTypesPage } from '@/pages/admin/AdminServantTypesPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
@@ -144,6 +146,8 @@ export const router = createBrowserRouter([
               { path: 'prayer-wall', element: <AdminPrayerWallPage /> },
               { path: 'prayer-testimonies', element: <AdminPrayerTestimoniesPage /> },
               { path: 'intercessors', element: <AdminIntercessorsPage /> },
+              { path: 'servants', element: <AdminServantsPage /> },
+              { path: 'servant-types', element: <AdminServantTypesPage /> },
               { path: 'lives', element: <AdminLivesReviewPage /> },
               { path: 'profile', element: <ProfilePage /> },
             ],
