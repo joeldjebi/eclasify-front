@@ -104,7 +104,8 @@ export function PrayerTestimonyDrawer({
           <Stack gap="md">
             <Group justify="space-between">
               <Text size="sm" c="dimmed">
-                {t.anonymous ? "Anonyme" : t.displayName} · écrit le {formatDateTime(t.createdAt)}
+                {t.anonymous ? "Anonyme" : t.displayName}
+                {t.city ? ` · ${t.city}` : ""} · écrit le {formatDateTime(t.createdAt)}
               </Text>
               {t.status ? (
                 <StatusBadge value={prayerTestimonyStatus[t.status]} dot />

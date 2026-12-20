@@ -155,6 +155,8 @@ export interface AdminPrayerTestimony {
   media: PrayerTestimonyMedia | null;
   anonymous: boolean;
   displayName: string;
+  /** Ville facultative saisie par le fidèle, affichée sous le témoignage publié */
+  city?: string | null;
   status: PrayerTestimonyStatus | null;
   rejectionReason: string | null;
   hidden: boolean;
