@@ -59,7 +59,7 @@ export function AutoDubStart({
         </Text>
       </Group>
       <Text size="sm" c="dimmed">
-        {t('dubs.auto.explain')}
+        {state.auto.autoPublish === false ? t('dubs.auto.explain') : t('dubs.auto.explainAuto')}
       </Text>
       {ready ? (
         <>
@@ -100,7 +100,9 @@ export function AutoTrackPanel({
   const [restarting, setRestarting] = useState(false);
   const [voice, setVoice] = useState<AiVoice>(track.voice ?? 'male');
   const needed = listenNeeded(state.mediaDurationSec);
-  const heard = listened >= needed;
+  // Publication automatique (défaut) : aucune écoute exigée, l'église peut écouter et retirer
+  const autoPublish = state.auto.autoPublish !== false;
+  const heard = autoPublish || listened >= needed;
 
   const toggle = useMutation({
     mutationFn: (publish: boolean) => (publish ? publishDub(teachingId, language, true) : unpublishDub(teachingId, language)),
@@ -162,14 +164,14 @@ export function AutoTrackPanel({
         </Badge>
         {ready && (
           <Badge variant="light" color={track.published ? 'green' : 'yellow'}>
-            {track.published ? t('dubs.published') : t('dubs.auto.notPublished')}
+            {track.published ? t('dubs.published') : autoPublish ? t('dubs.withdrawn') : t('dubs.auto.notPublished')}
           </Badge>
         )}
       </Group>
 
       {busy && (
         <Text size="sm" c="dimmed">
-          {t('dubs.auto.processingHint')}
+          {t('dubs.auto.processingHint')} {autoPublish && track.published ? t('dubs.auto.publishedWhenReady') : ''}
         </Text>
       )}
       {track.status === 'FAILED' && (
@@ -196,7 +198,7 @@ export function AutoTrackPanel({
             video={track.previewUrl.includes('-video/')}
             onListened={(sec) => setListened((v) => Math.max(v, sec))}
           />
-          {!track.published && (
+          {!track.published && !autoPublish && (
             <>
               <Text size="xs" c={heard ? 'dimmed' : undefined}>
                 <IconHeadphones size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} />
@@ -217,7 +219,7 @@ export function AutoTrackPanel({
         <Stack gap="xs">
           <VoicePicker value={voice} onChange={setVoice} voices={state.auto.voices} />
           <Text size="xs" c="dimmed">
-            {t('dubs.auto.restartHint')}
+            {autoPublish ? t('dubs.auto.restartHintAuto') : t('dubs.auto.restartHint')}
           </Text>
           <Group gap="xs">
             <Button size="xs" loading={restart.isPending} onClick={() => restart.mutate()}>
@@ -233,7 +235,7 @@ export function AutoTrackPanel({
       {!busy && !restarting && (
         <Group gap="xs">
           {ready && !track.published && (
-            <Button size="xs" disabled={!confirmed} loading={toggle.isPending} onClick={() => toggle.mutate(true)}>
+            <Button size="xs" disabled={!autoPublish && !confirmed} loading={toggle.isPending} onClick={() => toggle.mutate(true)}>
               {t('dubs.publish')}
             </Button>
           )}

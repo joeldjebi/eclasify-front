@@ -2589,7 +2589,10 @@
       "languages": {
         "fr": "French",
         "en": "English"
-      }
+      },
+      "explainAuto": "A synthetic voice reads the subtitle translation, in time with the message. The dubbing is published as soon as it’s ready, labeled “Automatic dubbing”; you can listen to it and withdraw it at any time.",
+      "publishedWhenReady": "It will be published automatically as soon as it’s ready.",
+      "restartHintAuto": "The dubbing is redone with the current subtitles, then published as soon as it’s ready."
     }
   }
 }

@@ -30,7 +30,8 @@ export interface DubsState {
   originalLanguage: DubLanguage;
   mediaDurationSec: number | null;
   /** Doublage automatique : la voix lit les sous-titres de `language` */
-  auto: { enabled: boolean; voices: AiVoice[]; language: DubLanguage; subtitlesReady: boolean };
+  /** autoPublish : publié dès qu'il est prêt (sinon l'église l'écoute puis le publie) */
+  auto: { enabled: boolean; autoPublish?: boolean; voices: AiVoice[]; language: DubLanguage; subtitlesReady: boolean };
   tracks: DubTrack[];
 }
 

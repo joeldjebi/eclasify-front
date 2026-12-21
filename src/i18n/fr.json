@@ -2589,7 +2589,10 @@
       "languages": {
         "fr": "français",
         "en": "anglais"
-      }
+      },
+      "explainAuto": "Une voix de synthèse lit la traduction des sous-titres, au rythme du message. Le doublage est publié dès qu’il est prêt, avec la mention « Doublage automatique » ; vous pouvez l’écouter et le retirer à tout moment.",
+      "publishedWhenReady": "Il sera publié automatiquement dès qu’il sera prêt.",
+      "restartHintAuto": "Le doublage est refait avec les sous-titres actuels, puis publié dès qu’il est prêt."
     }
   }
 }
