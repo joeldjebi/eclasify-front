@@ -14,10 +14,10 @@ import {
   IconArrowsExchange,
   IconCash,
   IconCoins,
-  IconSeeding,
   IconWallet,
   IconX,
 } from "@tabler/icons-react";
+import { IconHandHeart } from "@/components/IconHandHeart";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
@@ -63,7 +63,7 @@ const STATUSES: WithdrawalStatus[] = [
   "CANCELLED",
 ];
 
-/** Semences reçues, solde retirable par branche et demandes de retrait (rôles finance). */
+/** Dons reçus, solde retirable par branche et demandes de retrait (rôles finance). */
 export function SeedsPage() {
   const { org } = useOrg();
   const { t } = useT();
@@ -501,7 +501,7 @@ export function SeedsPage() {
           }
         >
           <Tabs.List mb="md">
-            <Tabs.Tab value="seeds" leftSection={<IconSeeding size={16} />}>
+            <Tabs.Tab value="seeds" leftSection={<IconHandHeart size={16} />}>
               {t("seeds.tabs.seeds")}
             </Tabs.Tab>
             <Tabs.Tab value="withdrawals" leftSection={<IconCash size={16} />}>
@@ -527,7 +527,7 @@ export function SeedsPage() {
               search={{ placeholder: t("seeds.seedsTable.search") }}
               filters={dateFilters(seedTable)}
               empty={{
-                icon: IconSeeding,
+                icon: IconHandHeart,
                 title: t("seeds.seedsTable.emptyTitle"),
                 description:
                   seedTable.isFiltered || branchId

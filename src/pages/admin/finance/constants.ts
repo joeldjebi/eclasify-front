@@ -10,7 +10,7 @@ export const txStatus: Record<TxStatus, { label: string; color: string }> = {
 };
 
 export const txType: Record<TxType, string> = {
-  SEED: 'Semence',
+  SEED: 'Don',
   PURCHASE: 'Achat',
   TICKET: 'Billet',
   INTERCESSOR_OFFERING: 'Offrande intercesseur',

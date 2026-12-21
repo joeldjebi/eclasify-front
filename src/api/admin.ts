@@ -471,7 +471,7 @@ export interface AdminOrgPayment {
 
 export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
   currency: OrgCurrency;
-  /** Type demandé ; null : semences, achats et billets */
+  /** Type demandé ; null : dons, achats et billets */
   type: string | null;
   summary: {
     byStatus: { status: PaymentStatus; count: number; amount: number }[];
@@ -485,7 +485,7 @@ export interface AdminOrgFinances extends Paginated<AdminOrgPayment> {
     shop: { count: number; price: number; total: number };
     /** Frais de service des paiements réussis : payés par les fidèles / pris en charge par le ministère */
     serviceFeesSplit: { payers: number; ministry: number };
-    /** 12 derniers mois : semences et achats (prix) */
+    /** 12 derniers mois : dons et achats (prix) */
     monthly: { month: string; type: 'SEED' | 'PURCHASE'; count: number; amount: number }[];
     withdrawals: {
       byStatus: { status: string; count: number; amount: number; fees: number; net: number }[];

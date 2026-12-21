@@ -71,7 +71,7 @@ export function AdminOrganizationsPage() {
 
   return (
     <>
-      <PageHeader title="Ministères" description="Vérifiez les ministères avant qu'ils puissent publier et recevoir des semences." />
+      <PageHeader title="Ministères" description="Vérifiez les ministères avant qu'ils puissent publier et recevoir des dons." />
       <Group mb="md">
         <FilterChips
           label="Statut de vérification"

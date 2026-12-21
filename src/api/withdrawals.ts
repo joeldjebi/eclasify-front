@@ -1,4 +1,4 @@
-// Semences, soldes et retraits : console du ministère (/organizations/:id/…) et console Super Admin (/admin/withdrawals).
+// Dons, soldes et retraits : console du ministère (/organizations/:id/…) et console Super Admin (/admin/withdrawals).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Paginated } from "./types";
@@ -53,11 +53,11 @@ export interface OrgBalances {
 export interface OrgSeedRow {
   id: string;
   reference: string;
-  /** Prix de la semence (hors frais de service) */
+  /** Prix du don (hors frais de service) */
   amount: number;
   /** Retiré du prix : frais de service pris en charge par le ministère, ou ancienne commission */
   commission: number;
-  /** Frais de service de la semence, quel que soit le payeur */
+  /** Frais de service du don, quel que soit le payeur */
   serviceFee: number;
   /** null : ancien paiement (commission) */
   feeBearer: 'PAYER' | 'ORGANIZATION' | null;

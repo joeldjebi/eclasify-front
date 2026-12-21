@@ -161,7 +161,7 @@
     "verificationNote": "Note from the team: {note}",
     "verificationLink": "Send or track my documents",
     "prayers": "Prayers",
-    "seeds": "Seeds",
+    "seeds": "Donations",
     "shop": "Shop"
   },
   "activity": {
@@ -596,7 +596,7 @@
     "contentApproval": "Content approval",
     "enabled": "On",
     "disabled": "Off",
-    "seeds": "Seeds",
+    "seeds": "Donations",
     "topEmpty": "No qualified listeners, likes or shares over this period yet.",
     "listenersCount_one": "{count} listener",
     "listenersCount_other": "{count} listeners",
@@ -871,7 +871,7 @@
       "scheduledTitle": "Deletion scheduled",
       "scheduledBody": "Your account will be deleted on {date}. You have been signed out of your other devices.",
       "cancel": "Cancel deletion",
-      "explanation": "Your profile, photo, team roles, follows and comments will be erased. Messages remain published by your ministry; seed receipts are kept without your name or number, for the churches’ accounting.",
+      "explanation": "Your profile, photo, team roles, follows and comments will be erased. Messages remain published by your ministry; donation receipts are kept without your name or number, for the churches’ accounting.",
       "blockedTitle": "One step before deleting your account",
       "blockedBody": "You are the only administrator of these ministries. First appoint another administrator (Team page), then try again:",
       "modalTitle": "Confirm account deletion",
@@ -1268,8 +1268,8 @@
     "tiktokHelp": "Without the @; you can also paste your profile link.",
     "approval": "Approve branch messages before publishing",
     "approvalHelp": "Messages published by preachers and branch leaders will wait for an administrator’s approval.",
-    "financialMode": "How seeds are shared between branches",
-    "seedsSoon": "Seeds will be available once payments are integrated.",
+    "financialMode": "How donations are shared between branches",
+    "seedsSoon": "Donations will be available once payments are integrated.",
     "wrongPlatform": "This doesn’t look like a {platform} link. Example: {example}",
     "fullUrl": "Paste the full address, for example {example}",
     "logo": {
@@ -1294,12 +1294,12 @@
       "payer": "The member pays the fees (you receive 100%)",
       "organization": "My church covers the fees",
       "kind": {
-        "seed": "Seeds",
+        "seed": "Donations",
         "shop": "Shop",
         "ticket": "Tickets"
       },
       "item": {
-        "seed": "Seed",
+        "seed": "Donation",
         "shop": "Item",
         "ticket": "Ticket"
       },
@@ -2118,25 +2118,25 @@
     }
   },
   "seeds": {
-    "title": "Seeds",
-    "description": "The seeds your branches received, the balance you can withdraw and your withdrawal requests.",
+    "title": "Donations",
+    "description": "The donations your branches received, the balance you can withdraw and your withdrawal requests.",
     "requestWithdrawal": "Request a withdrawal",
     "allBranches": "All branches",
     "branchLabel": "Branch",
     "cards": {
       "available": "Available to withdraw",
-      "availableHint": "Seeds received, service fees you cover deducted",
+      "availableHint": "Donations received, service fees you cover deducted",
       "reserved": "Withdrawals in progress",
       "reservedHint": "Amount held by your unfinished requests",
       "received": "Total received (net)",
       "receivedHint": "Since the beginning, service fees you cover deducted"
     },
     "tabs": {
-      "seeds": "Seeds",
+      "seeds": "Donations",
       "withdrawals": "Withdrawals"
     },
     "blocked": {
-      "notVerified": "Withdrawals are reserved for verified ministries. Complete your ministry’s verification to withdraw your seeds.",
+      "notVerified": "Withdrawals are reserved for verified ministries. Complete your ministry’s verification to withdraw your donations.",
       "active": "A withdrawal request is already in progress for this branch. Wait for it to be processed or cancel it.",
       "belowMin": "The available balance is below the minimum withdrawal ({min}).",
       "noBalance": "There is no available balance to withdraw yet."
@@ -2153,12 +2153,12 @@
       "anonymous": "Anonymous",
       "search": "Search a believer, a reference, a teaching…",
       "reference": "Reference",
-      "unitOne": "seed",
-      "unitOther": "seeds",
-      "emptyTitle": "No seeds yet",
-      "emptyDescription": "Your believers’ seeds will appear here as soon as the first gifts arrive.",
-      "emptyFiltered": "No seeds match these filters.",
-      "exportName": "seeds",
+      "unitOne": "donation",
+      "unitOther": "donations",
+      "emptyTitle": "No donations yet",
+      "emptyDescription": "Your believers’ donations will appear here as soon as the first gifts arrive.",
+      "emptyFiltered": "No donations match these filters.",
+      "exportName": "donations",
       "feePaidByPayer": "Paid by the member"
     },
     "withdrawalsTable": {
@@ -2207,7 +2207,7 @@
     },
     "modal": {
       "title": "Request a withdrawal",
-      "intro": "Eclesify pays the net amount (withdrawal fee deducted, if any) to the account you indicate once the request has been reviewed. This fee is in addition to the service fees already included on each seed.",
+      "intro": "Eclesify pays the net amount (withdrawal fee deducted, if any) to the account you indicate once the request has been reviewed. This fee is in addition to the service fees already included on each donation.",
       "branch": "Branch",
       "branchAvailable": "{name} — {amount} available",
       "amount": "Amount to withdraw",

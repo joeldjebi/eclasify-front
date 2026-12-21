@@ -32,7 +32,7 @@ type Choices = Record<Kind, FeeBearer>;
 const KINDS: Kind[] = ["seed", "shop", "ticket"];
 const EXAMPLE_PRICE = 10000;
 
-/** Paramètres du ministère : qui paie les frais de service (semences, boutique, billets). */
+/** Paramètres du ministère : qui paie les frais de service (dons, boutique, billets). */
 export function ServiceFeesCard({ orgId }: { orgId: string }) {
   const { t } = useT();
   const queryClient = useQueryClient();

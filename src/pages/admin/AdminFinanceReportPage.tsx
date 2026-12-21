@@ -231,7 +231,7 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
     ...(
       [
         ['inflows', 'Encaissé total'],
-        ['seed', 'Dont semences'],
+        ['seed', 'Dont dons'],
         ['purchase', 'Dont achats'],
         ['ticket', 'Dont billets'],
         ['offering', 'Dont offrandes intercesseurs'],
@@ -293,11 +293,11 @@ function CurrencyBlock({ c, showTitle, compare }: { c: CurrencyReport; showTitle
       <Section title="Entrées : encaissé auprès des fidèles">
         <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }}>
           <Kpi label="Encaissé total" value={i.total} prev={pv?.inflows.total} money={money} hint={`${formatNumber(i.count)} paiement(s) réussi(s)`} tone="teal" />
-          <Kpi label="Semences" value={i.byType.SEED.total} prev={pv?.inflows.byType.SEED.total} money={money} hint={`${formatNumber(i.byType.SEED.count)} semence(s)`} />
+          <Kpi label="Dons" value={i.byType.SEED.total} prev={pv?.inflows.byType.SEED.total} money={money} hint={`${formatNumber(i.byType.SEED.count)} don(s)`} />
           <Kpi label="Achats boutique" value={i.byType.PURCHASE.total} prev={pv?.inflows.byType.PURCHASE.total} money={money} hint={`${formatNumber(i.byType.PURCHASE.count)} achat(s)`} />
           <Kpi label="Billets" value={i.byType.TICKET.total} prev={pv?.inflows.byType.TICKET.total} money={money} hint={`${formatNumber(i.byType.TICKET.count)} billet(s)`} />
           <Kpi label="Offrandes aux intercesseurs" value={i.byType.INTERCESSOR_OFFERING?.total ?? 0} prev={pv?.inflows.byType.INTERCESSOR_OFFERING?.total} money={money} hint={`${formatNumber(i.byType.INTERCESSOR_OFFERING?.count ?? 0)} offrande(s)`} />
-          <Kpi label="Dont prix" value={i.price} prev={pv?.inflows.price} money={money} hint="semences, articles et billets" />
+          <Kpi label="Dont prix" value={i.price} prev={pv?.inflows.price} money={money} hint="dons, articles et billets" />
           <Kpi label="Dont frais de service facturés" value={i.payerFees} prev={pv?.inflows.payerFees} money={money} hint="payés en plus du prix par les fidèles" />
         </SimpleGrid>
       </Section>

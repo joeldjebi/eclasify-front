@@ -94,7 +94,7 @@ export function OverviewTab({
                 {formatDate(org.createdAt)}
                 {org.verifiedAt ? ` · vérifié le ${formatDate(org.verifiedAt)}` : ''}
               </InfoRow>
-              <InfoRow label="Gestion des semences" icon={IconCoins}>
+              <InfoRow label="Gestion des dons" icon={IconCoins}>
                 {financialModeLabels[org.financialMode]}
                 {org.financialMode === 'SHARED' && org.parentSharePercent ? ` (${org.parentSharePercent} % pour l’église mère)` : ''}
               </InfoRow>

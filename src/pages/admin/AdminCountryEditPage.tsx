@@ -342,14 +342,14 @@ export function AdminCountryEditPage() {
               </Radio.Group>
               {form.values.providerFeesPaidBy === 'PAYER' && (
                 <Text size="sm" c="orange" fw={500}>
-                  Les taux semences, boutique et billets ci-dessous ne s’appliquent pas tant que le fidèle paie les frais FineoPay : aucun frais de service n’est ajouté, quels que soient les taux et le choix des ministères. Les frais de retrait restent appliqués.
+                  Les taux des dons, de la boutique et des billets ci-dessous ne s’appliquent pas tant que le fidèle paie les frais FineoPay : aucun frais de service n’est ajouté, quels que soient les taux et le choix des ministères. Les frais de retrait restent appliqués.
                 </Text>
               )}
               <Text size="sm" c="dimmed">
-                Frais de service = frais FineoPay + commission Eclesify. Ils se calculent toujours sur le prix (semence, article, billet), arrondis au franc supérieur. Chaque ministère choisit s’il les fait payer au fidèle ou s’il les prend en charge.
+                Frais de service = frais FineoPay + commission Eclesify. Ils se calculent toujours sur le prix (don, article, billet), arrondis au franc supérieur. Chaque ministère choisit s’il les fait payer au fidèle ou s’il les prend en charge.
               </Text>
               <SimpleGrid cols={{ base: 1, sm: 5 }}>
-                <NumberInput label={isPsp ? 'Semences, Mobile Money (%)' : 'Semences (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
+                <NumberInput label={isPsp ? 'Dons, Mobile Money (%)' : 'Dons (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('seedServiceFeeRate')} />
                 <NumberInput label={isPsp ? 'Boutique, Mobile Money (%)' : 'Boutique (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('shopServiceFeeRate')} />
                 <NumberInput label={isPsp ? 'Billets, Mobile Money (%)' : 'Billets (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('ticketServiceFeeRate')} />
                 <NumberInput label={isPsp ? 'Frais de service offrandes, Mobile Money (%)' : 'Frais de service offrandes (%)'} disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('offeringServiceFeeRate')} />
@@ -378,7 +378,7 @@ export function AdminCountryEditPage() {
                     Avec FineoPay PSP le moyen de paiement est choisi avant de payer : les frais peuvent dépendre de son type. Les taux ci-dessus s’appliquent au Mobile Money, ceux-ci aux cartes.
                   </Text>
                   <SimpleGrid cols={{ base: 1, sm: 3 }}>
-                    <NumberInput label="Semences, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardSeedServiceFeeRate')} />
+                    <NumberInput label="Dons, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardSeedServiceFeeRate')} />
                     <NumberInput label="Boutique, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardShopServiceFeeRate')} />
                     <NumberInput label="Billets, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardTicketServiceFeeRate')} />
                     <NumberInput label="Frais de service offrandes, carte (%)" disabled={!feesActive} min={0} max={50} decimalScale={2} {...form.getInputProps('cardOfferingServiceFeeRate')} />
@@ -392,12 +392,12 @@ export function AdminCountryEditPage() {
               </Text>
               <Text size="sm">
                 {feesActive ? '' : '(Désactivé en mode fidèle : aucun frais de service n’est ajouté.) '}
-                Exemple pour {formatMoney(10000, form.values.currencySymbol)} : semence, frais{' '}
+                Exemple pour {formatMoney(10000, form.values.currencySymbol)} : don, frais{' '}
                 {formatMoney(serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0), form.values.currencySymbol)} ; boutique, frais{' '}
                 {formatMoney(serviceFeeOf(10000, Number(form.values.shopServiceFeeRate) || 0), form.values.currencySymbol)} ; billet, frais{' '}
                 {formatMoney(serviceFeeOf(10000, Number(form.values.ticketServiceFeeRate) || 0), form.values.currencySymbol)}.
                 {typeof form.values.providerFeeRate === 'number' && form.values.providerFeeRate > 0
-                  ? ` Sur une semence de 10 000, part FineoPay estimée : ${formatMoney(
+                  ? ` Sur un don de 10 000, part FineoPay estimée : ${formatMoney(
                       Math.min(
                         Math.round(((10000 + serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0)) * form.values.providerFeeRate) / 100),
                         serviceFeeOf(10000, Number(form.values.seedServiceFeeRate) || 0),
@@ -408,7 +408,7 @@ export function AdminCountryEditPage() {
               </Text>
             </Stack>
             <SimpleGrid cols={{ base: 1, sm: 3 }}>
-              <TagsInput label="Montants suggérés pour une semence" description="Entrée pour valider chaque montant" {...form.getInputProps('suggestedAmounts')} />
+              <TagsInput label="Montants suggérés pour un don" description="Entrée pour valider chaque montant" {...form.getInputProps('suggestedAmounts')} />
               <NumberInput label="Montant minimum" min={1} thousandSeparator=" " {...form.getInputProps('minAmount')} />
               <NumberInput label="Montant maximum" min={1} thousandSeparator=" " {...form.getInputProps('maxAmount')} />
             </SimpleGrid>

@@ -20,7 +20,7 @@ export const payoutMethodLabels: Record<PayoutMethod, string> = {
 };
 
 export const ledgerTypeLabels: Record<string, string> = {
-  PAYMENT_RECEIVED: "Semence reçue",
+  PAYMENT_RECEIVED: "Don reçu",
   PLATFORM_COMMISSION: "Commission",
   PROVIDER_FEE: "Frais du prestataire",
   PARENT_SHARE_OUT: "Part reversée",

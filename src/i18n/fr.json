@@ -161,7 +161,7 @@
     "verificationNote": "Note de l’équipe : {note}",
     "verificationLink": "Envoyer ou suivre mes documents",
     "prayers": "Prières",
-    "seeds": "Semences",
+    "seeds": "Dons",
     "shop": "Boutique"
   },
   "activity": {
@@ -596,7 +596,7 @@
     "contentApproval": "Validation des contenus",
     "enabled": "Activée",
     "disabled": "Désactivée",
-    "seeds": "Semences",
+    "seeds": "Dons",
     "topEmpty": "Pas encore d’auditeurs qualifiés, de J’aime ni de partages sur la période.",
     "listenersCount_one": "{count} auditeur",
     "listenersCount_other": "{count} auditeurs",
@@ -871,7 +871,7 @@
       "scheduledTitle": "Suppression programmée",
       "scheduledBody": "Votre compte sera supprimé le {date}. Vous avez été déconnecté de vos autres appareils.",
       "cancel": "Annuler la suppression",
-      "explanation": "Votre profil, votre photo, vos rôles dans les équipes, vos abonnements et vos commentaires seront effacés. Les enseignements restent publiés par votre ministère ; les reçus de semences sont conservés sans votre nom ni votre numéro, pour la comptabilité des églises.",
+      "explanation": "Votre profil, votre photo, vos rôles dans les équipes, vos abonnements et vos commentaires seront effacés. Les enseignements restent publiés par votre ministère ; les reçus de dons sont conservés sans votre nom ni votre numéro, pour la comptabilité des églises.",
       "blockedTitle": "Une étape avant de supprimer votre compte",
       "blockedBody": "Vous êtes le seul administrateur de ces ministères. Nommez d’abord un autre administrateur (page Équipe), puis réessayez :",
       "modalTitle": "Confirmer la suppression du compte",
@@ -1268,8 +1268,8 @@
     "tiktokHelp": "Sans le @ ; vous pouvez aussi coller le lien de votre profil.",
     "approval": "Valider les enseignements des branches avant publication",
     "approvalHelp": "Les enseignements publiés par les prédicateurs et responsables de branche attendront l’accord d’un administrateur.",
-    "financialMode": "Répartition des semences entre branches",
-    "seedsSoon": "Les semences seront disponibles avec l’intégration du paiement.",
+    "financialMode": "Répartition des dons entre branches",
+    "seedsSoon": "Les dons seront disponibles avec l’intégration du paiement.",
     "wrongPlatform": "Ce lien ne semble pas être un lien {platform}. Exemple : {example}",
     "fullUrl": "Collez l’adresse complète, par exemple {example}",
     "logo": {
@@ -1294,12 +1294,12 @@
       "payer": "Le fidèle paie les frais (vous recevez 100 %)",
       "organization": "Mon église prend les frais en charge",
       "kind": {
-        "seed": "Semences",
+        "seed": "Dons",
         "shop": "Boutique",
         "ticket": "Billets"
       },
       "item": {
-        "seed": "Semence",
+        "seed": "Don",
         "shop": "Article",
         "ticket": "Billet"
       },
@@ -2118,25 +2118,25 @@
     }
   },
   "seeds": {
-    "title": "Semences",
-    "description": "Les semences reçues par vos branches, le solde que vous pouvez retirer et vos demandes de retrait.",
+    "title": "Dons",
+    "description": "Les dons reçus par vos branches, le solde que vous pouvez retirer et vos demandes de retrait.",
     "requestWithdrawal": "Demander un retrait",
     "allBranches": "Toutes les branches",
     "branchLabel": "Branche",
     "cards": {
       "available": "Disponible au retrait",
-      "availableHint": "Semences reçues, frais de service pris en charge déduits",
+      "availableHint": "Dons reçus, frais de service pris en charge déduits",
       "reserved": "Retraits en cours",
       "reservedHint": "Montant réservé par vos demandes non terminées",
       "received": "Total reçu (net)",
       "receivedHint": "Depuis le début, frais de service pris en charge déduits"
     },
     "tabs": {
-      "seeds": "Semences",
+      "seeds": "Dons",
       "withdrawals": "Retraits"
     },
     "blocked": {
-      "notVerified": "Les retraits sont réservés aux ministères vérifiés. Terminez la vérification de votre ministère pour pouvoir retirer vos semences.",
+      "notVerified": "Les retraits sont réservés aux ministères vérifiés. Terminez la vérification de votre ministère pour pouvoir retirer vos dons.",
       "active": "Une demande de retrait est déjà en cours pour cette branche. Attendez qu’elle soit traitée ou annulez-la.",
       "belowMin": "Le solde disponible est inférieur au minimum de retrait ({min}).",
       "noBalance": "Aucun solde disponible à retirer pour le moment."
@@ -2153,12 +2153,12 @@
       "anonymous": "Anonyme",
       "search": "Rechercher un fidèle, une référence, un enseignement…",
       "reference": "Référence",
-      "unitOne": "semence",
-      "unitOther": "semences",
-      "emptyTitle": "Aucune semence",
-      "emptyDescription": "Les semences de vos fidèles apparaîtront ici dès les premiers dons.",
-      "emptyFiltered": "Aucune semence ne correspond à ces filtres.",
-      "exportName": "semences",
+      "unitOne": "don",
+      "unitOther": "dons",
+      "emptyTitle": "Aucun don",
+      "emptyDescription": "Les dons de vos fidèles apparaîtront ici dès leur arrivée.",
+      "emptyFiltered": "Aucun don ne correspond à ces filtres.",
+      "exportName": "dons",
       "feePaidByPayer": "Payés par le fidèle"
     },
     "withdrawalsTable": {
@@ -2207,7 +2207,7 @@
     },
     "modal": {
       "title": "Demander un retrait",
-      "intro": "Eclesify verse le montant net (frais de retrait déduits, s’il y en a) sur le compte indiqué après examen de la demande. Ces frais s’ajoutent aux frais de service déjà prévus sur chaque semence.",
+      "intro": "Eclesify verse le montant net (frais de retrait déduits, s’il y en a) sur le compte indiqué après examen de la demande. Ces frais s’ajoutent aux frais de service déjà prévus sur chaque don.",
       "branch": "Branche",
       "branchAvailable": "{name} — {amount} disponible",
       "amount": "Montant à retirer",

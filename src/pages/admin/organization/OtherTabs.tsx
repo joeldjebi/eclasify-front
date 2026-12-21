@@ -1,6 +1,7 @@
 import { BarChart } from '@mantine/charts';
 import { Alert, Anchor, Card, Code, Collapse, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
-import { IconArrowsExchange, IconCoins, IconEye, IconHistory, IconInfoCircle, IconSeeding, IconShoppingBag, IconWallet } from '@tabler/icons-react';
+import { IconArrowsExchange, IconCoins, IconEye, IconHistory, IconInfoCircle, IconShoppingBag, IconWallet } from '@tabler/icons-react';
+import { IconHandHeart } from '@/components/IconHandHeart';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import dayjs from 'dayjs';
@@ -31,7 +32,7 @@ const paymentStatusLabels: Record<PaymentStatus, { label: string; color: string 
 
 const PAYMENT_FILTERS = { type: '', status: '' };
 
-/** Finances : cartes (semences, boutique, frais, portefeuilles, retraits), courbe mensuelle et transactions du ministère. */
+/** Finances : cartes (dons, boutique, frais, portefeuilles, retraits), courbe mensuelle et transactions du ministère. */
 export function FinancesTab({ orgId, overview }: { orgId: string; overview: AdminOrgOverview | undefined }) {
   const navigate = useNavigate();
   const table = useTableState({ prefix: 'f_', defaultFilters: PAYMENT_FILTERS });
@@ -54,12 +55,12 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
   const inProgress = (byStatus('INITIATED')?.count ?? 0) + (byStatus('PENDING')?.count ?? 0);
   const notCompleted = (byStatus('FAILED')?.count ?? 0) + (byStatus('EXPIRED')?.count ?? 0);
 
-  // 12 derniers mois : semences et ventes boutique (prix des paiements réussis)
+  // 12 derniers mois : dons et ventes boutique (prix des paiements réussis)
   const months = Array.from({ length: 12 }, (_, i) => dayjs().startOf('month').subtract(11 - i, 'month'));
   const chart = months.map((m) => {
     const key = m.format('YYYY-MM');
     const at = (type: 'SEED' | 'PURCHASE') => s?.monthly.find((x) => x.month === key && x.type === type)?.amount ?? 0;
-    return { mois: m.locale('fr').format('MMM YY'), Semences: at('SEED'), Ventes: at('PURCHASE') };
+    return { mois: m.locale('fr').format('MMM YY'), Dons: at('SEED'), Ventes: at('PURCHASE') };
   });
 
   const columns: DataTableColumn<AdminOrgPayment>[] = [
@@ -159,11 +160,11 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
         ) : (
           <>
             <KpiTile
-              label="Semences reçues"
-              icon={IconSeeding}
+              label="Dons reçus"
+              icon={IconHandHeart}
               color="teal"
               value={money(s.seeds.price)}
-              caption={`${formatNumber(s.seeds.count)} semence(s) · ${money(s.seeds.total)} payés par les fidèles`}
+              caption={`${formatNumber(s.seeds.count)} don(s) · ${money(s.seeds.total)} payés par les fidèles`}
             />
             <KpiTile
               label="Ventes boutique"
@@ -221,7 +222,7 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
 
       <Card>
         <Title order={4} mb="xs">
-          Semences et ventes sur 12 mois
+          Dons et ventes sur 12 mois
         </Title>
         <BarChart
           h={240}
@@ -230,7 +231,7 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
           withLegend
           legendProps={{ verticalAlign: 'bottom', height: 40 }}
           series={[
-            { name: 'Semences', color: 'teal.6' },
+            { name: 'Dons', color: 'teal.6' },
             { name: 'Ventes', color: 'violet.6' },
           ]}
           gridAxis="y"
@@ -291,7 +292,7 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
 
       <div>
         <Group mb="md" justify="space-between" wrap="wrap">
-          <Title order={4}>Transactions (semences et achats)</Title>
+          <Title order={4}>Transactions (dons et achats)</Title>
           <Group gap="md" wrap="wrap">
             <FilterChips
               label="Type"
@@ -299,7 +300,7 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
               onChange={(v) => table.setFilter('type', v)}
               options={[
                 { value: '', label: 'Tous' },
-                { value: 'SEED', label: 'Semences' },
+                { value: 'SEED', label: 'Dons' },
                 { value: 'PURCHASE', label: 'Achats' },
               ]}
             />
@@ -332,9 +333,9 @@ export function FinancesTab({ orgId, overview }: { orgId: string; overview: Admi
           onRowClick={(p) => navigate(`/admin/transactions?open=${p.id}`)}
           rowActions={(p) => [{ label: 'Voir le détail du paiement', icon: IconEye, onClick: () => navigate(`/admin/transactions?open=${p.id}`) }]}
           empty={{
-            icon: IconSeeding,
+            icon: IconHandHeart,
             title: table.isFiltered ? 'Aucune transaction avec ces filtres' : 'Aucune transaction pour l’instant',
-            description: table.isFiltered ? 'Choisissez un autre type ou statut.' : 'Les semences et les achats des fidèles apparaîtront ici.',
+            description: table.isFiltered ? 'Choisissez un autre type ou statut.' : 'Les dons et les achats des fidèles apparaîtront ici.',
           }}
           exportName="transactions-ministere"
         />

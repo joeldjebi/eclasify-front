@@ -76,7 +76,7 @@ export function BranchesTab({ orgId, currency, openTab }: { orgId: string; curre
     { key: 'listens', header: 'Écoutes', numeric: true, sortable: true, visibleFrom: 'md', value: (b) => b.listens },
     {
       key: 'seeds',
-      header: 'Semences',
+      header: 'Dons',
       numeric: true,
       sortable: true,
       visibleFrom: 'lg',

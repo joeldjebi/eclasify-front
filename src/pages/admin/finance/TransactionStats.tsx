@@ -137,7 +137,7 @@ export function TransactionStats({ stats, loading, money }: { stats: TxStats | u
                     </Table.Tr>
                   ))}
               </TopCard>
-              <TopCard title="Top 10 des enseignements (semences)" empty={stats.topTeachings.every((r) => r.currency !== cur)}>
+              <TopCard title="Top 10 des enseignements (dons)" empty={stats.topTeachings.every((r) => r.currency !== cur)}>
                 {stats.topTeachings
                   .filter((r) => r.currency === cur)
                   .map((r) => (

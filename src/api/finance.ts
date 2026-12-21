@@ -1,4 +1,4 @@
-// Console Super Admin : transactions (semences, achats, billets) et bilan financier.
+// Console Super Admin : transactions (dons, achats, billets) et bilan financier.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from './client';
 import type { Country, Paginated } from './types';

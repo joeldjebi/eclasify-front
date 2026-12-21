@@ -36,7 +36,7 @@ export function AdminCountriesPage() {
       render: (c) =>
         c.providerFeesPaidBy === 'PLATFORM' ? (
         <Text size="sm">
-          Semences {Number(c.seedServiceFeeRate)} % · Boutique {Number(c.shopServiceFeeRate)} % · Billets {Number(c.ticketServiceFeeRate)} %
+          Dons {Number(c.seedServiceFeeRate)} % · Boutique {Number(c.shopServiceFeeRate)} % · Billets {Number(c.ticketServiceFeeRate)} %
         </Text>
         ) : (
           <Text size="sm" c="dimmed">

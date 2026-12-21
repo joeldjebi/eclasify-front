@@ -35,7 +35,7 @@ const PRESET_OPTIONS = [
   { value: 'year', label: 'Cette année' },
 ];
 
-/** Transactions : semences, achats et billets de tous les ministères, avec statistiques de la période. */
+/** Transactions : dons, achats et billets de tous les ministères, avec statistiques de la période. */
 export function AdminTransactionsPage() {
   const table = useTableState({ defaultFilters: DEFAULT_FILTERS, defaultSort: { key: 'createdAt', direction: 'desc' } });
   const f = table.filters;
@@ -222,7 +222,7 @@ export function AdminTransactionsPage() {
     <>
       <PageHeader
         title="Transactions"
-        description="Semences, achats de la boutique et billets de tous les ministères : statistiques de la période, liste complète et détail de chaque paiement."
+        description="Dons, achats de la boutique et billets de tous les ministères : statistiques de la période, liste complète et détail de chaque paiement."
       />
       <TransactionStats stats={stats.data} loading={stats.isLoading} money={money} />
       <DataTable
@@ -269,7 +269,7 @@ export function AdminTransactionsPage() {
         empty={{
           icon: IconArrowsExchange,
           title: table.isFiltered ? 'Aucune transaction' : 'Aucune transaction pour le moment',
-          description: table.isFiltered ? 'Aucune transaction ne correspond à ces filtres.' : 'Les semences et les achats des fidèles apparaîtront ici.',
+          description: table.isFiltered ? 'Aucune transaction ne correspond à ces filtres.' : 'Les dons et les achats des fidèles apparaîtront ici.',
         }}
         exportName="transactions"
         toolbar

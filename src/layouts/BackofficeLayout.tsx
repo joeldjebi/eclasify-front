@@ -13,13 +13,13 @@ import {
   IconMicrophone,
   IconPlaylist,
   IconPlus,
-  IconSeeding,
   IconSettings,
   IconShoppingBag,
   IconShieldCheck,
   IconSitemap,
   IconUsers,
 } from '@tabler/icons-react';
+import { IconHandHeart } from '@/components/IconHandHeart';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
@@ -60,7 +60,7 @@ export function BackofficeLayout() {
   const canPray = myRolesEarly.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN' || r.role === 'PRAYER_TEAM');
   const prayerOnly = canPray && !myRolesEarly.some((r) => r.role !== 'PRAYER_TEAM');
   const prayerAdmin = myRolesEarly.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN');
-  // Semences et retraits : administrateurs, responsables de branche et trésoriers
+  // Dons et retraits : administrateurs, responsables de branche et trésoriers
   const canFinance = myRolesEarly.some((r) => r.role === 'ORG_ADMIN' || r.role === 'BRANCH_ADMIN' || r.role === 'TREASURER');
   const prayerSummary = usePrayerSummary(orgId, canPray);
   const pendingWall = usePendingWall(orgId, prayerAdmin);
@@ -110,7 +110,7 @@ export function BackofficeLayout() {
         ...(canModerate
           ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
           : []),
-        ...(canFinance ? [{ to: `${base}/seeds`, label: t('nav.seeds'), icon: IconSeeding }] : []),
+        ...(canFinance ? [{ to: `${base}/seeds`, label: t('nav.seeds'), icon: IconHandHeart }] : []),
         ...(canFinance ? [{ to: `${base}/shop`, label: t('nav.shop'), icon: IconShoppingBag }] : []),
         ...(canPray ? [prayerLink] : []),
         ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),

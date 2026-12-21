@@ -21,7 +21,6 @@ import {
   IconPlayerPlay,
   IconPlaylist,
   IconReload,
-  IconSeeding,
   IconShare,
   IconShieldCheck,
   IconUsers,
@@ -29,6 +28,7 @@ import {
   IconWorld,
   IconX,
 } from '@tabler/icons-react';
+import { IconHandHeart } from '@/components/IconHandHeart';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -58,7 +58,7 @@ const recent = (n: number) => (n > 0 ? `+${formatNumber(n)} sur 30 jours` : 'rie
 
 /**
  * Fiche d'un ministère (Super Admin) : en-tête et décisions, indicateurs clés, puis onglets
- * (vue d'ensemble, branches, équipe, pasteurs, prédications, séries, lives, semences, modération,
+ * (vue d'ensemble, branches, équipe, pasteurs, prédications, séries, lives, dons, modération,
  * vérification, journal). L'onglet et les filtres des tableaux sont gardés dans l'URL.
  */
 export function AdminOrganizationDetailPage() {
@@ -175,10 +175,10 @@ export function AdminOrganizationDetailPage() {
                 onClick={() => openTab('moderation', { status: 'VISIBLE' })}
               />
               <KpiTile
-                label="Semences reçues"
-                icon={IconSeeding}
+                label="Dons reçus"
+                icon={IconHandHeart}
                 value={formatMoney(o.seeds.amount, o.currency)}
-                caption={`${formatNumber(o.seeds.count)} semence(s) · ${formatMoney(o.seeds.amountRecent, o.currency)} sur 30 jours`}
+                caption={`${formatNumber(o.seeds.count)} don(s) · ${formatMoney(o.seeds.amountRecent, o.currency)} sur 30 jours`}
                 color="teal"
                 onClick={() => openTab('finances')}
               />
@@ -205,7 +205,7 @@ export function AdminOrganizationDetailPage() {
             <Tabs.Tab value="teachings">{tabLabel('Prédications', <IconHeadphones size={16} />, o?.teachings.total)}</Tabs.Tab>
             <Tabs.Tab value="series">{tabLabel('Séries', <IconPlaylist size={16} />, o?.structure.series)}</Tabs.Tab>
             <Tabs.Tab value="lives">{tabLabel('Lives', <IconBroadcast size={16} />)}</Tabs.Tab>
-            <Tabs.Tab value="finances">{tabLabel('Semences', <IconSeeding size={16} />, o?.seeds.count)}</Tabs.Tab>
+            <Tabs.Tab value="finances">{tabLabel('Dons', <IconHandHeart size={16} />, o?.seeds.count)}</Tabs.Tab>
             <Tabs.Tab value="moderation">{tabLabel('Modération', <IconFlag size={16} />, reports, true)}</Tabs.Tab>
             <Tabs.Tab value="testimonies">{tabLabel('Témoignages', <IconHeartHandshake size={16} />)}</Tabs.Tab>
             <Tabs.Tab value="verification">
