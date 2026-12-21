@@ -177,7 +177,12 @@ export function PushHistoryTab({ onCompose }: { onCompose: () => void }) {
       key: "kind",
       header: "Type",
       exportOnly: true,
-      value: (c) => (c.kind === "MANUAL" ? "Manuelle" : "Automatique"),
+      value: (c) =>
+        c.kind === "MANUAL"
+          ? "Manuelle"
+          : c.kind === "COMPANION"
+            ? "Accompagnement"
+            : "Automatique",
     },
     {
       key: "audience",

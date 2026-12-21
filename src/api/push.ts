@@ -4,7 +4,8 @@ import { api } from "./client";
 import type { Paginated } from "./types";
 
 export type PushAudienceMode = "all" | "group" | "users" | "auto";
-export type PushCampaignKind = "MANUAL" | "AUTO" | "AUTO_DISCOVERY";
+export type PushCampaignKind =
+  "MANUAL" | "AUTO" | "AUTO_DISCOVERY" | "COMPANION";
 export type PushKindFilter = "" | "manual" | "auto";
 export type PushPlatform = "IOS" | "ANDROID";
 
