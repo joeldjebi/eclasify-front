@@ -85,6 +85,26 @@ export const usePushStatus = () =>
       api.get<{ available: boolean; driver: string }>("/admin/push/status"),
   });
 
+/** Suggestions automatiques : envois et ouvertures par type (serveur et app). */
+export interface CompanionTypeStat {
+  type: "popular" | "testimony" | "resume" | "needs";
+  source: "server" | "app";
+  sent: number;
+  opened: number;
+  /** De 0 à 1 ; null sans envoi */
+  rate: number | null;
+}
+
+export const useCompanionStats = (days: number) =>
+  useQuery({
+    queryKey: [...pushKey, "companion-stats", days],
+    queryFn: () =>
+      api.get<{ days: number; types: CompanionTypeStat[] }>(
+        `/admin/push/companion-stats?days=${days}`,
+      ),
+    placeholderData: keepPreviousData,
+  });
+
 const running = (s: PushCampaignStatus) => s === "QUEUED" || s === "SENDING";
 
 export interface PushCampaignListParams {

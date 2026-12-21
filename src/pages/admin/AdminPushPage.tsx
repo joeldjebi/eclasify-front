@@ -3,6 +3,7 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { useState } from "react";
 import { usePushStatus } from "@/api/push";
 import { PageHeader } from "@/components/PageHeader";
+import { PushCompanionTab } from "./push/PushCompanionTab";
 import { PushComposeTab } from "./push/PushComposeTab";
 import { PushHistoryTab } from "./push/PushHistoryTab";
 
@@ -39,6 +40,7 @@ export function AdminPushPage() {
         <Tabs.List mb="lg">
           <Tabs.Tab value="compose">Nouvelle notification</Tabs.Tab>
           <Tabs.Tab value="history">Historique</Tabs.Tab>
+          <Tabs.Tab value="companion">Suggestions automatiques</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="compose">
           <PushComposeTab
@@ -48,6 +50,9 @@ export function AdminPushPage() {
         </Tabs.Panel>
         <Tabs.Panel value="history">
           <PushHistoryTab onCompose={() => setTab("compose")} />
+        </Tabs.Panel>
+        <Tabs.Panel value="companion">
+          <PushCompanionTab />
         </Tabs.Panel>
       </Tabs>
     </>
