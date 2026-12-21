@@ -2562,6 +2562,34 @@
     "offsetHelp": "Positive: the voice comes in later. Negative: earlier. From −30 to +30 seconds.",
     "apply": "Apply",
     "offsetStarted": "Offset applied, reprocessing.",
-    "offsetWait": "Reprocessing takes a few minutes."
+    "offsetWait": "Reprocessing takes a few minutes.",
+    "auto": {
+      "title": "Automatic dubbing",
+      "explain": "A synthetic voice reads the subtitle translation, in time with the message. You listen to it before publishing, and listeners see the label “Automatic dubbing”.",
+      "voice": "Voice",
+      "voices": {
+        "male": "Male voice",
+        "female": "Female voice"
+      },
+      "start": "Start automatic dubbing",
+      "started": "Automatic dubbing started.",
+      "needSubtitles": "The {language} subtitles must be ready first: the voice reads their translation. You can review and correct them in the Subtitles block.",
+      "processingHint": "The voice is being prepared: allow about a third of the message length. This page updates by itself.",
+      "notPublished": "Listen before publishing",
+      "listenFirst": "Listen to the dubbing before publishing it ({seconds} s left).",
+      "listenDone": "Listening done. You can publish if you’re happy with the result.",
+      "confirm": "I listened to this dubbing and want to offer it to listeners.",
+      "outdated": "The subtitles were changed after this dubbing. Restart it to hear the correction.",
+      "fast": "The voice speeds up on {pct}% of sentences to keep pace with the message: the translation is probably longer than the original in places. Listen carefully before publishing.",
+      "restart": "Restart",
+      "restartHint": "The dubbing is redone with the current subtitles. It will be withdrawn from listeners until you listen again.",
+      "restartConfirm": "Restart dubbing",
+      "deleteText": "The automatic dubbing will be deleted and no longer offered to listeners. You can restart it or upload a recorded voice.",
+      "or": "or with a recorded voice",
+      "languages": {
+        "fr": "French",
+        "en": "English"
+      }
+    }
   }
 }

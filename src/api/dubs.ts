@@ -1,13 +1,21 @@
-// Doublage humain des enseignements (console église). Chemins isolés ici.
+// Doublage des enseignements (console église) : voix enregistrée ou voix de synthèse. Chemins isolés ici.
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
 export type DubLanguage = "fr" | "en";
 export type DubStatus = "PROCESSING" | "READY" | "FAILED";
+export type AiVoice = "male" | "female";
 
 export interface DubTrack {
   language: DubLanguage;
-  source: "HUMAN";
+  /** HUMAN : voix enregistrée par l'église ; AI : voix de synthèse (doublage automatique) */
+  source: "HUMAN" | "AI";
+  /** Doublage automatique : voix choisie */
+  voice: AiVoice | null;
+  /** Doublage automatique : les sous-titres ont changé depuis (relancer pour entendre la correction) */
+  outdated: boolean;
+  /** Doublage automatique : part de phrases accélérées (0 à 1) */
+  fastShare: number | null;
   status: DubStatus;
   error: string | null;
   published: boolean;
@@ -21,6 +29,8 @@ export interface DubsState {
   enabled: boolean;
   originalLanguage: DubLanguage;
   mediaDurationSec: number | null;
+  /** Doublage automatique : la voix lit les sous-titres de `language` */
+  auto: { enabled: boolean; voices: AiVoice[]; language: DubLanguage; subtitlesReady: boolean };
   tracks: DubTrack[];
 }
 
@@ -47,8 +57,10 @@ export const attachDub = (teachingId: string, language: DubLanguage, mediaId: st
   api.put<DubsState>(`${base(teachingId)}/${language}`, { mediaId, ...(offsetMs === undefined ? {} : { offsetMs }) });
 export const setDubOffset = (teachingId: string, language: DubLanguage, offsetMs: number) =>
   api.patch<DubsState>(`${base(teachingId)}/${language}`, { offsetMs });
-export const publishDub = (teachingId: string, language: DubLanguage) =>
-  api.post<DubsState>(`${base(teachingId)}/${language}/publish`, {});
+export const publishDub = (teachingId: string, language: DubLanguage, listened = false) =>
+  api.post<DubsState>(`${base(teachingId)}/${language}/publish`, listened ? { listened: true } : {});
+export const startAutoDub = (teachingId: string, language: DubLanguage, voice: AiVoice) =>
+  api.post<DubsState>(`${base(teachingId)}/${language}/auto`, { voice });
 export const unpublishDub = (teachingId: string, language: DubLanguage) =>
   api.post<DubsState>(`${base(teachingId)}/${language}/unpublish`, {});
 export const deleteDub = (teachingId: string, language: DubLanguage) =>

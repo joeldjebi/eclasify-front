@@ -2562,6 +2562,34 @@
     "offsetHelp": "Positif : la voix arrive plus tard. Négatif : plus tôt. De −30 à +30 secondes.",
     "apply": "Appliquer",
     "offsetStarted": "Décalage appliqué, retraitement en cours.",
-    "offsetWait": "Le retraitement prend quelques minutes."
+    "offsetWait": "Le retraitement prend quelques minutes.",
+    "auto": {
+      "title": "Doublage automatique",
+      "explain": "Une voix de synthèse lit la traduction des sous-titres, au rythme du message. Vous l’écoutez avant de la publier, et les fidèles voient la mention « Doublage automatique ».",
+      "voice": "Voix",
+      "voices": {
+        "male": "Voix d’homme",
+        "female": "Voix de femme"
+      },
+      "start": "Lancer le doublage automatique",
+      "started": "Doublage automatique lancé.",
+      "needSubtitles": "Les sous-titres en {language} doivent d’abord être prêts : la voix lit leur traduction. Vous pouvez les relire et les corriger dans le bloc Sous-titres.",
+      "processingHint": "La voix est en préparation : comptez environ un tiers de la durée du message. Cette page se met à jour toute seule.",
+      "notPublished": "À écouter avant publication",
+      "listenFirst": "Écoutez le doublage avant de le publier (encore {seconds} s).",
+      "listenDone": "Écoute faite. Vous pouvez publier si le résultat vous convient.",
+      "confirm": "J’ai écouté ce doublage et je souhaite le proposer aux fidèles.",
+      "outdated": "Les sous-titres ont été modifiés depuis ce doublage. Relancez-le pour entendre la correction.",
+      "fast": "La voix accélère sur {pct} % des phrases pour suivre le message : la traduction est sans doute plus longue que l’original par endroits. Écoutez bien avant de publier.",
+      "restart": "Relancer",
+      "restartHint": "Le doublage est refait avec les sous-titres actuels. Il sera retiré des fidèles jusqu’à votre prochaine écoute.",
+      "restartConfirm": "Relancer le doublage",
+      "deleteText": "Le doublage automatique sera supprimé et ne sera plus proposé aux fidèles. Vous pourrez le relancer ou téléverser une voix enregistrée.",
+      "or": "ou avec une voix enregistrée",
+      "languages": {
+        "fr": "français",
+        "en": "anglais"
+      }
+    }
   }
 }

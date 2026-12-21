@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Card, Group, Loader, NumberInput, Slider, Stack, Text } from '@mantine/core';
+import { Alert, Badge, Button, Card, Divider, Group, Loader, NumberInput, Slider, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconAlertCircle, IconAlertTriangle, IconLanguage } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,6 +25,7 @@ import { friendlyError } from '@/api/errors';
 import { useT } from '@/i18n';
 import { formatDuration } from '@/utils/format';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { AutoDubStart, AutoTrackPanel } from './AutoDub';
 
 /** Durée d'un fichier audio local, lue dans le navigateur (null si illisible). */
 function readLocalDuration(file: File): Promise<number | null> {
@@ -42,7 +43,10 @@ function readLocalDuration(file: File): Promise<number | null> {
   });
 }
 
-/** Bloc « Doublage » de la fiche d'un enseignement : une piste dans l'autre langue du message. */
+/**
+ * Bloc « Doublage » de la fiche d'un enseignement : une piste dans l'autre langue du message, lue
+ * par une voix de synthèse (doublage automatique) ou enregistrée par l'église.
+ */
 export function DubsBlock({ teachingId, branchId }: { teachingId: string; branchId: string }) {
   const { t } = useT();
   const queryClient = useQueryClient();
@@ -65,6 +69,23 @@ export function DubsBlock({ teachingId, branchId }: { teachingId: string; branch
   const language: DubLanguage = s.originalLanguage === 'fr' ? 'en' : 'fr';
   const track = s.tracks.find((x) => x.language === language) ?? null;
 
+  // Doublage automatique en place : la voix enregistrée n'est proposée qu'après sa suppression
+  if (track?.source === 'AI') {
+    return (
+      <Card withBorder radius="md" p="sm">
+        <Stack gap="sm">
+          <Group gap="xs">
+            <IconLanguage size={18} />
+            <Text fw={600} size="sm">
+              {t(`dubs.lang.${language}`)}
+            </Text>
+          </Group>
+          <AutoTrackPanel teachingId={teachingId} track={track} state={s} onChange={apply} onRefresh={refresh} />
+        </Stack>
+      </Card>
+    );
+  }
+
   return (
     <Stack gap="sm">
       <Card withBorder radius="md" p="sm">
@@ -75,6 +96,12 @@ export function DubsBlock({ teachingId, branchId }: { teachingId: string; branch
               {t(`dubs.lang.${language}`)}
             </Text>
           </Group>
+          {!track && s.auto.enabled && (
+            <>
+              <AutoDubStart teachingId={teachingId} language={language} state={s} onDone={apply} />
+              <Divider label={t('dubs.auto.or')} labelPosition="center" />
+            </>
+          )}
           <Text size="sm" c="dimmed">
             {t('dubs.explain')}
           </Text>
