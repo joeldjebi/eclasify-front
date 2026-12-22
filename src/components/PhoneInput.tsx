@@ -37,7 +37,13 @@ export function PhoneInput({
       <TextInput
         label={label ?? t('auth.phone.label')}
         style={{ flex: 1 }}
-        placeholder={current ? '0'.repeat(current.phoneLength).replace(/(\d{2})(?=\d)/g, '$1 ') : ''}
+        placeholder={
+          current?.iso2 === 'FR'
+            ? '06 12 34 56 78'
+            : current
+              ? '0'.repeat(current.phoneLength).replace(/(\d{2})(?=\d)/g, '$1 ')
+              : ''
+        }
         description={current ? t('auth.phone.digits', { count: current.phoneLength }) : undefined}
         value={phone}
         onChange={(e) => onPhoneChange(e.currentTarget.value)}
