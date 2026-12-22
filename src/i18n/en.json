@@ -90,7 +90,8 @@
       "PENDING_APPROVAL": "Awaiting approval",
       "PUBLISHED": "Published",
       "ARCHIVED": "Archived",
-      "SCHEDULED": "Scheduled"
+      "SCHEDULED": "Scheduled",
+      "FILM_REVIEW": "Under review"
     },
     "mediaStatus": {
       "UPLOADED": "Uploaded",
@@ -105,7 +106,8 @@
     },
     "seriesType": {
       "SERIES": "Sermon series",
-      "PODCAST": "Podcast"
+      "PODCAST": "Podcast",
+      "DRAMA": "Drama"
     },
     "commentReportReason": {
       "SPAM": "Spam or advertising",
@@ -119,6 +121,16 @@
       "VIDEO": "Video",
       "IMAGE": "Image",
       "DOCUMENT": "Document"
+    },
+    "ageRating": {
+      "ALL": "All ages",
+      "AGE_12": "12+",
+      "AGE_16": "16+"
+    },
+    "contentAccess": {
+      "FREE": "Free",
+      "PAID": "Paid",
+      "SUBSCRIPTION": "Subscription"
     }
   },
   "contentLanguage": {
@@ -960,7 +972,9 @@
     "coverLabel": "Cover image",
     "removeImage": "Remove image",
     "previewBeforeSave": "preview before saving",
-    "fallbackNote": "save to see the fallback image (thumbnail of the first video episode or the ministry logo)"
+    "fallbackNote": "save to see the fallback image (thumbnail of the first video episode or the ministry logo)",
+    "filterDramas": "Dramas",
+    "dramaHint": "Its episodes are videos, published as drama episodes (age rating and rights statement)."
   },
   "seriesBatch": {
     "quoted": "“{name}”",
@@ -1333,7 +1347,8 @@
       "published": "Published — visible in the app since {date}.",
       "pending": "Awaiting approval — your leader needs to approve this message before it appears in the app.",
       "archived": "Archived — removed from the app. You can publish it again whenever you like.",
-      "draft": "Draft — not visible in the app yet."
+      "draft": "Draft — not visible in the app yet.",
+      "filmReview": "Published, under review by the Eclesify team (the ministry’s first film): it will appear in the app once approved."
     },
     "preview": {
       "aria": "Preview in the app",
@@ -1473,6 +1488,15 @@
         "name": "Series name",
         "of": "the series",
         "label": "Series"
+      },
+      "drama": {
+        "the": "the drama",
+        "a": "a drama",
+        "new": "New drama",
+        "create": "Create the drama",
+        "name": "Drama name",
+        "of": "of the drama",
+        "label": "Drama"
       }
     },
     "seriesCreated": "Series “{title}” created.",
@@ -1506,7 +1530,23 @@
       },
       "question": "What are you recording?",
       "batchPrompt": "Have several episodes ready?",
-      "batchLink": "Upload several episodes at once"
+      "batchLink": "Upload several episodes at once",
+      "videoGroup": "Video: films, documentaries and dramas",
+      "film": {
+        "title": "A film",
+        "text": "A complete work of fiction, on video, that your ministry has the right to broadcast.",
+        "example": "E.g. a film about the life of Joseph"
+      },
+      "documentary": {
+        "title": "A documentary",
+        "text": "A video about real events: testimonies, mission work, church history…",
+        "example": "E.g. “In the footsteps of Paul”"
+      },
+      "drama": {
+        "title": "A drama episode",
+        "text": "A drama is a fiction in several video episodes, watched in order.",
+        "example": "E.g. “The Kouassi family”, episode 1"
+      }
     },
     "file": {
       "pickLibrary": "Choose from the media library",
@@ -1674,7 +1714,8 @@
         "seriesName": "Give a name to {of} (at least 2 letters).",
         "chooseSeries": "Choose the series from the list, or create a new one.",
         "choosePodcast": "Choose the podcast from the list, or create a new one.",
-        "file": "Add the message’s audio or video, or choose “Add the file later”."
+        "file": "Add the message’s audio or video, or choose “Add the file later”.",
+        "chooseDrama": "Choose the drama for this episode, or create one."
       },
       "draftSaved": "Draft saved. Pick it up whenever you like from “New message” or “Messages”.",
       "sentForApproval": "Thank you! Your message has been sent to your leader for approval.",
@@ -1699,7 +1740,10 @@
         "single": "A single message",
         "episodeNumber": " · episode {n}",
         "podcastEpisode": "Podcast episode (to choose)",
-        "seriesEpisode": "Series episode (to choose)"
+        "seriesEpisode": "Series episode (to choose)",
+        "film": "Film",
+        "documentary": "Documentary",
+        "dramaEpisode": "Drama episode"
       },
       "file": {
         "uploading": "Uploading: {percent}%",
@@ -1776,7 +1820,35 @@
       "summary": "Summary",
       "addLater": "Add the file later",
       "waitUpload": "Please wait: the file is uploading.",
-      "completeAbove": "Complete the points listed above."
+      "completeAbove": "Complete the points listed above.",
+      "whichDrama": "Which drama?",
+      "whichDramaHelp": "Choose the drama from the list, or create it if it does not exist yet.",
+      "newFilm": "New film",
+      "newDocumentary": "New documentary"
+    },
+    "dramaCreated": "Drama “{title}” created.",
+    "film": {
+      "cardTitle": "Film, documentary or drama",
+      "cardDesc": "Age rating, poster and rights statement, required before publishing.",
+      "firstReview": "Your ministry’s first film, documentary or drama is reviewed by the Eclesify team before it appears in the app. The next ones appear right away.",
+      "ageLabel": "Age rating",
+      "ageHelp": "Shown to believers in the app, for families.",
+      "ageRequired": "Choose the age rating.",
+      "posterLabel": "Poster (optional)",
+      "posterHelp": "Portrait image, 2:3 ratio (for example 1000 × 1500 pixels). Without a poster, the app crops the content image.",
+      "posterRemove": "Remove the poster",
+      "posterYours": "Your poster",
+      "posterNone": "Content image, cropped",
+      "accessLabel": "Access",
+      "accessHelp": "For now, films, documentaries and dramas are free for all believers.",
+      "soon": "{label} (coming soon)",
+      "rightsLabel": "I certify that our ministry holds the broadcasting rights to this work, or written permission from the rights holders.",
+      "rightsHelp": "Required. A work broadcast without permission may be removed at any time.",
+      "rightsRequired": "Tick the broadcasting rights statement.",
+      "rightsRow": "Broadcasting rights",
+      "rightsYes": "Rights certified",
+      "rightsNo": "Rights to certify",
+      "videoOnly": "A film, documentary or drama must be a video: upload a video file or paste a YouTube link."
     }
   },
   "teachings": {

@@ -15,7 +15,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '@/api/client';
-import type { Branch, ContentLanguage, Media, Series, SeriesType, TeachingListPage } from '@/api/types';
+import type { AgeRating, Branch, ContentLanguage, Media, Series, SeriesType, TeachingListPage } from '@/api/types';
 import { ContentLanguageField } from '@/components/ContentLanguageField';
 import { BranchPicker } from '@/components/BranchPicker';
 import { CoverPreview } from '@/components/CoverPreview';
@@ -32,6 +32,7 @@ import { seriesTypeLabels, teachingDisplayStatus } from '@/utils/labels';
 import { useT } from '@/i18n';
 import { defaultContentLanguage } from '@/utils/languages';
 import { notifyError, notifySuccess } from '@/utils/notify';
+import { FilmFields } from './teaching-form/FilmFields';
 
 const DEFAULT_FILTERS = { type: '' };
 
@@ -105,7 +106,7 @@ export function SeriesPage() {
         </Group>
       ),
     },
-    { key: 'type', header: t('series.colType'), value: (s) => seriesTypeLabels[s.type], render: (s) => <StatusBadge value={{ label: s.type === 'PODCAST' ? t('series.podcast') : t('series.series'), color: s.type === 'PODCAST' ? 'violet' : 'blue' }} /> },
+    { key: 'type', header: t('series.colType'), value: (s) => seriesTypeLabels[s.type], render: (s) => <StatusBadge value={{ label: seriesTypeLabels[s.type], color: s.type === 'PODCAST' ? 'violet' : s.type === 'DRAMA' ? 'grape' : 'blue' }} /> },
     { key: 'teachings', header: t('series.colEpisodes'), numeric: true, sortable: true, value: (s) => s._count?.teachings ?? 0 },
     { key: 'createdAt', header: t('series.colCreated'), sortable: true, visibleFrom: 'sm', value: (s) => s.createdAt, render: (s) => formatDate(s.createdAt) },
   ];
@@ -132,6 +133,7 @@ export function SeriesPage() {
             { value: '', label: t('series.filterAll') },
             { value: 'SERIES', label: t('series.filterSeries') },
             { value: 'PODCAST', label: t('series.filterPodcasts') },
+            ...(org.kind !== 'SERVANT_CHANNEL' ? [{ value: 'DRAMA', label: t('series.filterDramas') }] : []),
           ]}
         />
         <BranchPicker value={branchId} onChange={select} />
@@ -294,9 +296,18 @@ function EpisodesDrawer({ series, orgId, canReorder, onClose }: { series: Series
 function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing: Series | 'new' | null; onClose: () => void }) {
   const queryClient = useQueryClient();
   const { t } = useT();
+  const { org } = useOrg();
   const existing = editing !== 'new' ? editing : null;
   const form = useForm({
-    initialValues: { title: '', description: '', type: 'SERIES' as SeriesType, coverId: null as string | null, language: defaultContentLanguage() as ContentLanguage },
+    initialValues: {
+      title: '',
+      description: '',
+      type: 'SERIES' as SeriesType,
+      coverId: null as string | null,
+      language: defaultContentLanguage() as ContentLanguage,
+      ageRating: null as AgeRating | null,
+      posterId: null as string | null,
+    },
     validate: { title: (v) => (v.trim().length >= 2 ? null : t('series.titleRequired')) },
   });
   const [openedFor, setOpenedFor] = useState<typeof editing>(null);
@@ -304,8 +315,16 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
     setOpenedFor(editing);
     form.setValues(
       existing
-        ? { title: existing.title, description: existing.description ?? '', type: existing.type, coverId: existing.coverId, language: existing.language ?? 'fr' }
-        : { title: '', description: '', type: 'SERIES', coverId: null, language: defaultContentLanguage() },
+        ? {
+            title: existing.title,
+            description: existing.description ?? '',
+            type: existing.type,
+            coverId: existing.coverId,
+            language: existing.language ?? 'fr',
+            ageRating: existing.ageRating ?? null,
+            posterId: existing.posterId ?? null,
+          }
+        : { title: '', description: '', type: 'SERIES', coverId: null, language: defaultContentLanguage(), ageRating: null, posterId: null },
     );
   }
 
@@ -320,7 +339,17 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
   const save = useMutation({
     mutationFn: (v: typeof form.values) => {
       // null retire l'image (l'app reprend alors l'image de secours)
-      const body = { ...v, title: v.title.trim(), description: v.description.trim() || undefined, coverId: v.coverId ?? (existing ? null : undefined) };
+      const empty = existing ? null : undefined;
+      const drama = v.type === 'DRAMA';
+      const body = {
+        ...v,
+        title: v.title.trim(),
+        description: v.description.trim() || undefined,
+        coverId: v.coverId ?? empty,
+        // Âge et affiche : propres aux dramas
+        ageRating: drama ? (v.ageRating ?? empty) : undefined,
+        posterId: drama ? (v.posterId ?? empty) : undefined,
+      };
       return existing ? api.patch(`/series/${existing.id}`, body) : api.post(`/branches/${branchId}/series`, body);
     },
     onSuccess: async () => {
@@ -339,9 +368,15 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
             data={[
               { value: 'SERIES', label: t('labels.seriesType.SERIES') },
               { value: 'PODCAST', label: t('labels.seriesType.PODCAST') },
+              ...(org.kind !== 'SERVANT_CHANNEL' || existing?.type === 'DRAMA' ? [{ value: 'DRAMA', label: t('labels.seriesType.DRAMA') }] : []),
             ]}
             {...form.getInputProps('type')}
           />
+          {form.values.type === 'DRAMA' && (
+            <Text size="sm" c="dimmed">
+              {t('series.dramaHint')}
+            </Text>
+          )}
           <TextInput label={t('series.colTitle')} {...form.getInputProps('title')} />
           <Textarea label={t('series.descriptionLabel')} minRows={3} {...form.getInputProps('description')} />
           <ContentLanguageField
@@ -379,6 +414,17 @@ function SeriesModal({ branchId, editing, onClose }: { branchId: string; editing
               wideUrl={null}
               source={null}
               note={t('series.fallbackNote')}
+            />
+          )}
+          {form.values.type === 'DRAMA' && (
+            <FilmFields
+              branchId={branchId}
+              ageRating={form.values.ageRating}
+              onAgeRating={(a) => form.setFieldValue('ageRating', a)}
+              posterId={form.values.posterId}
+              posterUrl={existing && form.values.posterId === existing.posterId ? existing.posterUrl : null}
+              onPoster={(id) => form.setFieldValue('posterId', id)}
+              access="FREE"
             />
           )}
           <Button type="submit" loading={save.isPending}>

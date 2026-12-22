@@ -1,7 +1,7 @@
 // Console Super Admin : types des réponses et requêtes partagées entre les pages.
 import { useQuery } from '@tanstack/react-query';
 import { api } from './client';
-import type { MediaKind, MediaStatus, Paginated, TeachingStatus, VerificationStatus } from './types';
+import type { AgeRating, ContentAccess, ContentGenre, MediaKind, MediaStatus, Paginated, TeachingStatus, VerificationStatus } from './types';
 
 // ── Tableau de bord ───────────────────────────
 
@@ -140,6 +140,7 @@ export interface AdminUserDetail extends AdminUser {
 // ── Prédications ──────────────────────────────
 
 export type NotVisibleReason =
+  | 'FILM_REVIEW'
   | 'NOT_PUBLISHED'
   | 'SCHEDULED'
   | 'HIDDEN_BY_ADMIN'
@@ -184,6 +185,13 @@ export interface AdminTeaching {
   mediaKind: MediaKind | null;
   mediaStatus: MediaStatus | null;
   durationSec: number | null;
+  /** Film, documentaire, drama ou message */
+  genre?: ContentGenre;
+  ageRating?: AgeRating | null;
+  access?: ContentAccess;
+  /** Premier film du ministère, publié mais en attente de validation */
+  awaitingFilmReview?: boolean;
+  rightsAttestedAt?: string | null;
   coverUrl: string | null;
   coverWideUrl: string | null;
   isPubliclyVisible: boolean;
@@ -431,7 +439,7 @@ export interface AdminOrgPreacher {
 
 export interface AdminOrgSeries {
   id: string;
-  type: 'SERIES' | 'PODCAST';
+  type: 'SERIES' | 'PODCAST' | 'DRAMA';
   title: string;
   description: string | null;
   createdAt: string;

@@ -1,18 +1,37 @@
 import dayjs from 'dayjs';
-import type { SeriesType } from '@/api/types';
+import type { ContentGenre, SeriesType } from '@/api/types';
 import { t } from '@/i18n';
 // Fuseaux horaires (dayjs.tz)
 import '../teaching-editor/schedule';
 
-/** Ce que l'on enregistre : un message seul, ou un épisode d'une série ou d'un podcast. */
-export type TeachingKind = 'single' | 'series' | 'podcast';
+/**
+ * Ce que l'on enregistre : un message seul, un épisode d'une série ou d'un podcast ; pour les
+ * ministères, un film, un documentaire ou un épisode de drama (vidéo).
+ */
+export type TeachingKind = 'single' | 'series' | 'podcast' | 'film' | 'documentary' | 'drama';
 
-export const kindToSeriesType = (k: TeachingKind): SeriesType | null => (k === 'podcast' ? 'PODCAST' : k === 'series' ? 'SERIES' : null);
-export const seriesTypeToKind = (t: SeriesType | null | undefined): TeachingKind => (t === 'PODCAST' ? 'podcast' : t === 'SERIES' ? 'series' : 'single');
+/** Types rattachés à une série (série, podcast, drama). */
+export type EpisodeKind = 'series' | 'podcast' | 'drama';
+export const isEpisodeKind = (k: TeachingKind | null | undefined): k is EpisodeKind => k === 'series' || k === 'podcast' || k === 'drama';
+/** Film, documentaire ou drama : vidéo, âge conseillé, droits attestés. */
+export const isFilmKind = (k: TeachingKind | null | undefined) => k === 'film' || k === 'documentary' || k === 'drama';
+
+export const kindToSeriesType = (k: TeachingKind): SeriesType | null =>
+  k === 'podcast' ? 'PODCAST' : k === 'series' ? 'SERIES' : k === 'drama' ? 'DRAMA' : null;
+export const seriesTypeToKind = (t: SeriesType | null | undefined): TeachingKind =>
+  t === 'PODCAST' ? 'podcast' : t === 'SERIES' ? 'series' : t === 'DRAMA' ? 'drama' : 'single';
+
+/** Type d'un enseignement enregistré, d'après sa série et son genre. */
+export const kindOf = (item: { series?: { type: SeriesType } | null; genre?: ContentGenre }): TeachingKind =>
+  item.series ? seriesTypeToKind(item.series.type) : item.genre === 'FILM' ? 'film' : item.genre === 'DOCUMENTARY' ? 'documentary' : 'single';
+
+/** Genre envoyé au serveur (un épisode de drama prend le genre DRAMA de sa série, côté serveur). */
+export const kindToGenre = (k: TeachingKind | null): ContentGenre | undefined =>
+  k === 'film' ? 'FILM' : k === 'documentary' ? 'DOCUMENTARY' : k === 'drama' ? undefined : 'MESSAGE';
 
 /** « la série » / « le podcast » (et autres formes) selon le type. */
 export const kindWords = (k: TeachingKind) => {
-  const p = `teachingForm.kind.${k === 'podcast' ? 'podcast' : 'series'}`;
+  const p = `teachingForm.kind.${k === 'podcast' || k === 'drama' ? k : 'series'}`;
   return {
     the: t(`${p}.the`),
     a: t(`${p}.a`),

@@ -14,7 +14,10 @@ import { teachingDisplayStatus } from '@/utils/labels';
 import { adminServantsKey, type AdminServantList } from '@/api/servants';
 import { AdminTeachingDrawer } from './AdminTeachingDrawer';
 
-const DEFAULT_FILTERS = { status: '', organizationId: '', servantId: '', reported: '', theme: '', kind: '', featured: '', hidden: '' };
+/** Genres d'un contenu (les films, documentaires et dramas viennent des ministères). */
+const GENRES: Record<string, string> = { MESSAGE: 'Message', FILM: 'Film', DOCUMENTARY: 'Documentaire', DRAMA: 'Drama' };
+
+const DEFAULT_FILTERS = { status: '', organizationId: '', servantId: '', reported: '', theme: '', kind: '', featured: '', hidden: '', genre: '', filmReview: '' };
 
 /** Toutes les prédications de la plateforme, tous statuts et tous ministères. */
 export function AdminTeachingsPage() {
@@ -56,6 +59,8 @@ export function AdminTeachingsPage() {
         kind: f.kind || undefined,
         featured: f.featured || undefined,
         hidden: f.hidden || undefined,
+        genre: f.genre || undefined,
+        filmReview: f.filmReview || undefined,
         page: table.page,
         limit: table.limit,
         ...table.sortParams,
@@ -93,6 +98,11 @@ export function AdminTeachingsPage() {
                     {t.counts.reports}
                   </Badge>
                 </Tooltip>
+              )}
+              {t.genre && t.genre !== 'MESSAGE' && (
+                <Badge size="xs" color="grape" variant="light">
+                  {GENRES[t.genre]}
+                </Badge>
               )}
               {t.hiddenByAdmin && (
                 <Tooltip label={`Masqué : ${t.adminHiddenReason ?? ''}`}>
@@ -150,6 +160,15 @@ export function AdminTeachingsPage() {
           ]}
         />
         <FilterChips
+          label="Films"
+          value={f.filmReview}
+          onChange={(v) => table.setFilter('filmReview', v)}
+          options={[
+            { value: '', label: 'Tous' },
+            { value: 'true', label: 'Premiers films à valider' },
+          ]}
+        />
+        <FilterChips
           label="Signalements"
           value={f.reported}
           onChange={(v) => table.setFilter('reported', v)}
@@ -203,6 +222,13 @@ export function AdminTeachingsPage() {
                 { value: 'VIDEO', label: 'Vidéo' },
               ]}
               w={150}
+            />
+            <FilterSelect
+              label="Tous les genres"
+              value={f.genre}
+              onChange={(v) => table.setFilter('genre', v)}
+              data={Object.entries(GENRES).map(([value, label]) => ({ value, label }))}
+              w={170}
             />
             <FilterSelect
               label="Visibilité"

@@ -50,17 +50,21 @@ import {
 } from "../teaching-editor/useTeachingEditor";
 import { teachingDraftsKey } from "./drafts";
 import { FileSection, type LocalFile } from "./FileSection";
+import { FilmFields } from "./FilmFields";
 import classes from "./form.module.css";
 import { FormSkeleton } from "./FormSkeleton";
 import { InfoFields } from "./InfoFields";
 import {
   defaultPlan,
   forget,
+  isEpisodeKind,
+  isFilmKind,
+  kindOf,
+  kindToGenre,
   kindToSeriesType,
   kindWords,
   remember,
   remembered,
-  seriesTypeToKind,
   splitFileDate,
   todayIn,
   type PublishPlan,
@@ -162,6 +166,8 @@ export function TeachingWizard({
     series?: string;
     file?: string;
     plan?: string | null;
+    ageRating?: string;
+    rights?: string;
   }>({});
   const [focusField, setFocusField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -184,7 +190,7 @@ export function TeachingWizard({
   const [resumedFor, setResumedFor] = useState<string | null>(null);
   if (draft && resumeId === draft.id && resumedFor !== draft.id) {
     setResumedFor(draft.id);
-    setKind(seriesTypeToKind(draft.series?.type));
+    setKind(kindOf(draft));
     const mem = remembered(draft.id);
     const raw = params.get("etape");
     setStep(
@@ -309,8 +315,15 @@ export function TeachingWizard({
 
   const needsApproval = org.requireContentApproval && !org.isOrgAdmin;
   const verified = org.verificationStatus === "VERIFIED";
-  const isEpisode = kind === "series" || kind === "podcast";
+  const isEpisode = isEpisodeKind(kind);
+  const isFilm = isFilmKind(kind);
   const w = kindWords(kind ?? "series");
+  // Film, documentaire, drama : une vidéo (fichier vidéo ou YouTube)
+  const isVideo = Boolean(
+    youtubeId ||
+      (v.source === "FILE" &&
+        (local?.kind === "VIDEO" || media.data?.kind === "VIDEO")),
+  );
   const branchName =
     publishable.find((b) => b.id === branchId)?.name ?? draft?.branch.name;
   const preacherLabel = (
@@ -340,7 +353,8 @@ export function TeachingWizard({
   const chooseKind = (k: TeachingKind) => {
     setKind(k);
     setErrors({});
-    if (k === "single") {
+    form.setFieldValue("genre", kindToGenre(k) ?? null);
+    if (!isEpisodeKind(k)) {
       form.setFieldValue("seriesId", null);
       form.setFieldValue("episodeNumber", "");
       setNewSeries(emptyNewSeries());
@@ -445,7 +459,9 @@ export function TeachingWizard({
                 : t(
                     kind === "podcast"
                       ? "teachingForm.wizard.err.choosePodcast"
-                      : "teachingForm.wizard.err.chooseSeries",
+                      : kind === "drama"
+                        ? "teachingForm.wizard.err.chooseDrama"
+                        : "teachingForm.wizard.err.chooseSeries",
                   ),
             });
           }
@@ -467,6 +483,10 @@ export function TeachingWizard({
             ),
           });
         }
+        if (isFilm && hasContent(current) && !isVideo) {
+          setFocusField("teaching-file");
+          return setErrors({ file: t("teachingForm.film.videoOnly") });
+        }
         setErrors({});
         guessTitle(fileName);
         await new Promise((r) => setTimeout(r, 0));
@@ -481,6 +501,27 @@ export function TeachingWizard({
             first === "preachedOn" ? "teaching-date" : "teaching-title",
           );
           return;
+        }
+        if (isFilm) {
+          const cur = form.getValues();
+          const filmErrors = {
+            ageRating: cur.ageRating
+              ? undefined
+              : t("teachingForm.film.ageRequired"),
+            rights: cur.rightsAttested
+              ? undefined
+              : t("teachingForm.film.rightsRequired"),
+          };
+          if (filmErrors.ageRating || filmErrors.rights) {
+            setErrors(filmErrors);
+            setFocusField(
+              filmErrors.ageRating ? "teaching-age" : "teaching-rights",
+            );
+            // Le brouillon garde déjà ce qui est saisi
+            await saveDraft();
+            return;
+          }
+          setErrors({});
         }
         if (!(await saveDraft())) return;
         return goStep(3);
@@ -596,6 +637,12 @@ export function TeachingWizard({
       step: 1,
       field: "teaching-file",
     });
+  if (isFilm && publishing && hasContent(v) && !isVideo && !upload)
+    blockers.push({
+      text: t("teachingForm.film.videoOnly"),
+      step: 1,
+      field: "teaching-file",
+    });
   if (media.data?.status === "FAILED")
     blockers.push({
       text: t("teachingForm.wizard.block.failed"),
@@ -608,6 +655,20 @@ export function TeachingWizard({
       step: 2,
       field: "teaching-title",
     });
+  if (isFilm && publishing) {
+    if (!v.ageRating)
+      blockers.push({
+        text: t("teachingForm.film.ageRequired"),
+        step: 2,
+        field: "teaching-age",
+      });
+    if (!v.rightsAttested)
+      blockers.push({
+        text: t("teachingForm.film.rightsRequired"),
+        step: 2,
+        field: "teaching-rights",
+      });
+  }
   if (publishing) {
     if (!verified)
       blockers.push({
@@ -630,12 +691,16 @@ export function TeachingWizard({
     ? t("teachingForm.wizard.kind.toChoose")
     : kind === "single"
       ? t("teachingForm.wizard.kind.single")
+      : kind === "film" || kind === "documentary"
+        ? t(`teachingForm.wizard.kind.${kind}`)
       : selectedSeries
         ? `${t("teachingForm.wizard.seriesLabel", { of: w.Label, title: selectedSeries.title })}${v.episodeNumber ? t("teachingForm.wizard.kind.episodeNumber", { n: v.episodeNumber }) : ""}`
         : t(
             kind === "podcast"
               ? "teachingForm.wizard.kind.podcastEpisode"
-              : "teachingForm.wizard.kind.seriesEpisode",
+              : kind === "drama"
+                ? "teachingForm.wizard.kind.dramaEpisode"
+                : "teachingForm.wizard.kind.seriesEpisode",
           );
   const fileText = youtubeId
     ? t("teachingForm.youtube.summary")
@@ -740,6 +805,37 @@ export function TeachingWizard({
       step: 2,
     },
     { label: t("teachingForm.wizard.row.image"), value: coverText, step: 2 },
+    ...(isFilm
+      ? [
+          {
+            label: t("teachingForm.film.ageLabel"),
+            value: v.ageRating ? t(`labels.ageRating.${v.ageRating}`) : "—",
+            step: 2,
+            field: "teaching-age",
+          },
+          {
+            label: t("teachingForm.film.posterLabel"),
+            value: v.posterId
+              ? t("teachingForm.film.posterYours")
+              : t("teachingForm.film.posterNone"),
+            step: 2,
+          },
+          {
+            label: t("teachingForm.film.accessLabel"),
+            value: t(`labels.contentAccess.${v.access}`),
+            step: 2,
+            field: "teaching-access",
+          },
+          {
+            label: t("teachingForm.film.rightsRow"),
+            value: v.rightsAttested
+              ? t("teachingForm.film.rightsYes")
+              : t("teachingForm.film.rightsNo"),
+            step: 2,
+            field: "teaching-rights",
+          },
+        ]
+      : []),
     {
       label: t("teachingForm.wizard.row.language"),
       value: languageLabel(v.language),
@@ -877,18 +973,23 @@ export function TeachingWizard({
           onChange={chooseKind}
           onBatch={leaveToBatch}
           error={errors.kind}
+          films={org.kind !== "SERVANT_CHANNEL"}
         />
-        {isEpisode && kind && (
+        {isEpisodeKind(kind) && (
           <div>
             <Title order={4} mb={4}>
               {kind === "podcast"
                 ? t("teachingForm.wizard.whichPodcast")
-                : t("teachingForm.wizard.whichSeries")}
+                : kind === "drama"
+                  ? t("teachingForm.wizard.whichDrama")
+                  : t("teachingForm.wizard.whichSeries")}
             </Title>
             <Text size="sm" c="dimmed" mb="md">
               {kind === "podcast"
                 ? t("teachingForm.wizard.whichPodcastHelp")
-                : t("teachingForm.wizard.whichSeriesHelp")}
+                : kind === "drama"
+                  ? t("teachingForm.wizard.whichDramaHelp")
+                  : t("teachingForm.wizard.whichSeriesHelp")}
             </Text>
             <SeriesPicker
               kind={kind}
@@ -949,8 +1050,8 @@ export function TeachingWizard({
         )}
       </Stack>
     </EditorCard>,
+    <Stack key="info" gap="lg">
     <EditorCard
-      key="info"
       title={t("teachingForm.wizard.card.infoTitle")}
       description={
         isEpisode
@@ -978,7 +1079,38 @@ export function TeachingWizard({
         today={today}
         forceOpen={Boolean(focusField && MORE_FIELDS.includes(focusField))}
       />
-    </EditorCard>,
+    </EditorCard>
+    {isFilm && (
+      <EditorCard
+        title={t("teachingForm.film.cardTitle")}
+        description={t("teachingForm.film.cardDesc")}
+      >
+        <FilmFields
+          branchId={branchId}
+          ageRating={v.ageRating}
+          onAgeRating={(a) => {
+            form.setFieldValue("ageRating", a);
+            setErrors((e) => ({ ...e, ageRating: undefined }));
+          }}
+          posterId={v.posterId}
+          posterUrl={
+            v.posterId && v.posterId === draft?.posterId
+              ? draft?.posterUrl
+              : null
+          }
+          onPoster={(id) => form.setFieldValue("posterId", id)}
+          access={v.access}
+          rightsAttested={v.rightsAttested}
+          onRightsAttested={(r) => {
+            form.setFieldValue("rightsAttested", r);
+            setErrors((e) => ({ ...e, rights: undefined }));
+          }}
+          firstReview={!org.filmsApprovedAt}
+          errors={{ ageRating: errors.ageRating, rights: errors.rights }}
+        />
+      </EditorCard>
+    )}
+    </Stack>,
     <EditorCard
       key="publish"
       title={t("teachingForm.wizard.card.publishTitle")}
@@ -1058,7 +1190,11 @@ export function TeachingWizard({
             {v.title.trim() ||
               (isEpisode
                 ? t("teachingForm.wizard.newEpisode")
-                : t("teachingForm.wizard.newMessage"))}
+                : kind === "film"
+                  ? t("teachingForm.wizard.newFilm")
+                  : kind === "documentary"
+                    ? t("teachingForm.wizard.newDocumentary")
+                    : t("teachingForm.wizard.newMessage"))}
           </Title>
           <Text c="dimmed" size="sm" mt={4}>
             {t("teachingForm.wizard.intro")}

@@ -90,7 +90,8 @@
       "PENDING_APPROVAL": "En attente de validation",
       "PUBLISHED": "Publié",
       "ARCHIVED": "Archivé",
-      "SCHEDULED": "Programmé"
+      "SCHEDULED": "Programmé",
+      "FILM_REVIEW": "En vérification"
     },
     "mediaStatus": {
       "UPLOADED": "Envoyé",
@@ -105,7 +106,8 @@
     },
     "seriesType": {
       "SERIES": "Série de prédications",
-      "PODCAST": "Podcast"
+      "PODCAST": "Podcast",
+      "DRAMA": "Drama"
     },
     "commentReportReason": {
       "SPAM": "Spam ou publicité",
@@ -119,6 +121,16 @@
       "VIDEO": "Vidéo",
       "IMAGE": "Image",
       "DOCUMENT": "Document"
+    },
+    "ageRating": {
+      "ALL": "Tout public",
+      "AGE_12": "12 ans et +",
+      "AGE_16": "16 ans et +"
+    },
+    "contentAccess": {
+      "FREE": "Gratuit",
+      "PAID": "Payant",
+      "SUBSCRIPTION": "Abonnement"
     }
   },
   "contentLanguage": {
@@ -960,7 +972,9 @@
     "coverLabel": "Image d’illustration (pochette)",
     "removeImage": "Retirer l’image",
     "previewBeforeSave": "aperçu avant enregistrement",
-    "fallbackNote": "enregistrez pour voir l’image de secours (miniature du premier épisode vidéo ou logo du ministère)"
+    "fallbackNote": "enregistrez pour voir l’image de secours (miniature du premier épisode vidéo ou logo du ministère)",
+    "filterDramas": "Dramas",
+    "dramaHint": "Ses épisodes sont des vidéos, publiées comme des épisodes de drama (âge conseillé et droits attestés)."
   },
   "seriesBatch": {
     "quoted": "« {name} »",
@@ -1333,7 +1347,8 @@
       "published": "Publié — visible dans l’app depuis le {date}.",
       "pending": "En attente — votre responsable doit valider ce message avant qu’il apparaisse dans l’app.",
       "archived": "Archivé — retiré de l’app. Vous pouvez le republier quand vous voulez.",
-      "draft": "Brouillon — pas encore visible dans l’app."
+      "draft": "Brouillon — pas encore visible dans l’app.",
+      "filmReview": "Publié, en vérification par l’équipe Eclesify (premier film du ministère) : il apparaîtra dans l’application après validation."
     },
     "preview": {
       "aria": "Aperçu dans l’application",
@@ -1473,6 +1488,15 @@
         "name": "Nom de la série",
         "of": "de la série",
         "label": "Série"
+      },
+      "drama": {
+        "the": "le drama",
+        "a": "un drama",
+        "new": "Nouveau drama",
+        "create": "Créer le drama",
+        "name": "Nom du drama",
+        "of": "du drama",
+        "label": "Drama"
       }
     },
     "seriesCreated": "Série « {title} » créée.",
@@ -1506,7 +1530,23 @@
       },
       "question": "Qu’enregistrez-vous ?",
       "batchPrompt": "Vous avez plusieurs épisodes prêts ?",
-      "batchLink": "Envoyer plusieurs épisodes d’un coup"
+      "batchLink": "Envoyer plusieurs épisodes d’un coup",
+      "videoGroup": "Vidéo : films, documentaires et dramas",
+      "film": {
+        "title": "Un film",
+        "text": "Une œuvre de fiction complète, en vidéo, que votre ministère a le droit de diffuser.",
+        "example": "Ex. : un film sur la vie de Joseph"
+      },
+      "documentary": {
+        "title": "Un documentaire",
+        "text": "Une vidéo qui raconte des faits réels : témoignages, mission, histoire de l’Église…",
+        "example": "Ex. : « Sur les traces de Paul »"
+      },
+      "drama": {
+        "title": "Un épisode de drama",
+        "text": "Un drama est une fiction en plusieurs épisodes vidéo, à regarder dans l’ordre.",
+        "example": "Ex. : « La famille Kouassi », épisode 1"
+      }
     },
     "file": {
       "pickLibrary": "Choisir dans la médiathèque",
@@ -1674,7 +1714,8 @@
         "seriesName": "Donnez un nom {of} (au moins 2 lettres).",
         "chooseSeries": "Choisissez la série dans la liste, ou créez-en une nouvelle.",
         "choosePodcast": "Choisissez le podcast dans la liste, ou créez-en un nouveau.",
-        "file": "Ajoutez l’audio ou la vidéo du message, ou choisissez « Ajouter le fichier plus tard »."
+        "file": "Ajoutez l’audio ou la vidéo du message, ou choisissez « Ajouter le fichier plus tard ».",
+        "chooseDrama": "Choisissez le drama de cet épisode, ou créez-en un."
       },
       "draftSaved": "Brouillon enregistré. Reprenez-le quand vous voulez depuis « Nouvel enseignement » ou « Enseignements ».",
       "sentForApproval": "Merci ! Votre message est envoyé à votre responsable pour validation.",
@@ -1699,7 +1740,10 @@
         "single": "Un message seul",
         "episodeNumber": " · épisode {n}",
         "podcastEpisode": "Épisode d’un podcast (à choisir)",
-        "seriesEpisode": "Épisode d’une série (à choisir)"
+        "seriesEpisode": "Épisode d’une série (à choisir)",
+        "film": "Film",
+        "documentary": "Documentaire",
+        "dramaEpisode": "Épisode d’un drama"
       },
       "file": {
         "uploading": "Envoi en cours : {percent} %",
@@ -1776,7 +1820,35 @@
       "summary": "Résumé",
       "addLater": "Ajouter le fichier plus tard",
       "waitUpload": "Patientez : le fichier est en cours d’envoi.",
-      "completeAbove": "Complétez les points indiqués ci-dessus."
+      "completeAbove": "Complétez les points indiqués ci-dessus.",
+      "whichDrama": "De quel drama ?",
+      "whichDramaHelp": "Choisissez le drama dans la liste, ou créez-le s’il n’existe pas encore.",
+      "newFilm": "Nouveau film",
+      "newDocumentary": "Nouveau documentaire"
+    },
+    "dramaCreated": "Drama « {title} » créé.",
+    "film": {
+      "cardTitle": "Film, documentaire ou drama",
+      "cardDesc": "L’âge conseillé, l’affiche et l’attestation des droits, obligatoires avant la publication.",
+      "firstReview": "Le premier film, documentaire ou drama de votre ministère est vérifié par l’équipe Eclesify avant d’apparaître dans l’application. Les suivants paraissent directement.",
+      "ageLabel": "Âge conseillé",
+      "ageHelp": "Indiqué aux fidèles dans l’application, pour les familles.",
+      "ageRequired": "Choisissez l’âge conseillé.",
+      "posterLabel": "Affiche (facultatif)",
+      "posterHelp": "Image verticale, format 2:3 (par exemple 1000 × 1500 pixels). Sans affiche, l’application recadre l’image du contenu.",
+      "posterRemove": "Retirer l’affiche",
+      "posterYours": "Votre affiche",
+      "posterNone": "Image du contenu, recadrée",
+      "accessLabel": "Accès",
+      "accessHelp": "Pour l’instant, les films, documentaires et dramas sont gratuits pour tous les fidèles.",
+      "soon": "{label} (bientôt)",
+      "rightsLabel": "Je certifie que notre ministère détient les droits de diffusion de cette œuvre, ou l’autorisation écrite de leurs détenteurs.",
+      "rightsHelp": "Obligatoire. Une œuvre diffusée sans autorisation peut être retirée à tout moment.",
+      "rightsRequired": "Cochez l’attestation des droits de diffusion.",
+      "rightsRow": "Droits de diffusion",
+      "rightsYes": "Droits attestés",
+      "rightsNo": "Droits à attester",
+      "videoOnly": "Un film, un documentaire ou un drama doit être une vidéo : envoyez un fichier vidéo ou collez un lien YouTube."
     }
   },
   "teachings": {

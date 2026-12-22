@@ -9,7 +9,7 @@ import { coverBackground } from '@/utils/covers';
 import { formatShortDate } from '@/utils/format';
 import editorClasses from '../teaching-editor/editor.module.css';
 import classes from './form.module.css';
-import { kindToSeriesType, kindWords, type TeachingKind } from './kinds';
+import { type EpisodeKind, kindToSeriesType, kindWords } from './kinds';
 import { emptyNewSeries, type NewSeriesDraft, useCreateSeries } from './newSeries';
 
 const episodes = (n: number) => translate('teachingForm.series.episodes', { count: n });
@@ -50,7 +50,7 @@ export function SeriesPicker({
 }: {
   /** Fiche d'un enseignement existant : il ne compte pas dans le numéro proposé */
   currentTeachingId?: string;
-  kind: Exclude<TeachingKind, 'single'>;
+  kind: EpisodeKind;
   branchId: string;
   seriesList: Series[];
   loading: boolean;

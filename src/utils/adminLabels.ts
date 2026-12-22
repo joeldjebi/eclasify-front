@@ -30,6 +30,7 @@ export const notVisibleReasonLabels: Record<NotVisibleReason, string> = {
   MEDIA_NOT_READY: 'audio ou vidéo pas prêt',
   BRANCH_INACTIVE: 'branche désactivée',
   ORGANIZATION_NOT_VERIFIED: 'ministère non vérifié',
+  FILM_REVIEW: 'premier film du ministère, à valider',
 };
 
 /** Pièces justificatives : nom et explication en mots simples. */

@@ -6,7 +6,13 @@ export type BranchRole = 'ORG_ADMIN' | 'BRANCH_ADMIN' | 'PREACHER' | 'TREASURER'
 export type TeachingStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'PUBLISHED' | 'ARCHIVED';
 export type MediaStatus = 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED';
 export type MediaKind = 'AUDIO' | 'VIDEO' | 'IMAGE' | 'DOCUMENT';
-export type SeriesType = 'SERIES' | 'PODCAST';
+export type SeriesType = 'SERIES' | 'PODCAST' | 'DRAMA';
+/** Genre d'un contenu : message ordinaire, ou film / documentaire / épisode de drama (ministères) */
+export type ContentGenre = 'MESSAGE' | 'FILM' | 'DOCUMENTARY' | 'DRAMA';
+/** Âge conseillé d'un film, d'un documentaire ou d'un drama */
+export type AgeRating = 'ALL' | 'AGE_12' | 'AGE_16';
+/** Accès au contenu (V1 : gratuit seulement ; payant, abonnement… viendront plus tard) */
+export type ContentAccess = 'FREE';
 export type PaymentMethodType = 'MOBILE_MONEY' | 'CARD';
 
 export interface Paginated<T> {
@@ -158,6 +164,10 @@ export interface Organization {
   _count: { branches: number };
   mainBranchId: string;
   isOrgAdmin: boolean;
+  /** Ministère (CHURCH) ou chaîne de serviteur */
+  kind?: 'CHURCH' | 'SERVANT_CHANNEL';
+  /** Premier film validé par le Super Admin (null : le prochain film sera vérifié avant d'apparaître) */
+  filmsApprovedAt?: string | null;
   /** Chaînes de diffusion des lives (paramètres du ministère) */
   youtubeChannelUrl?: string | null;
   facebookPageUrl?: string | null;
@@ -227,6 +237,11 @@ export interface Series extends Partial<ResolvedCover> {
   /** Langue de la série, proposée par défaut à ses épisodes */
   language?: ContentLanguage;
   coverId: string | null;
+  /** Drama : âge conseillé, affiche verticale, accès */
+  ageRating?: AgeRating | null;
+  posterId?: string | null;
+  posterUrl?: string | null;
+  access?: ContentAccess;
   /** Préparée par l'envoi groupé et pas encore envoyée : invisible dans l'app */
   isDraft?: boolean;
   createdAt: string;
@@ -365,6 +380,18 @@ export interface Teaching extends Partial<ResolvedCover> {
   /** Vidéo YouTube lue avec le lecteur intégré, à la place d'un fichier */
   youtubeVideoId?: string | null;
   coverId: string | null;
+  /** Film, documentaire, épisode de drama ou message ordinaire */
+  genre?: ContentGenre;
+  ageRating?: AgeRating | null;
+  /** Affiche verticale (2:3) d'un film */
+  posterId?: string | null;
+  posterUrl?: string | null;
+  poster?: { id: string; status: MediaStatus } | null;
+  access?: ContentAccess;
+  /** Attestation des droits de diffusion (film, documentaire, drama) */
+  rightsAttestedAt?: string | null;
+  /** Premier film du ministère : publié mais en attente de la validation du Super Admin */
+  awaitingFilmReview?: boolean;
   status: TeachingStatus;
   scheduledAt: string | null;
   publishedAt: string | null;

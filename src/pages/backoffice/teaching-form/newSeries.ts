@@ -39,7 +39,7 @@ export function useCreateSeries(branchId: string | null) {
         language: draft.language,
       }),
     onSuccess: async (s) => {
-      notifySuccess(t(s.type === 'PODCAST' ? 'teachingForm.podcastCreated' : 'teachingForm.seriesCreated', { title: s.title }));
+      notifySuccess(t(s.type === 'PODCAST' ? 'teachingForm.podcastCreated' : s.type === 'DRAMA' ? 'teachingForm.dramaCreated' : 'teachingForm.seriesCreated', { title: s.title }));
       await queryClient.invalidateQueries({ queryKey: ['branches', branchId, 'series'] });
     },
     onError: notifyError,

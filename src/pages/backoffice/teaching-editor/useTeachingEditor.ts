@@ -5,7 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 import { api } from "@/api/client";
-import type { ContentLanguage, Teaching } from "@/api/types";
+import type {
+  AgeRating,
+  ContentAccess,
+  ContentGenre,
+  ContentLanguage,
+  Teaching,
+} from "@/api/types";
 import { t } from "@/i18n";
 import { defaultContentLanguage } from "@/utils/languages";
 import { youtubeIdOf, youtubeWatchUrl } from "@/utils/youtube";
@@ -30,6 +36,13 @@ export interface TeachingForm {
   commentsEnabled: boolean;
   /** Langue dans laquelle le message a été prêché (celle de l'interface par défaut, celle de la série pour un épisode) */
   language: ContentLanguage;
+  /** Genre (null : épisode de drama, le serveur prend le genre de la série) */
+  genre: ContentGenre | null;
+  /** Film, documentaire, drama : âge conseillé, affiche verticale, accès, droits attestés */
+  ageRating: AgeRating | null;
+  posterId: string | null;
+  access: ContentAccess;
+  rightsAttested: boolean;
 }
 
 export type ContentSource = "FILE" | "YOUTUBE";
@@ -65,6 +78,11 @@ const EMPTY: TeachingForm = {
   preachedOn: "",
   commentsEnabled: true,
   language: "fr",
+  genre: "MESSAGE",
+  ageRating: null,
+  posterId: null,
+  access: "FREE",
+  rightsAttested: false,
 };
 
 /**
@@ -95,6 +113,11 @@ const fromTeaching = (item: Teaching): TeachingForm => ({
   preachedOn: item.preachedOn ? item.preachedOn.slice(0, 10) : "",
   commentsEnabled: item.commentsEnabled,
   language: item.language ?? "fr",
+  genre: item.series?.type === "DRAMA" ? null : (item.genre ?? "MESSAGE"),
+  ageRating: item.ageRating ?? null,
+  posterId: item.posterId ?? null,
+  access: item.access ?? "FREE",
+  rightsAttested: Boolean(item.rightsAttestedAt),
 });
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -182,6 +205,15 @@ export function useTeachingEditor({
       preachedOn: v.preachedOn || empty,
       commentsEnabled: v.commentsEnabled,
       language: v.language,
+      genre: v.genre ?? undefined,
+      ageRating: v.ageRating ?? empty,
+      posterId: v.posterId ?? empty,
+      access: v.access,
+      // L'attestation n'est envoyée que lorsqu'elle change (elle garde sa date et son auteur)
+      rightsAttested:
+        v.rightsAttested !== Boolean(teaching?.rightsAttestedAt)
+          ? v.rightsAttested
+          : undefined,
     };
   };
 

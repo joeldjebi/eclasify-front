@@ -41,7 +41,7 @@ export const financialModeLabels: Record<FinancialMode, string> = translatedLabe
   'SHARED',
 ]);
 
-export const seriesTypeLabels: Record<SeriesType, string> = translatedLabels('labels.seriesType', ['SERIES', 'PODCAST']);
+export const seriesTypeLabels: Record<SeriesType, string> = translatedLabels('labels.seriesType', ['SERIES', 'PODCAST', 'DRAMA']);
 
 export const commentReportReasonLabels: Record<CommentReportReason, string> = translatedLabels(
   'labels.commentReportReason',
@@ -53,10 +53,11 @@ export const isScheduled = (t: { status: TeachingStatus; publishedAt: string | n
   t.status === 'PUBLISHED' && Boolean(t.publishedAt) && new Date(t.publishedAt!).getTime() > Date.now();
 
 /** Statut affiché d'un enseignement, « Programmé » compris. */
-export function teachingDisplayStatus(t: { status: TeachingStatus; publishedAt: string | null }) {
+export function teachingDisplayStatus(t: { status: TeachingStatus; publishedAt: string | null; awaitingFilmReview?: boolean }) {
+  if (t.status === 'PUBLISHED' && t.awaitingFilmReview) return scheduledBadge.FILM_REVIEW;
   return isScheduled(t) ? scheduledBadge.SCHEDULED : teachingStatusLabels[t.status];
 }
-const scheduledBadge = translatedBadges('labels.teachingStatus', { SCHEDULED: 'blue' });
+const scheduledBadge = translatedBadges('labels.teachingStatus', { SCHEDULED: 'blue', FILM_REVIEW: 'orange' });
 
 export const mediaKindLabels: Record<MediaKind, string> = translatedLabels('labels.mediaKind', [
   'AUDIO',

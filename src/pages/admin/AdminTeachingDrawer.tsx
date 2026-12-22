@@ -1,5 +1,5 @@
 import { Alert, Anchor, Avatar, Badge, Button, Drawer, Group, Image, SimpleGrid, Stack, Text, Textarea, Title } from '@mantine/core';
-import { IconEye, IconEyeOff, IconStar } from '@tabler/icons-react';
+import { IconCheck, IconEye, IconEyeOff, IconMovie, IconStar, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -11,6 +11,9 @@ import { notVisibleReasonLabels } from '@/utils/adminLabels';
 import { formatDateTime, formatDuration, formatNumber, fullName } from '@/utils/format';
 import { teachingDisplayStatus } from '@/utils/labels';
 import { notifyError, notifySuccess } from '@/utils/notify';
+
+const GENRE_LABELS: Record<string, string> = { FILM: 'Film', DOCUMENTARY: 'Documentaire', DRAMA: 'Épisode de drama' };
+const AGE_LABELS: Record<string, string> = { ALL: 'tout public', AGE_12: '12 ans et +', AGE_16: '16 ans et +' };
 
 /** Fiche d'un enseignement dans la console : aperçu, statistiques, masquage, mise à la une. */
 export function AdminTeachingDrawer({ teachingId, onClose }: { teachingId: string | null; onClose: () => void }) {
@@ -25,6 +28,8 @@ function TeachingDetail({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const [hiding, setHiding] = useState(false);
   const [reason, setReason] = useState('');
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState('');
   const query = useQuery({
     queryKey: ['admin', 'teachings', 'detail', id],
     queryFn: () => api.get<AdminTeachingDetail>(`/admin/teachings/${id}`),
@@ -41,6 +46,18 @@ function TeachingDetail({ id }: { id: string }) {
       notifySuccess(body.action === 'hide' ? 'Enseignement retiré de l’app.' : 'Enseignement de nouveau visible dans l’app.');
       setHiding(false);
       setReason('');
+      await refresh();
+    },
+    onError: notifyError,
+  });
+  // Premier film d'un ministère : la validation libère aussi ses autres titres en attente
+  const filmReview = useMutation({
+    mutationFn: (body: { action: 'approve' } | { action: 'reject'; note: string }) =>
+      api.post(`/admin/teachings/${id}/film-review/${body.action}`, body.action === 'reject' ? { note: body.note } : {}),
+    onSuccess: async (_d, body) => {
+      notifySuccess(body.action === 'approve' ? 'Film validé : il apparaît dans l’app, et les prochains du ministère aussi.' : 'Film refusé : il revient en brouillon avec votre motif.');
+      setRejecting(false);
+      setNote('');
       await refresh();
     },
     onError: notifyError,
@@ -118,6 +135,51 @@ function TeachingDetail({ id }: { id: string }) {
           </Badge>
         ))}
       </Group>
+
+      {t.genre && t.genre !== 'MESSAGE' && (
+        <Alert color={t.awaitingFilmReview ? 'orange' : 'grape'} variant="light" radius="md" icon={<IconMovie size={18} />} title={GENRE_LABELS[t.genre]}>
+          <Text size="sm">
+            Âge conseillé : {t.ageRating ? AGE_LABELS[t.ageRating] : 'non précisé'} · Accès : gratuit · Droits{' '}
+            {t.rightsAttestedAt ? `attestés le ${formatDateTime(t.rightsAttestedAt)}` : 'non attestés'}
+          </Text>
+          {t.awaitingFilmReview && (
+            <>
+              <Text size="sm" mt="xs">
+                Premier film de ce ministère : vérifiez qu’il convient à l’app et que le ministère peut le diffuser. Une fois validé, ses prochains films paraissent
+                directement.
+              </Text>
+              <Group gap="xs" mt="sm">
+                <Button size="xs" color="green" leftSection={<IconCheck size={14} />} loading={filmReview.isPending && !rejecting} onClick={() => filmReview.mutate({ action: 'approve' })}>
+                  Valider le film
+                </Button>
+                <Button size="xs" color="red" variant="light" leftSection={<IconX size={14} />} onClick={() => setRejecting(true)}>
+                  Refuser
+                </Button>
+              </Group>
+              {rejecting && (
+                <Stack gap="xs" mt="sm">
+                  <Textarea
+                    label="Motif du refus (visible par le ministère)"
+                    required
+                    minRows={2}
+                    maxLength={500}
+                    value={note}
+                    onChange={(e) => setNote(e.currentTarget.value)}
+                  />
+                  <Group gap="xs">
+                    <Button size="xs" color="red" disabled={note.trim().length < 3} loading={filmReview.isPending} onClick={() => filmReview.mutate({ action: 'reject', note: note.trim() })}>
+                      Confirmer le refus
+                    </Button>
+                    <Button size="xs" variant="subtle" color="gray" onClick={() => setRejecting(false)}>
+                      Annuler
+                    </Button>
+                  </Group>
+                </Stack>
+              )}
+            </>
+          )}
+        </Alert>
+      )}
 
       {t.isPubliclyVisible ? (
         <Alert color="green" variant="light" radius="md">

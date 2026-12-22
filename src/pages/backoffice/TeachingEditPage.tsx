@@ -25,6 +25,7 @@ import {
   IconForms,
   IconLanguage,
   IconListDetails,
+  IconMovie,
   IconSend,
   IconX,
   type Icon,
@@ -74,10 +75,14 @@ import { FileSection, type LocalFile } from "./teaching-form/FileSection";
 import formClasses from "./teaching-form/form.module.css";
 import { FormSkeleton } from "./teaching-form/FormSkeleton";
 import { InfoFields } from "./teaching-form/InfoFields";
+import { FilmFields } from "./teaching-form/FilmFields";
 import {
+  isEpisodeKind,
+  isFilmKind,
+  kindOf,
+  kindToGenre,
   kindToSeriesType,
   kindWords,
-  seriesTypeToKind,
   todayIn,
   type TeachingKind,
 } from "./teaching-form/kinds";
@@ -95,6 +100,7 @@ const ALL_SECTIONS = [
   "type",
   "file",
   "info",
+  "film",
   "subtitles",
   "dubs",
   "publication",
@@ -151,7 +157,7 @@ export function TeachingEditPage() {
   useEffect(() => {
     if (item && kindFor.current !== item.id) {
       kindFor.current = item.id;
-      setKind(seriesTypeToKind(item.series?.type));
+      setKind(kindOf(item));
     }
   }, [item]);
   useEffect(
@@ -208,8 +214,12 @@ export function TeachingEditPage() {
   const archived = item.status === "ARCHIVED";
   const sentence = statusSentence(item);
   const needsApproval = org.requireContentApproval && !org.isOrgAdmin;
-  const isEpisode = kind === "series" || kind === "podcast";
+  const isEpisode = isEpisodeKind(kind);
+  const isFilm = isFilmKind(kind);
   const w = kindWords(kind ?? "series");
+  const isVideo = Boolean(
+    youtubeId || (v.source === "FILE" && media.data?.kind === "VIDEO"),
+  );
   const selectedSeries = seriesList.find((s) => s.id === v.seriesId) ?? null;
   const preacherLabel = (
     data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))
@@ -246,6 +256,13 @@ export function TeachingEditPage() {
     ...(isEpisode && !v.seriesId
       ? [t("teachingEdit.blockers.noSeries", { the: w.the })]
       : []),
+    ...(isFilm && hasContent(v) && media.data !== undefined && !isVideo
+      ? [t("teachingForm.film.videoOnly")]
+      : []),
+    ...(isFilm && !v.ageRating ? [t("teachingForm.film.ageRequired")] : []),
+    ...(isFilm && !v.rightsAttested
+      ? [t("teachingForm.film.rightsRequired")]
+      : []),
   ];
 
   /** Enregistre puis publie (ou programme). */
@@ -263,7 +280,8 @@ export function TeachingEditPage() {
 
   const chooseKind = (k: TeachingKind) => {
     setKind(k);
-    if (k === "single") {
+    form.setFieldValue("genre", kindToGenre(k) ?? null);
+    if (!isEpisodeKind(k)) {
       form.setFieldValue("seriesId", null);
       form.setFieldValue("episodeNumber", "");
       setNewSeries(EMPTY_NEW_SERIES);
@@ -293,6 +311,8 @@ export function TeachingEditPage() {
   const kindText =
     kind === "single" || !kind
       ? t("teachingEdit.single")
+      : kind === "film" || kind === "documentary"
+        ? t(`teachingForm.wizard.kind.${kind}`)
       : selectedSeries
         ? `${t("teachingEdit.kindWithSeries", { label: w.Label, title: selectedSeries.title })}${v.episodeNumber ? ` · ${t("teachings.episode", { n: v.episodeNumber })}` : ""}`
         : t("teachingEdit.kindToChoose", { label: w.Label });
@@ -500,8 +520,13 @@ export function TeachingEditPage() {
                 t("teachingEdit.sections.type"),
                 kindText,
                 <Stack gap="lg">
-                  <TypeChoice value={kind} onChange={chooseKind} compact />
-                  {isEpisode && kind && (
+                  <TypeChoice
+                    value={kind}
+                    onChange={chooseKind}
+                    compact
+                    films={org.kind !== "SERVANT_CHANNEL"}
+                  />
+                  {isEpisodeKind(kind) && (
                     <SeriesPicker
                       kind={kind}
                       branchId={branchId}
@@ -521,7 +546,7 @@ export function TeachingEditPage() {
                       }
                     />
                   )}
-                  {item.series && kind === "single" && (
+                  {item.series && !isEpisodeKind(kind) && (
                     <Text size="sm" c="dimmed">
                       {t("teachingEdit.detachHint", {
                         title: item.series.title,
@@ -570,6 +595,37 @@ export function TeachingEditPage() {
                   today={todayIn(tz)}
                 />,
               )}
+              {isFilm &&
+                section(
+                  "film",
+                  IconMovie,
+                  t("teachingForm.film.cardTitle"),
+                  [
+                    v.ageRating ? t(`labels.ageRating.${v.ageRating}`) : null,
+                    t(`labels.contentAccess.${v.access}`),
+                    v.rightsAttested
+                      ? t("teachingForm.film.rightsYes")
+                      : t("teachingForm.film.rightsNo"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  <FilmFields
+                    branchId={branchId}
+                    ageRating={v.ageRating}
+                    onAgeRating={(a) => form.setFieldValue("ageRating", a)}
+                    posterId={v.posterId}
+                    posterUrl={
+                      v.posterId === item.posterId ? item.posterUrl : null
+                    }
+                    onPoster={(id) => form.setFieldValue("posterId", id)}
+                    access={v.access}
+                    rightsAttested={v.rightsAttested}
+                    onRightsAttested={(r) =>
+                      form.setFieldValue("rightsAttested", r)
+                    }
+                    firstReview={!org.filmsApprovedAt}
+                  />,
+                )}
               {fileMediaId(v) &&
                 section(
                   "subtitles",
