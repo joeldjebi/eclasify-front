@@ -47,6 +47,7 @@ import { PrayersPage } from '@/pages/backoffice/PrayersPage';
 import { PendingPage } from '@/pages/backoffice/PendingPage';
 import { SeedsPage } from '@/pages/backoffice/SeedsPage';
 import { SeriesPage } from '@/pages/backoffice/SeriesPage';
+import { ImportPage } from '@/pages/backoffice/ImportPage';
 import { ShopPage } from '@/pages/backoffice/ShopPage';
 import { ShopProductPage } from '@/pages/backoffice/ShopProductPage';
 import { SettingsPage } from '@/pages/backoffice/SettingsPage';
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
           { path: 'teachings/new', element: <NewTeachingPage /> },
           { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
           { path: 'series', element: <SeriesPage /> },
+          { path: 'import', element: <ImportPage /> },
           { path: 'lives', element: <LivesPage /> },
           { path: 'audience', element: <AudiencePage /> },
           { path: 'seeds', element: <SeedsPage /> },

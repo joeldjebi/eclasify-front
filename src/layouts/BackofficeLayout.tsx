@@ -12,6 +12,7 @@ import {
   IconMessageCircle,
   IconMicrophone,
   IconPlaylist,
+  IconCloudDownload,
   IconPlus,
   IconSettings,
   IconShoppingBag,
@@ -102,6 +103,7 @@ export function BackofficeLayout() {
         { to: base, label: t('nav.dashboard'), icon: IconLayoutDashboard, exact: true },
         { to: `${base}/teachings`, label: t('nav.teachings'), icon: IconMicrophone },
         { to: `${base}/series`, label: t('nav.series'), icon: IconPlaylist },
+        ...(canModerate ? [{ to: `${base}/import`, label: t('nav.imports'), icon: IconCloudDownload }] : []),
         ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: t('nav.lives'), icon: IconBroadcast }] : []),
         { to: `${base}/audience`, label: t('nav.audience'), icon: IconChartBar },
         ...(canModerate
