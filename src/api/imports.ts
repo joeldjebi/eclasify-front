@@ -1,8 +1,9 @@
-import { api } from './client';
+import { api } from "./client";
 
 /** Import d'enseignements existants : podcast (RSS) ou liste de liens. */
-export type ImportKind = 'RSS' | 'LINKS';
-export type ImportItemStatus = 'PENDING' | 'IMPORTING' | 'DONE' | 'FAILED' | 'SKIPPED';
+export type ImportKind = "RSS" | "LINKS";
+export type ImportItemStatus =
+  "PENDING" | "IMPORTING" | "DONE" | "FAILED" | "SKIPPED";
 
 export interface ImportSource {
   id: string;
@@ -42,20 +43,41 @@ export interface ImportItem {
 
 export interface LinkRow {
   url: string;
-  title: string;
+  /** Facultatif pour une vidéo YouTube : son titre est repris */
+  title?: string;
   preachedOn?: string;
   description?: string;
 }
 
 export const importsApi = {
-  list: (branchId: string) => api.get<ImportSource[]>(`/branches/${branchId}/imports`),
-  get: (id: string) => api.get<ImportSource & { items: ImportItem[] }>(`/imports/${id}`),
+  list: (branchId: string) =>
+    api.get<ImportSource[]>(`/branches/${branchId}/imports`),
+  get: (id: string) =>
+    api.get<ImportSource & { items: ImportItem[] }>(`/imports/${id}`),
   addFeed: (branchId: string, url: string, language: string) =>
-    api.post<ImportSource & { preview: FeedPreview }>(`/branches/${branchId}/imports/feeds`, { url, language }, { timeoutMs: 60_000 }),
-  verify: (id: string) => api.post<ImportSource>(`/imports/${id}/verify`, undefined, { timeoutMs: 60_000 }),
-  addLinks: (branchId: string, items: LinkRow[], language: string, title?: string) =>
-    api.post<ImportSource>(`/branches/${branchId}/imports/links`, { items, attest: true, language, title }),
-  update: (id: string, body: { autoSync?: boolean; isActive?: boolean }) => api.patch<ImportSource>(`/imports/${id}`, body),
+    api.post<ImportSource & { preview: FeedPreview }>(
+      `/branches/${branchId}/imports/feeds`,
+      { url, language },
+      { timeoutMs: 60_000 },
+    ),
+  verify: (id: string) =>
+    api.post<ImportSource>(`/imports/${id}/verify`, undefined, {
+      timeoutMs: 60_000,
+    }),
+  addLinks: (
+    branchId: string,
+    items: LinkRow[],
+    language: string,
+    title?: string,
+  ) =>
+    api.post<ImportSource>(`/branches/${branchId}/imports/links`, {
+      items,
+      attest: true,
+      language,
+      title,
+    }),
+  update: (id: string, body: { autoSync?: boolean; isActive?: boolean }) =>
+    api.patch<ImportSource>(`/imports/${id}`, body),
   retry: (id: string) => api.post<ImportSource>(`/imports/${id}/retry`),
   remove: (id: string) => api.delete<{ deleted: boolean }>(`/imports/${id}`),
 };

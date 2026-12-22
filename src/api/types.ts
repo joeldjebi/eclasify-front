@@ -362,6 +362,8 @@ export interface Teaching extends Partial<ResolvedCover> {
   preachedOn?: string | null;
   bibleReferences: string[];
   mediaId: string | null;
+  /** Vidéo YouTube lue avec le lecteur intégré, à la place d'un fichier */
+  youtubeVideoId?: string | null;
   coverId: string | null;
   status: TeachingStatus;
   scheduledAt: string | null;

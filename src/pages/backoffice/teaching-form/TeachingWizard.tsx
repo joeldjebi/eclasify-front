@@ -1,48 +1,100 @@
-import { Alert, Anchor, Button, Card, Divider, Grid, Group, Select, Stack, Stepper, Text, Title } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import { IconArrowLeft, IconArrowRight, IconCalendarClock, IconDeviceFloppy, IconInfoCircle, IconSend } from '@tabler/icons-react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { api, type UploadProgress } from '@/api/client';
-import type { LibraryMedia, Media, Series, Teaching } from '@/api/types';
-import { useAuth } from '@/auth/AuthContext';
-import { useT } from '@/i18n';
-import { useOrg } from '@/layouts/OrgContext';
-import { dateFormat, formatDuration, fullName } from '@/utils/format';
-import { languageLabel } from '@/utils/languages';
-import { notifyError, notifySuccess } from '@/utils/notify';
-import { titleFromFileName } from '../series-batch/filename';
-import { PLAY_EVENT, PreviewPlayer } from '../series-batch/PreviewPlayer';
-import { DraftSaveIndicator } from '../series-batch/SummaryCard';
-import { AppPreview } from '../teaching-editor/AppPreview';
-import editorClasses from '../teaching-editor/editor.module.css';
-import { localToIso } from '../teaching-editor/schedule';
-import { EditorCard } from '../teaching-editor/sections';
-import { emptyTeachingForm, useTeachingEditor } from '../teaching-editor/useTeachingEditor';
-import { teachingDraftsKey } from './drafts';
-import { FileSection, type LocalFile } from './FileSection';
-import classes from './form.module.css';
-import { FormSkeleton } from './FormSkeleton';
-import { InfoFields } from './InfoFields';
-import { defaultPlan, forget, kindToSeriesType, kindWords, remember, remembered, seriesTypeToKind, splitFileDate, todayIn, type PublishPlan, type TeachingKind } from './kinds';
-import { PublishChoice } from './PublishChoice';
-import { type FormBlocker, type RecapRow, ReviewPanel } from './ReviewPanel';
-import { emptyNewSeries, type NewSeriesDraft, useCreateSeries } from './newSeries';
-import { SeriesPicker } from './SeriesPicker';
-import { TypeChoice } from './TypeChoice';
-import { useMedia, usePublishableBranches, useTeachingData } from './useTeachingData';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Card,
+  Divider,
+  Grid,
+  Group,
+  Select,
+  Stack,
+  Stepper,
+  Text,
+  Title,
+} from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { modals } from "@mantine/modals";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCalendarClock,
+  IconDeviceFloppy,
+  IconInfoCircle,
+  IconSend,
+} from "@tabler/icons-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import dayjs from "dayjs";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { api, type UploadProgress } from "@/api/client";
+import type { LibraryMedia, Media, Series, Teaching } from "@/api/types";
+import { useAuth } from "@/auth/AuthContext";
+import { useT } from "@/i18n";
+import { useOrg } from "@/layouts/OrgContext";
+import { dateFormat, formatDuration, fullName } from "@/utils/format";
+import { youtubeIdOf, youtubeThumbnailUrl } from "@/utils/youtube";
+import { languageLabel } from "@/utils/languages";
+import { notifyError, notifySuccess } from "@/utils/notify";
+import { titleFromFileName } from "../series-batch/filename";
+import { PLAY_EVENT, PreviewPlayer } from "../series-batch/PreviewPlayer";
+import { DraftSaveIndicator } from "../series-batch/SummaryCard";
+import { AppPreview } from "../teaching-editor/AppPreview";
+import editorClasses from "../teaching-editor/editor.module.css";
+import { localToIso } from "../teaching-editor/schedule";
+import { EditorCard } from "../teaching-editor/sections";
+import {
+  emptyTeachingForm,
+  fileMediaId,
+  hasContent,
+  useTeachingEditor,
+} from "../teaching-editor/useTeachingEditor";
+import { teachingDraftsKey } from "./drafts";
+import { FileSection, type LocalFile } from "./FileSection";
+import classes from "./form.module.css";
+import { FormSkeleton } from "./FormSkeleton";
+import { InfoFields } from "./InfoFields";
+import {
+  defaultPlan,
+  forget,
+  kindToSeriesType,
+  kindWords,
+  remember,
+  remembered,
+  seriesTypeToKind,
+  splitFileDate,
+  todayIn,
+  type PublishPlan,
+  type TeachingKind,
+} from "./kinds";
+import { PublishChoice } from "./PublishChoice";
+import { type FormBlocker, type RecapRow, ReviewPanel } from "./ReviewPanel";
+import {
+  emptyNewSeries,
+  type NewSeriesDraft,
+  useCreateSeries,
+} from "./newSeries";
+import { SeriesPicker } from "./SeriesPicker";
+import { TypeChoice } from "./TypeChoice";
+import {
+  useMedia,
+  usePublishableBranches,
+  useTeachingData,
+} from "./useTeachingData";
 
 /** Étapes (libellés : teachingForm.wizard.step.<clé> et <clé>Desc). */
-const STEPS = ['type', 'file', 'info', 'publish', 'review'] as const;
+const STEPS = ["type", "file", "info", "publish", "review"] as const;
 const LAST = STEPS.length - 1;
 
 /** Champs rangés dans « Plus d'options » pour un épisode */
-const MORE_FIELDS = ['teaching-preacher', 'teaching-date', 'teaching-comments', 'teaching-language'];
+const MORE_FIELDS = [
+  "teaching-preacher",
+  "teaching-date",
+  "teaching-comments",
+  "teaching-language",
+];
 
-const pauseAll = () => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: '' }));
+const pauseAll = () =>
+  window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: "" }));
 
 /**
  * Assistant « Nouvel enseignement » (message seul ou un épisode d'une série / d'un podcast) :
@@ -50,15 +102,21 @@ const pauseAll = () => window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail
  * sur le serveur à chaque « Suivant » dès que le message a un titre (jamais en double), repris
  * via ?brouillon=… ; on peut revenir en arrière sans rien perdre (toutes les étapes restent montées).
  */
-export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null; onBatch: () => void }) {
+export function TeachingWizard({
+  resumeId,
+  onBatch,
+}: {
+  resumeId: string | null;
+  onBatch: () => void;
+}) {
   const { org } = useOrg();
   const { t, lang } = useT();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const isPhone = useMediaQuery('(max-width: 40em)');
-  const isWide = useMediaQuery('(min-width: 62em)');
+  const isPhone = useMediaQuery("(max-width: 40em)");
+  const isWide = useMediaQuery("(min-width: 62em)");
   const tz = org.country.timezone;
   const base = `/o/${org.id}`;
   const today = todayIn(tz);
@@ -66,14 +124,25 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   // ── Brouillon serveur (créé au premier « Suivant » avec un titre) ──
   const [draftId, setDraftId] = useState<string | null>(resumeId);
   const draftIdRef = useRef(resumeId);
-  const teaching = useQuery({ queryKey: ['teachings', draftId], queryFn: () => api.get<Teaching>(`/teachings/${draftId}`), enabled: Boolean(draftId) });
+  const teaching = useQuery({
+    queryKey: ["teachings", draftId],
+    queryFn: () => api.get<Teaching>(`/teachings/${draftId}`),
+    enabled: Boolean(draftId),
+  });
   const draft = teaching.data;
 
   // ── Branche ──
-  const { publishable, loading: branchesLoading } = usePublishableBranches(org.id);
-  const fromUrl = params.get('branch');
+  const { publishable, loading: branchesLoading } = usePublishableBranches(
+    org.id,
+  );
+  const fromUrl = params.get("branch");
   const [chosenBranch, setChosenBranch] = useState<string | null>(null);
-  const branchId = draft?.branchId ?? chosenBranch ?? (publishable.some((b) => b.id === fromUrl) ? fromUrl : (publishable[0]?.id ?? null));
+  const branchId =
+    draft?.branchId ??
+    chosenBranch ??
+    (publishable.some((b) => b.id === fromUrl)
+      ? fromUrl
+      : (publishable[0]?.id ?? null));
   const data = useTeachingData(branchId, draft);
   const seriesList = data.series.data ?? [];
 
@@ -84,8 +153,16 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const [plan, setPlan] = useState<PublishPlan>(() => defaultPlan(tz));
   const [newSeries, setNewSeries] = useState<NewSeriesDraft>(emptyNewSeries);
   const [local, setLocal] = useState<LocalFile | null>(null);
-  const [upload, setUpload] = useState<{ percent: number; fileName: string } | null>(null);
-  const [errors, setErrors] = useState<{ kind?: string; series?: string; file?: string; plan?: string | null }>({});
+  const [upload, setUpload] = useState<{
+    percent: number;
+    fileName: string;
+  } | null>(null);
+  const [errors, setErrors] = useState<{
+    kind?: string;
+    series?: string;
+    file?: string;
+    plan?: string | null;
+  }>({});
   const [focusField, setFocusField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const createSeries = useCreateSeries(branchId);
@@ -99,7 +176,8 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   });
   const { form } = editor;
   const v = form.values;
-  const media = useMedia(v.mediaId);
+  const media = useMedia(fileMediaId(v));
+  const youtubeId = v.source === "YOUTUBE" ? youtubeIdOf(v.youtubeUrl) : null;
   const selectedSeries = seriesList.find((s) => s.id === v.seriesId) ?? null;
 
   // ── Reprise d'un brouillon (une seule fois) : type, étape atteinte, choix de publication ──
@@ -108,8 +186,12 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     setResumedFor(draft.id);
     setKind(seriesTypeToKind(draft.series?.type));
     const mem = remembered(draft.id);
-    const raw = params.get('etape');
-    setStep(raw !== null && Number.isFinite(Number(raw)) ? Math.min(LAST, Math.max(0, Number(raw))) : (mem?.step ?? (draft.mediaId ? 2 : 1)));
+    const raw = params.get("etape");
+    setStep(
+      raw !== null && Number.isFinite(Number(raw))
+        ? Math.min(LAST, Math.max(0, Number(raw)))
+        : (mem?.step ?? (draft.mediaId || draft.youtubeVideoId ? 2 : 1)),
+    );
     setMaxStep(LAST);
     if (mem?.plan) setPlan(mem.plan);
   }
@@ -122,14 +204,17 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   }, []);
 
   // Lien local d'écoute libéré quand on change de fichier ou quitte la page
-  useEffect(() => () => (local ? URL.revokeObjectURL(local.url) : undefined), [local]);
+  useEffect(
+    () => () => (local ? URL.revokeObjectURL(local.url) : undefined),
+    [local],
+  );
 
   // Lien « Compléter » / « Modifier » : défilement et focus sur le champ
   useEffect(() => {
     if (!focusField) return;
     const id = window.setTimeout(() => {
       const el = document.getElementById(focusField);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.focus({ preventScroll: true });
     }, 250);
     const clear = window.setTimeout(() => setFocusField(null), 1500);
@@ -148,8 +233,8 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     if (!id) return;
     setParams(
       (p) => {
-        p.set('brouillon', id);
-        p.set('etape', String(n));
+        p.set("brouillon", id);
+        p.set("etape", String(n));
         return p;
       },
       { replace: true },
@@ -166,7 +251,9 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         draftIdRef.current = saved.id;
         setDraftId(saved.id);
         syncUrl(step);
-        void queryClient.invalidateQueries({ queryKey: teachingDraftsKey(org.id) });
+        void queryClient.invalidateQueries({
+          queryKey: teachingDraftsKey(org.id),
+        });
       }
     }
     return saved;
@@ -177,32 +264,43 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     saveRef.current = saveDraft;
   });
 
-  if (branchesLoading || (draftId && teaching.isLoading)) return <FormSkeleton />;
+  if (branchesLoading || (draftId && teaching.isLoading))
+    return <FormSkeleton />;
   if (!publishable.length && !draft) {
     return (
       <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />}>
-        {t('teachingForm.wizard.noRole')}
+        {t("teachingForm.wizard.noRole")}
       </Alert>
     );
   }
   if (draftId && teaching.error) {
     return (
-      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title={t('teachingForm.wizard.draftGoneTitle')}>
-        {t('teachingForm.wizard.draftGone')}{' '}
+      <Alert
+        color="blue"
+        radius="lg"
+        icon={<IconInfoCircle size={20} />}
+        title={t("teachingForm.wizard.draftGoneTitle")}
+      >
+        {t("teachingForm.wizard.draftGone")}{" "}
         <Anchor component={Link} to={`${base}/teachings/new`} reloadDocument>
-          {t('teachingForm.wizard.startNew')}
+          {t("teachingForm.wizard.startNew")}
         </Anchor>
       </Alert>
     );
   }
-  if (draft && draft.status !== 'DRAFT' && !busy) {
+  if (draft && draft.status !== "DRAFT" && !busy) {
     return (
-      <Alert color="blue" radius="lg" icon={<IconInfoCircle size={20} />} title={t('teachingForm.wizard.alreadySentTitle')}>
+      <Alert
+        color="blue"
+        radius="lg"
+        icon={<IconInfoCircle size={20} />}
+        title={t("teachingForm.wizard.alreadySentTitle")}
+      >
         <Text size="sm" mb="sm">
-          {t('teachingForm.wizard.alreadySent', { title: draft.title })}
+          {t("teachingForm.wizard.alreadySent", { title: draft.title })}
         </Text>
         <Button component={Link} to={`${base}/teachings/${draft.id}`}>
-          {t('teachingForm.wizard.openPage')}
+          {t("teachingForm.wizard.openPage")}
         </Button>
       </Alert>
     );
@@ -210,12 +308,17 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   if (!branchId) return <FormSkeleton />;
 
   const needsApproval = org.requireContentApproval && !org.isOrgAdmin;
-  const verified = org.verificationStatus === 'VERIFIED';
-  const isEpisode = kind === 'series' || kind === 'podcast';
-  const w = kindWords(kind ?? 'series');
-  const branchName = publishable.find((b) => b.id === branchId)?.name ?? draft?.branch.name;
-  const preacherLabel = (data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))?.label ?? fullName(user)).replace(t('teachingForm.me', { name: '' }), '');
-  const fileName = local?.name ?? media.data?.originalName ?? upload?.fileName ?? null;
+  const verified = org.verificationStatus === "VERIFIED";
+  const isEpisode = kind === "series" || kind === "podcast";
+  const w = kindWords(kind ?? "series");
+  const branchName =
+    publishable.find((b) => b.id === branchId)?.name ?? draft?.branch.name;
+  const preacherLabel = (
+    data.preacherOptions.find((o) => o.value === (v.preacherId ?? user?.id))
+      ?.label ?? fullName(user)
+  ).replace(t("teachingForm.me", { name: "" }), "");
+  const fileName =
+    local?.name ?? media.data?.originalName ?? upload?.fileName ?? null;
 
   // ── Navigation ──
   const goStep = (n: number) => {
@@ -226,7 +329,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
       remember(draftIdRef.current, { step: n, plan });
       syncUrl(n);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const goTo = (n: number, field?: string) => {
     goStep(n);
@@ -237,13 +340,13 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const chooseKind = (k: TeachingKind) => {
     setKind(k);
     setErrors({});
-    if (k === 'single') {
-      form.setFieldValue('seriesId', null);
-      form.setFieldValue('episodeNumber', '');
+    if (k === "single") {
+      form.setFieldValue("seriesId", null);
+      form.setFieldValue("episodeNumber", "");
       setNewSeries(emptyNewSeries());
     } else if (selectedSeries && selectedSeries.type !== kindToSeriesType(k)) {
-      form.setFieldValue('seriesId', null);
-      form.setFieldValue('episodeNumber', '');
+      form.setFieldValue("seriesId", null);
+      form.setFieldValue("episodeNumber", "");
     }
   };
 
@@ -252,15 +355,21 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
    * point de départ.
    */
   const selectSeries = (s: Series | null) => {
-    form.setFieldValue('seriesId', s?.id ?? null);
+    form.setFieldValue("seriesId", s?.id ?? null);
     setErrors((e) => ({ ...e, series: undefined }));
-    if (s?.language) form.setFieldValue('language', s.language);
+    if (s?.language) form.setFieldValue("language", s.language);
     const last = s?.lastEpisode;
     if (!last) return;
     const cur = form.getValues();
-    if (cur.themeIds.length === 0 && last.themeIds.length) form.setFieldValue('themeIds', last.themeIds.slice(0, 3));
-    if (!cur.preacherId && last.preacherId !== user?.id && data.isManager && data.preacherOptions.some((o) => o.value === last.preacherId)) {
-      form.setFieldValue('preacherId', last.preacherId);
+    if (cur.themeIds.length === 0 && last.themeIds.length)
+      form.setFieldValue("themeIds", last.themeIds.slice(0, 3));
+    if (
+      !cur.preacherId &&
+      last.preacherId !== user?.id &&
+      data.isManager &&
+      data.preacherOptions.some((o) => o.value === last.preacherId)
+    ) {
+      form.setFieldValue("preacherId", last.preacherId);
     }
   };
 
@@ -269,37 +378,44 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     if (!name) return;
     const { rest, date } = splitFileDate(name);
     const cur = form.getValues();
-    if (date && date <= today && (cur.preachedOn === today || !cur.preachedOn)) form.setFieldValue('preachedOn', date);
+    if (date && date <= today && (cur.preachedOn === today || !cur.preachedOn))
+      form.setFieldValue("preachedOn", date);
     if (cur.title.trim().length >= 2) return;
     const guess = titleFromFileName(rest).title.slice(0, 150);
-    if (guess.length >= 2) form.setFieldValue('title', guess);
+    if (guess.length >= 2) form.setFieldValue("title", guess);
   };
 
   const onLocalFile = (file: File) => {
-    setLocal({ name: file.name, url: URL.createObjectURL(file), kind: file.type.startsWith('video/') ? 'VIDEO' : 'AUDIO' });
+    setLocal({
+      name: file.name,
+      url: URL.createObjectURL(file),
+      kind: file.type.startsWith("video/") ? "VIDEO" : "AUDIO",
+    });
     setErrors((e) => ({ ...e, file: undefined }));
     guessTitle(file.name);
   };
-  const onProgress = (p: UploadProgress | null, name: string | null) => setUpload(p && name ? { percent: p.percent, fileName: name } : null);
+  const onProgress = (p: UploadProgress | null, name: string | null) =>
+    setUpload(p && name ? { percent: p.percent, fileName: name } : null);
   const onUploaded = (m: Media) => {
-    form.setFieldValue('mediaId', m.id);
+    form.setFieldValue("mediaId", m.id);
     guessTitle(m.originalName);
     // Le brouillon garde le fichier dès la fin de l'envoi, même si l'on est passé à une autre étape
     window.setTimeout(() => void saveRef.current(), 0);
   };
   const onPickLibrary = (m: LibraryMedia) => {
     setLocal(null);
-    form.setFieldValue('mediaId', m.id);
+    form.setFieldValue("mediaId", m.id);
     setErrors((e) => ({ ...e, file: undefined }));
     guessTitle(m.originalName);
-    void queryClient.invalidateQueries({ queryKey: ['media', m.id] });
+    void queryClient.invalidateQueries({ queryKey: ["media", m.id] });
   };
 
   const scheduleError = (): string | null => {
-    if (plan.mode !== 'SCHEDULE') return null;
+    if (plan.mode !== "SCHEDULE") return null;
     const iso = localToIso(plan.date, plan.time, tz);
-    if (!iso) return t('teachingForm.wizard.err.scheduleMissing');
-    if (new Date(iso).getTime() <= now + 60_000) return t('teachingForm.wizard.err.schedulePast');
+    if (!iso) return t("teachingForm.wizard.err.scheduleMissing");
+    if (new Date(iso).getTime() <= now + 60_000)
+      return t("teachingForm.wizard.err.schedulePast");
     return null;
   };
 
@@ -307,21 +423,30 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     setBusy(true);
     try {
       if (step === 0) {
-        if (!kind) return setErrors({ kind: t('teachingForm.wizard.err.kind') });
+        if (!kind)
+          return setErrors({ kind: t("teachingForm.wizard.err.kind") });
         if (isEpisode && !form.getValues().seriesId) {
           if (newSeries.open && newSeries.title.trim().length >= 2) {
             // Nouvelle série remplie mais pas encore créée : on la crée pour l'utilisateur
-            const s = await createSeries.mutateAsync({ kind, draft: newSeries }).catch(() => null);
+            const s = await createSeries
+              .mutateAsync({ kind, draft: newSeries })
+              .catch(() => null);
             if (!s) return;
             selectSeries(s);
-            form.setFieldValue('episodeNumber', 1);
+            form.setFieldValue("episodeNumber", 1);
             setNewSeries(emptyNewSeries());
           } else {
-            setFocusField(newSeries.open ? 'teaching-new-series' : 'teaching-series');
+            setFocusField(
+              newSeries.open ? "teaching-new-series" : "teaching-series",
+            );
             return setErrors({
               series: newSeries.open
-                ? t('teachingForm.wizard.err.seriesName', { of: w.of })
-                : t(kind === 'podcast' ? 'teachingForm.wizard.err.choosePodcast' : 'teachingForm.wizard.err.chooseSeries'),
+                ? t("teachingForm.wizard.err.seriesName", { of: w.of })
+                : t(
+                    kind === "podcast"
+                      ? "teachingForm.wizard.err.choosePodcast"
+                      : "teachingForm.wizard.err.chooseSeries",
+                  ),
             });
           }
         }
@@ -331,9 +456,16 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         return goStep(1);
       }
       if (step === 1) {
-        if (!form.getValues().mediaId && !upload) {
-          setFocusField('teaching-file');
-          return setErrors({ file: t('teachingForm.wizard.err.file') });
+        const current = form.getValues();
+        if (!hasContent(current) && !(upload && current.source === "FILE")) {
+          setFocusField("teaching-file");
+          return setErrors({
+            file: t(
+              current.source === "YOUTUBE"
+                ? "teachingForm.youtube.blocker"
+                : "teachingForm.wizard.err.file",
+            ),
+          });
         }
         setErrors({});
         guessTitle(fileName);
@@ -345,7 +477,9 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         const check = form.validate();
         if (check.hasErrors) {
           const first = Object.keys(check.errors)[0];
-          setFocusField(first === 'preachedOn' ? 'teaching-date' : 'teaching-title');
+          setFocusField(
+            first === "preachedOn" ? "teaching-date" : "teaching-title",
+          );
           return;
         }
         if (!(await saveDraft())) return;
@@ -369,28 +503,45 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
     try {
       const saved = await saveDraft();
       if (!saved) return;
-      if (plan.mode === 'DRAFT') {
-        notifySuccess(t('teachingForm.wizard.draftSaved'));
+      if (plan.mode === "DRAFT") {
+        notifySuccess(t("teachingForm.wizard.draftSaved"));
         remember(saved.id, { step: LAST, plan });
         editor.allowLeave();
-        await queryClient.invalidateQueries({ queryKey: ['organizations', org.id] });
+        await queryClient.invalidateQueries({
+          queryKey: ["organizations", org.id],
+        });
         navigate(`${base}/teachings?status=DRAFT`);
         return;
       }
-      const scheduledAt = plan.mode === 'SCHEDULE' ? (localToIso(plan.date, plan.time, tz) ?? undefined) : undefined;
-      const updated = await api.post<Teaching>(`/teachings/${saved.id}/publish`, scheduledAt ? { scheduledAt } : {});
+      const scheduledAt =
+        plan.mode === "SCHEDULE"
+          ? (localToIso(plan.date, plan.time, tz) ?? undefined)
+          : undefined;
+      const updated = await api.post<Teaching>(
+        `/teachings/${saved.id}/publish`,
+        scheduledAt ? { scheduledAt } : {},
+      );
       forget(saved.id);
       notifySuccess(
-        updated.status === 'PENDING_APPROVAL'
-          ? t('teachingForm.wizard.sentForApproval')
+        updated.status === "PENDING_APPROVAL"
+          ? t("teachingForm.wizard.sentForApproval")
           : scheduledAt
-            ? t('teachingForm.wizard.scheduled', {
-                date: dayjs(scheduledAt).tz(tz).format(lang === 'en' ? 'dddd, MMMM D [at] h:mm A' : 'dddd D MMMM [à] HH:mm'),
+            ? t("teachingForm.wizard.scheduled", {
+                date: dayjs(scheduledAt)
+                  .tz(tz)
+                  .format(
+                    lang === "en"
+                      ? "dddd, MMMM D [at] h:mm A"
+                      : "dddd D MMMM [à] HH:mm",
+                  ),
               })
-            : t('teachingForm.wizard.published'),
+            : t("teachingForm.wizard.published"),
       );
-      queryClient.setQueryData(['teachings', updated.id], (old: Teaching | undefined) => (old ? { ...old, ...updated } : updated));
-      await queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      queryClient.setQueryData(
+        ["teachings", updated.id],
+        (old: Teaching | undefined) => (old ? { ...old, ...updated } : updated),
+      );
+      await queryClient.invalidateQueries({ queryKey: ["organizations"] });
       editor.allowLeave();
       navigate(`${base}/teachings/${saved.id}`, { replace: true });
     } catch (e) {
@@ -403,130 +554,270 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   const leaveToBatch = () => {
     if (!upload) return onBatch();
     modals.openConfirmModal({
-      title: t('teachingForm.wizard.uploadingTitle'),
-      children: <Text size="sm">{t('teachingForm.wizard.uploadingText')}</Text>,
-      labels: { confirm: t('teachingForm.wizard.switchAnyway'), cancel: t('teachingForm.wizard.stayAndWait') },
-      confirmProps: { color: 'orange' },
+      title: t("teachingForm.wizard.uploadingTitle"),
+      children: <Text size="sm">{t("teachingForm.wizard.uploadingText")}</Text>,
+      labels: {
+        confirm: t("teachingForm.wizard.switchAnyway"),
+        cancel: t("teachingForm.wizard.stayAndWait"),
+      },
+      confirmProps: { color: "orange" },
       onConfirm: onBatch,
     });
   };
 
   // ── Ce qui manque avant l'envoi ──
-  const publishing = plan.mode !== 'DRAFT';
+  const publishing = plan.mode !== "DRAFT";
   const blockers: FormBlocker[] = [];
-  if (!kind) blockers.push({ text: t('teachingForm.wizard.block.kind'), step: 0, field: 'teaching-kind' });
-  else if (isEpisode && !v.seriesId) blockers.push({ text: t('teachingForm.wizard.block.series', { the: w.the }), step: 0, field: 'teaching-series' });
-  if (upload) blockers.push({ text: t('teachingForm.wizard.block.uploading', { percent: upload.percent }) });
-  else if (!v.mediaId && publishing) blockers.push({ text: t('teachingForm.wizard.block.file'), step: 1, field: 'teaching-file' });
-  if (media.data?.status === 'FAILED') blockers.push({ text: t('teachingForm.wizard.block.failed'), step: 1, field: 'teaching-file' });
-  if (v.title.trim().length < 2) blockers.push({ text: t('teachingForm.wizard.block.title'), step: 2, field: 'teaching-title' });
+  if (!kind)
+    blockers.push({
+      text: t("teachingForm.wizard.block.kind"),
+      step: 0,
+      field: "teaching-kind",
+    });
+  else if (isEpisode && !v.seriesId)
+    blockers.push({
+      text: t("teachingForm.wizard.block.series", { the: w.the }),
+      step: 0,
+      field: "teaching-series",
+    });
+  if (upload && v.source === "FILE")
+    blockers.push({
+      text: t("teachingForm.wizard.block.uploading", {
+        percent: upload.percent,
+      }),
+    });
+  else if (!hasContent(v) && publishing)
+    blockers.push({
+      text: t(
+        v.source === "YOUTUBE"
+          ? "teachingForm.youtube.blocker"
+          : "teachingForm.wizard.block.file",
+      ),
+      step: 1,
+      field: "teaching-file",
+    });
+  if (media.data?.status === "FAILED")
+    blockers.push({
+      text: t("teachingForm.wizard.block.failed"),
+      step: 1,
+      field: "teaching-file",
+    });
+  if (v.title.trim().length < 2)
+    blockers.push({
+      text: t("teachingForm.wizard.block.title"),
+      step: 2,
+      field: "teaching-title",
+    });
   if (publishing) {
-    if (!verified) blockers.push({ text: t('teachingForm.wizard.block.verify'), step: 3, field: 'teaching-publish' });
-    if (media.data && (media.data.status === 'PROCESSING' || media.data.status === 'UPLOADED'))
-      blockers.push({ text: t('teachingForm.wizard.block.processing') });
+    if (!verified)
+      blockers.push({
+        text: t("teachingForm.wizard.block.verify"),
+        step: 3,
+        field: "teaching-publish",
+      });
+    if (
+      media.data &&
+      (media.data.status === "PROCESSING" || media.data.status === "UPLOADED")
+    )
+      blockers.push({ text: t("teachingForm.wizard.block.processing") });
     const err = scheduleError();
-    if (err) blockers.push({ text: err, step: 3, field: 'teaching-schedule-date' });
+    if (err)
+      blockers.push({ text: err, step: 3, field: "teaching-schedule-date" });
   }
 
   // ── Textes du résumé et du récapitulatif ──
   const kindText = !kind
-    ? t('teachingForm.wizard.kind.toChoose')
-    : kind === 'single'
-      ? t('teachingForm.wizard.kind.single')
+    ? t("teachingForm.wizard.kind.toChoose")
+    : kind === "single"
+      ? t("teachingForm.wizard.kind.single")
       : selectedSeries
-        ? `${t('teachingForm.wizard.seriesLabel', { of: w.Label, title: selectedSeries.title })}${v.episodeNumber ? t('teachingForm.wizard.kind.episodeNumber', { n: v.episodeNumber }) : ''}`
-        : t(kind === 'podcast' ? 'teachingForm.wizard.kind.podcastEpisode' : 'teachingForm.wizard.kind.seriesEpisode');
-  const fileText = upload
-    ? t('teachingForm.wizard.file.uploading', { percent: upload.percent })
-    : v.mediaId
-      ? `${fileName ?? t('teachingForm.wizard.file.sent')}${media.data?.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ''}${
-          media.data?.status === 'READY'
-            ? t('teachingForm.wizard.file.ready')
-            : media.data?.status === 'FAILED'
-              ? t('teachingForm.wizard.file.failed')
-              : media.data
-                ? t('teachingForm.wizard.file.preparing')
-                : ''
-        }`
-      : t('teachingForm.wizard.file.none');
+        ? `${t("teachingForm.wizard.seriesLabel", { of: w.Label, title: selectedSeries.title })}${v.episodeNumber ? t("teachingForm.wizard.kind.episodeNumber", { n: v.episodeNumber }) : ""}`
+        : t(
+            kind === "podcast"
+              ? "teachingForm.wizard.kind.podcastEpisode"
+              : "teachingForm.wizard.kind.seriesEpisode",
+          );
+  const fileText = youtubeId
+    ? t("teachingForm.youtube.summary")
+    : v.source === "YOUTUBE"
+      ? t("teachingForm.youtube.none")
+      : upload
+        ? t("teachingForm.wizard.file.uploading", { percent: upload.percent })
+        : v.mediaId
+          ? `${fileName ?? t("teachingForm.wizard.file.sent")}${media.data?.durationSec ? ` · ${formatDuration(media.data.durationSec)}` : ""}${
+              media.data?.status === "READY"
+                ? t("teachingForm.wizard.file.ready")
+                : media.data?.status === "FAILED"
+                  ? t("teachingForm.wizard.file.failed")
+                  : media.data
+                    ? t("teachingForm.wizard.file.preparing")
+                    : ""
+            }`
+          : t("teachingForm.wizard.file.none");
   const planText =
-    plan.mode === 'DRAFT'
-      ? t('teachingForm.wizard.plan.draft')
-      : plan.mode === 'SCHEDULE'
-        ? t(needsApproval ? 'teachingForm.wizard.plan.scheduleAfterApproval' : 'teachingForm.wizard.plan.schedule', {
-            date:
-              plan.date && plan.time
-                ? dayjs(`${plan.date} ${plan.time}`).format(lang === 'en' ? 'MMMM D, YYYY [at] h:mm A' : 'D MMMM YYYY [à] HH:mm')
-                : '—',
-          })
+    plan.mode === "DRAFT"
+      ? t("teachingForm.wizard.plan.draft")
+      : plan.mode === "SCHEDULE"
+        ? t(
+            needsApproval
+              ? "teachingForm.wizard.plan.scheduleAfterApproval"
+              : "teachingForm.wizard.plan.schedule",
+            {
+              date:
+                plan.date && plan.time
+                  ? dayjs(`${plan.date} ${plan.time}`).format(
+                      lang === "en"
+                        ? "MMMM D, YYYY [at] h:mm A"
+                        : "D MMMM YYYY [à] HH:mm",
+                    )
+                  : "—",
+            },
+          )
         : needsApproval
-          ? t('teachingForm.wizard.plan.approval')
-          : t('teachingForm.wizard.plan.now');
-  const themeNames = [...(data.themes.data ?? []), ...data.extraThemes].filter((th) => v.themeIds.includes(th.id)).map((th) => th.name);
+          ? t("teachingForm.wizard.plan.approval")
+          : t("teachingForm.wizard.plan.now");
+  const themeNames = [...(data.themes.data ?? []), ...data.extraThemes]
+    .filter((th) => v.themeIds.includes(th.id))
+    .map((th) => th.name);
   const coverText = v.coverId
-    ? t('teachingForm.wizard.cover.yours')
+    ? t("teachingForm.wizard.cover.yours")
     : selectedSeries?.coverId
-      ? t('teachingForm.wizard.cover.series', { of: w.of })
-      : t('teachingForm.wizard.cover.auto');
+      ? t("teachingForm.wizard.cover.series", { of: w.of })
+      : t("teachingForm.wizard.cover.auto");
   const rows: RecapRow[] = [
-    { label: t('teachingForm.wizard.row.type'), value: kindText, step: 0, field: isEpisode ? 'teaching-episode' : 'teaching-kind' },
-    { label: t('teachingForm.wizard.row.file'), value: fileText, step: 1, field: 'teaching-file' },
-    { label: t('teachingForm.wizard.row.title'), value: v.title.trim() || '—', step: 2, field: 'teaching-title' },
     {
-      label: isEpisode ? t('teachingForm.wizard.row.shortDescription') : t('teachingForm.wizard.row.presentation'),
-      value: v.description.trim() || (isEpisode ? t('teachingForm.wizard.row.noDescription') : '—'),
-      step: 2,
-      field: 'teaching-description',
+      label: t("teachingForm.wizard.row.type"),
+      value: kindText,
+      step: 0,
+      field: isEpisode ? "teaching-episode" : "teaching-kind",
     },
-    { label: t('teachingForm.wizard.row.preacher'), value: preacherLabel, step: 2, field: 'teaching-preacher' },
     {
-      label: t('teachingForm.wizard.row.date'),
-      value: v.preachedOn ? dayjs(v.preachedOn).format(lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd D MMMM YYYY') : '—',
-      step: 2,
-      field: 'teaching-date',
+      label: t("teachingForm.wizard.row.file"),
+      value: fileText,
+      step: 1,
+      field: "teaching-file",
     },
-    { label: t('teachingForm.wizard.row.verses'), value: v.bibleReferences.join(' · ') || '—', step: 2 },
-    { label: t('teachingForm.wizard.row.themes'), value: themeNames.join(', ') || '—', step: 2 },
-    { label: t('teachingForm.wizard.row.image'), value: coverText, step: 2 },
-    { label: t('teachingForm.wizard.row.language'), value: languageLabel(v.language), step: 2, field: 'teaching-language' },
     {
-      label: t('teachingForm.wizard.row.comments'),
-      value: v.commentsEnabled ? t('teachingForm.wizard.row.commentsOn') : t('teachingForm.wizard.row.commentsOff'),
+      label: t("teachingForm.wizard.row.title"),
+      value: v.title.trim() || "—",
       step: 2,
-      field: 'teaching-comments',
+      field: "teaching-title",
     },
-    ...(publishable.length > 1 && branchName ? [{ label: t('teachingForm.wizard.row.branch'), value: branchName, step: 0, field: 'teaching-branch' }] : []),
-    { label: t('teachingForm.wizard.row.publish'), value: planText, step: 3, field: 'teaching-publish' },
+    {
+      label: isEpisode
+        ? t("teachingForm.wizard.row.shortDescription")
+        : t("teachingForm.wizard.row.presentation"),
+      value:
+        v.description.trim() ||
+        (isEpisode ? t("teachingForm.wizard.row.noDescription") : "—"),
+      step: 2,
+      field: "teaching-description",
+    },
+    {
+      label: t("teachingForm.wizard.row.preacher"),
+      value: preacherLabel,
+      step: 2,
+      field: "teaching-preacher",
+    },
+    {
+      label: t("teachingForm.wizard.row.date"),
+      value: v.preachedOn
+        ? dayjs(v.preachedOn).format(
+            lang === "en" ? "dddd, MMMM D, YYYY" : "dddd D MMMM YYYY",
+          )
+        : "—",
+      step: 2,
+      field: "teaching-date",
+    },
+    {
+      label: t("teachingForm.wizard.row.verses"),
+      value: v.bibleReferences.join(" · ") || "—",
+      step: 2,
+    },
+    {
+      label: t("teachingForm.wizard.row.themes"),
+      value: themeNames.join(", ") || "—",
+      step: 2,
+    },
+    { label: t("teachingForm.wizard.row.image"), value: coverText, step: 2 },
+    {
+      label: t("teachingForm.wizard.row.language"),
+      value: languageLabel(v.language),
+      step: 2,
+      field: "teaching-language",
+    },
+    {
+      label: t("teachingForm.wizard.row.comments"),
+      value: v.commentsEnabled
+        ? t("teachingForm.wizard.row.commentsOn")
+        : t("teachingForm.wizard.row.commentsOff"),
+      step: 2,
+      field: "teaching-comments",
+    },
+    ...(publishable.length > 1 && branchName
+      ? [
+          {
+            label: t("teachingForm.wizard.row.branch"),
+            value: branchName,
+            step: 0,
+            field: "teaching-branch",
+          },
+        ]
+      : []),
+    {
+      label: t("teachingForm.wizard.row.publish"),
+      value: planText,
+      step: 3,
+      field: "teaching-publish",
+    },
   ];
 
   const src = local?.url ?? media.data?.previewUrl ?? null;
   const player =
-    src && v.mediaId ? (
+    src && fileMediaId(v) ? (
       <div className={classes.panel}>
         <Text fw={700} mb="xs">
-          {t('teachingForm.wizard.lastListen')}
+          {t("teachingForm.wizard.lastListen")}
         </Text>
         <PreviewPlayer
           key={src}
           id="teaching-review-preview"
           src={src}
-          kind={local?.kind ?? (media.data?.kind === 'VIDEO' ? 'VIDEO' : 'AUDIO')}
-          label={v.title.trim() || t('teachingForm.file.theMessage')}
+          kind={
+            local?.kind ?? (media.data?.kind === "VIDEO" ? "VIDEO" : "AUDIO")
+          }
+          label={v.title.trim() || t("teachingForm.file.theMessage")}
         />
       </div>
     ) : null;
 
   const preview = (
     <AppPreview
-      seed={draft?.id ?? 'nouveau'}
+      seed={draft?.id ?? "nouveau"}
       title={v.title}
       preacherName={preacherLabel}
-      preacherTitle={v.preacherId && v.preacherId !== user?.id ? undefined : user?.preacherTitle}
+      preacherTitle={
+        v.preacherId && v.preacherId !== user?.id
+          ? undefined
+          : user?.preacherTitle
+      }
       orgName={org.acronym ?? org.name}
-      coverUrl={v.coverId === (draft?.coverId ?? null) ? (draft?.coverUrl ?? selectedSeries?.coverUrl) : null}
+      coverUrl={
+        v.coverId === (draft?.coverId ?? null)
+          ? !v.coverId && !selectedSeries?.coverUrl && youtubeId
+            ? youtubeThumbnailUrl(youtubeId)
+            : (draft?.coverUrl ?? selectedSeries?.coverUrl)
+          : null
+      }
       fallbackUrl={org.logoUrl}
       durationSec={media.data?.durationSec}
-      kind={media.data?.kind === 'VIDEO' || local?.kind === 'VIDEO' ? 'VIDEO' : v.mediaId ? 'AUDIO' : null}
+      kind={
+        youtubeId || media.data?.kind === "VIDEO" || local?.kind === "VIDEO"
+          ? "VIDEO"
+          : fileMediaId(v)
+            ? "AUDIO"
+            : null
+      }
       seriesTitle={selectedSeries?.title}
       episodeNumber={v.episodeNumber}
       themes={themeNames}
@@ -534,30 +825,46 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
   );
 
   const saveIndicator = draftId ? (
-    <DraftSaveIndicator save={{ state: editor.saveState, at: editor.savedAt }} onRetry={() => void saveDraft()} />
+    <DraftSaveIndicator
+      save={{ state: editor.saveState, at: editor.savedAt }}
+      onRetry={() => void saveDraft()}
+    />
   ) : (
     <Text size="sm" c="dimmed">
-      {v.title.trim().length >= 2 ? t('teachingForm.wizard.saveOnNext') : t('teachingForm.wizard.saveWhenTitled')}
+      {v.title.trim().length >= 2
+        ? t("teachingForm.wizard.saveOnNext")
+        : t("teachingForm.wizard.saveWhenTitled")}
     </Text>
   );
 
   // ── Contenu des étapes (toutes montées : un envoi en cours continue quand on change d'étape) ──
   const stepContent: ReactNode[] = [
-    <EditorCard key="type" title={t('teachingForm.wizard.card.typeTitle')} description={t('teachingForm.wizard.card.typeDesc')}>
+    <EditorCard
+      key="type"
+      title={t("teachingForm.wizard.card.typeTitle")}
+      description={t("teachingForm.wizard.card.typeDesc")}
+    >
       <Stack gap="xl">
         {publishable.length > 1 && (
           <Select
             id="teaching-branch"
-            label={t('teachingForm.wizard.branch')}
-            description={draftId ? t('teachingForm.wizard.branchLocked') : t('teachingForm.wizard.branchHelp')}
+            label={t("teachingForm.wizard.branch")}
+            description={
+              draftId
+                ? t("teachingForm.wizard.branchLocked")
+                : t("teachingForm.wizard.branchHelp")
+            }
             size="md"
-            data={publishable.map((b) => ({ value: b.id, label: `${'— '.repeat(b.depth)}${b.name}` }))}
+            data={publishable.map((b) => ({
+              value: b.id,
+              label: `${"— ".repeat(b.depth)}${b.name}`,
+            }))}
             value={branchId}
             onChange={(id) => {
               if (!id || id === branchId) return;
               setChosenBranch(id);
-              form.setFieldValue('seriesId', null);
-              form.setFieldValue('episodeNumber', '');
+              form.setFieldValue("seriesId", null);
+              form.setFieldValue("episodeNumber", "");
               setNewSeries(emptyNewSeries());
             }}
             allowDeselect={false}
@@ -565,14 +872,23 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
             maw={480}
           />
         )}
-        <TypeChoice value={kind} onChange={chooseKind} onBatch={leaveToBatch} error={errors.kind} />
+        <TypeChoice
+          value={kind}
+          onChange={chooseKind}
+          onBatch={leaveToBatch}
+          error={errors.kind}
+        />
         {isEpisode && kind && (
           <div>
             <Title order={4} mb={4}>
-              {kind === 'podcast' ? t('teachingForm.wizard.whichPodcast') : t('teachingForm.wizard.whichSeries')}
+              {kind === "podcast"
+                ? t("teachingForm.wizard.whichPodcast")
+                : t("teachingForm.wizard.whichSeries")}
             </Title>
             <Text size="sm" c="dimmed" mb="md">
-              {kind === 'podcast' ? t('teachingForm.wizard.whichPodcastHelp') : t('teachingForm.wizard.whichSeriesHelp')}
+              {kind === "podcast"
+                ? t("teachingForm.wizard.whichPodcastHelp")
+                : t("teachingForm.wizard.whichSeriesHelp")}
             </Text>
             <SeriesPicker
               kind={kind}
@@ -583,7 +899,7 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
               seriesId={v.seriesId}
               episodeNumber={v.episodeNumber}
               onSelect={selectSeries}
-              onEpisodeChange={(n) => form.setFieldValue('episodeNumber', n)}
+              onEpisodeChange={(n) => form.setFieldValue("episodeNumber", n)}
               newSeries={newSeries}
               onNewSeriesChange={setNewSeries}
               error={errors.series}
@@ -592,7 +908,11 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         )}
       </Stack>
     </EditorCard>,
-    <EditorCard key="file" title={t('teachingForm.wizard.card.fileTitle')} description={t('teachingForm.wizard.card.fileDesc')}>
+    <EditorCard
+      key="file"
+      title={t("teachingForm.wizard.card.fileTitle")}
+      description={t("teachingForm.wizard.card.fileDesc")}
+    >
       <Stack gap="md">
         <FileSection
           orgId={org.id}
@@ -605,6 +925,17 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
           onProgress={onProgress}
           onUploaded={onUploaded}
           onPickLibrary={onPickLibrary}
+          source={v.source}
+          onSourceChange={(s) => {
+            form.setFieldValue("source", s);
+            setErrors((e) => ({ ...e, file: undefined }));
+          }}
+          youtubeUrl={v.youtubeUrl}
+          youtubeError={form.errors.youtubeUrl as string | undefined}
+          onYoutubeUrl={(url) => {
+            form.setFieldValue("youtubeUrl", url);
+            setErrors((e) => ({ ...e, file: undefined }));
+          }}
         />
         {errors.file && (
           <Text size="sm" c="orange.8" role="alert">
@@ -613,20 +944,31 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         )}
         {upload && (
           <Text size="sm" c="dimmed">
-            {t('teachingForm.wizard.uploadContinues')}
+            {t("teachingForm.wizard.uploadContinues")}
           </Text>
         )}
       </Stack>
     </EditorCard>,
     <EditorCard
       key="info"
-      title={t('teachingForm.wizard.card.infoTitle')}
-      description={isEpisode ? t('teachingForm.wizard.card.infoEpisode') : t('teachingForm.wizard.card.infoSingle')}
+      title={t("teachingForm.wizard.card.infoTitle")}
+      description={
+        isEpisode
+          ? t("teachingForm.wizard.card.infoEpisode")
+          : t("teachingForm.wizard.card.infoSingle")
+      }
     >
       <InfoFields
         form={form}
         episode={isEpisode}
-        seriesLabel={selectedSeries ? t('teachingForm.wizard.seriesLabel', { of: w.of, title: selectedSeries.title }) : undefined}
+        seriesLabel={
+          selectedSeries
+            ? t("teachingForm.wizard.seriesLabel", {
+                of: w.of,
+                title: selectedSeries.title,
+              })
+            : undefined
+        }
         branchId={branchId}
         teaching={draft}
         themes={data.themes.data ?? []}
@@ -637,7 +979,11 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         forceOpen={Boolean(focusField && MORE_FIELDS.includes(focusField))}
       />
     </EditorCard>,
-    <EditorCard key="publish" title={t('teachingForm.wizard.card.publishTitle')} description={t('teachingForm.wizard.card.publishDesc')}>
+    <EditorCard
+      key="publish"
+      title={t("teachingForm.wizard.card.publishTitle")}
+      description={t("teachingForm.wizard.card.publishDesc")}
+    >
       <PublishChoice
         value={plan}
         onChange={(p) => {
@@ -650,39 +996,72 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         error={errors.plan}
       />
     </EditorCard>,
-    <EditorCard key="review" title={t('teachingForm.wizard.card.reviewTitle')} description={t('teachingForm.wizard.card.reviewDesc')}>
-      <ReviewPanel blockers={blockers} rows={rows} player={player} preview={preview} onGo={goTo} />
+    <EditorCard
+      key="review"
+      title={t("teachingForm.wizard.card.reviewTitle")}
+      description={t("teachingForm.wizard.card.reviewDesc")}
+    >
+      <ReviewPanel
+        blockers={blockers}
+        rows={rows}
+        player={player}
+        preview={preview}
+        onGo={goTo}
+      />
     </EditorCard>,
   ];
 
   const primaryLabel =
-    plan.mode === 'DRAFT'
-      ? t('common.saveDraft')
+    plan.mode === "DRAFT"
+      ? t("common.saveDraft")
       : needsApproval
-        ? t('teachingForm.publish.nowApproval')
-        : plan.mode === 'SCHEDULE'
-          ? t('teachingForm.wizard.primary.schedule')
-          : t('teachingForm.publish.now');
-  const primaryIcon = plan.mode === 'DRAFT' ? <IconDeviceFloppy size={20} /> : plan.mode === 'SCHEDULE' ? <IconCalendarClock size={20} /> : <IconSend size={20} />;
+        ? t("teachingForm.publish.nowApproval")
+        : plan.mode === "SCHEDULE"
+          ? t("teachingForm.wizard.primary.schedule")
+          : t("teachingForm.publish.now");
+  const primaryIcon =
+    plan.mode === "DRAFT" ? (
+      <IconDeviceFloppy size={20} />
+    ) : plan.mode === "SCHEDULE" ? (
+      <IconCalendarClock size={20} />
+    ) : (
+      <IconSend size={20} />
+    );
   const primaryDisabled = blockers.length > 0;
 
   const summaryRows = [
-    { label: t('teachingForm.wizard.row.type'), value: kindText },
-    { label: t('teachingForm.wizard.row.file'), value: fileText },
-    { label: t('teachingForm.wizard.row.title'), value: v.title.trim() || '—' },
-    { label: t('teachingForm.wizard.row.preacher'), value: preacherLabel },
-    { label: t('teachingForm.wizard.row.date'), value: v.preachedOn ? dayjs(v.preachedOn).format(dateFormat()) : '—' },
-    ...(publishable.length > 1 && branchName ? [{ label: t('teachingForm.wizard.row.branch'), value: branchName }] : []),
-    { label: t('teachingForm.wizard.row.publish'), value: planText },
+    { label: t("teachingForm.wizard.row.type"), value: kindText },
+    { label: t("teachingForm.wizard.row.file"), value: fileText },
+    { label: t("teachingForm.wizard.row.title"), value: v.title.trim() || "—" },
+    { label: t("teachingForm.wizard.row.preacher"), value: preacherLabel },
+    {
+      label: t("teachingForm.wizard.row.date"),
+      value: v.preachedOn ? dayjs(v.preachedOn).format(dateFormat()) : "—",
+    },
+    ...(publishable.length > 1 && branchName
+      ? [{ label: t("teachingForm.wizard.row.branch"), value: branchName }]
+      : []),
+    { label: t("teachingForm.wizard.row.publish"), value: planText },
   ];
 
   return (
     <div className={`${editorClasses.editor} ${classes.form}`}>
-      <Group justify="space-between" align="flex-end" mb="md" wrap="wrap" gap="xs">
+      <Group
+        justify="space-between"
+        align="flex-end"
+        mb="md"
+        wrap="wrap"
+        gap="xs"
+      >
         <div>
-          <Title order={2}>{v.title.trim() || (isEpisode ? t('teachingForm.wizard.newEpisode') : t('teachingForm.wizard.newMessage'))}</Title>
+          <Title order={2}>
+            {v.title.trim() ||
+              (isEpisode
+                ? t("teachingForm.wizard.newEpisode")
+                : t("teachingForm.wizard.newMessage"))}
+          </Title>
           <Text c="dimmed" size="sm" mt={4}>
-            {t('teachingForm.wizard.intro')}
+            {t("teachingForm.wizard.intro")}
           </Text>
         </div>
         {!isWide && saveIndicator}
@@ -692,31 +1071,52 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         active={step}
         onStepClick={(i) => (i <= maxStep ? goStep(i) : undefined)}
         allowNextStepsSelect={false}
-        size={isPhone ? 'xs' : 'sm'}
+        size={isPhone ? "xs" : "sm"}
         iconSize={isPhone ? 30 : 38}
         mb="lg"
       >
         {STEPS.map((st, i) => (
           <Stepper.Step
             key={st}
-            label={isPhone ? undefined : `${i + 1}. ${t(`teachingForm.wizard.step.${st}`)}`}
-            description={isPhone ? undefined : t(`teachingForm.wizard.step.${st}Desc`)}
-            aria-label={t('teachingForm.wizard.stepAria', { n: i + 1, label: t(`teachingForm.wizard.step.${st}`) })}
+            label={
+              isPhone
+                ? undefined
+                : `${i + 1}. ${t(`teachingForm.wizard.step.${st}`)}`
+            }
+            description={
+              isPhone ? undefined : t(`teachingForm.wizard.step.${st}Desc`)
+            }
+            aria-label={t("teachingForm.wizard.stepAria", {
+              n: i + 1,
+              label: t(`teachingForm.wizard.step.${st}`),
+            })}
             allowStepSelect={i <= maxStep}
           />
         ))}
       </Stepper>
       {isPhone && (
         <Text fw={700} mb="sm">
-          {t('teachingForm.wizard.stepOf', { n: step + 1, total: STEPS.length, label: t(`teachingForm.wizard.step.${STEPS[step]}`) })}
+          {t("teachingForm.wizard.stepOf", {
+            n: step + 1,
+            total: STEPS.length,
+            label: t(`teachingForm.wizard.step.${STEPS[step]}`),
+          })}
         </Text>
       )}
 
       {!isWide && (
-        <Card radius="lg" p="sm" mb="md" aria-label={t('teachingForm.wizard.summary')}>
+        <Card
+          radius="lg"
+          p="sm"
+          mb="md"
+          aria-label={t("teachingForm.wizard.summary")}
+        >
           <Text size="sm" lineClamp={2}>
             <b>{kindText}</b> · {fileText}
-            {v.title.trim() ? ` · ${lang === 'en' ? `“${v.title.trim()}”` : `« ${v.title.trim()} »`}` : ''} · {planText}
+            {v.title.trim()
+              ? ` · ${lang === "en" ? `“${v.title.trim()}”` : `« ${v.title.trim()} »`}`
+              : ""}{" "}
+            · {planText}
           </Text>
         </Card>
       )}
@@ -731,9 +1131,14 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         </Grid.Col>
         {isWide && (
           <Grid.Col span={4}>
-            <Card radius="xl" p="lg" className={classes.summary} aria-label={t('teachingForm.wizard.summary')}>
+            <Card
+              radius="xl"
+              p="lg"
+              className={classes.summary}
+              aria-label={t("teachingForm.wizard.summary")}
+            >
               <Title order={4} mb="sm">
-                {t('teachingForm.wizard.summary')}
+                {t("teachingForm.wizard.summary")}
               </Title>
               <Stack gap="xs">
                 {summaryRows.map((r) => (
@@ -754,33 +1159,63 @@ export function TeachingWizard({ resumeId, onBatch }: { resumeId: string | null;
         )}
       </Grid>
 
-      <Group justify="space-between" className={editorClasses.stickyBar} wrap="nowrap" gap="sm">
+      <Group
+        justify="space-between"
+        className={editorClasses.stickyBar}
+        wrap="nowrap"
+        gap="sm"
+      >
         {step > 0 ? (
-          <Button size="lg" variant="default" leftSection={<IconArrowLeft size={18} />} onClick={() => goStep(step - 1)} disabled={busy}>
-            {t('common.back')}
+          <Button
+            size="lg"
+            variant="default"
+            leftSection={<IconArrowLeft size={18} />}
+            onClick={() => goStep(step - 1)}
+            disabled={busy}
+          >
+            {t("common.back")}
           </Button>
         ) : (
           <span />
         )}
         {step < LAST ? (
           <Group gap="sm" wrap="nowrap">
-            {step === 1 && !v.mediaId && !upload && (
-              <Button size="lg" variant="subtle" color="gray" onClick={() => goStep(2)} visibleFrom="sm">
-                {t('teachingForm.wizard.addLater')}
+            {step === 1 && !hasContent(v) && !upload && (
+              <Button
+                size="lg"
+                variant="subtle"
+                color="gray"
+                onClick={() => goStep(2)}
+                visibleFrom="sm"
+              >
+                {t("teachingForm.wizard.addLater")}
               </Button>
             )}
-            <Button size="lg" rightSection={<IconArrowRight size={18} />} loading={busy || editor.saving} onClick={() => void next()}>
-              {t('common.next')}
+            <Button
+              size="lg"
+              rightSection={<IconArrowRight size={18} />}
+              loading={busy || editor.saving}
+              onClick={() => void next()}
+            >
+              {t("common.next")}
             </Button>
           </Group>
         ) : (
           <Stack gap={4} align="flex-end" style={{ minWidth: 0 }}>
-            <Button size="lg" leftSection={primaryIcon} loading={busy} disabled={primaryDisabled} onClick={() => void finish()}>
+            <Button
+              size="lg"
+              leftSection={primaryIcon}
+              loading={busy}
+              disabled={primaryDisabled}
+              onClick={() => void finish()}
+            >
               {primaryLabel}
             </Button>
             {primaryDisabled && (
               <Text size="xs" c="dimmed" ta="right">
-                {upload ? t('teachingForm.wizard.waitUpload') : t('teachingForm.wizard.completeAbove')}
+                {upload
+                  ? t("teachingForm.wizard.waitUpload")
+                  : t("teachingForm.wizard.completeAbove")}
               </Text>
             )}
           </Stack>

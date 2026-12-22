@@ -1,23 +1,28 @@
-import { useForm } from '@mantine/form';
-import { useWindowEvent } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router';
-import { api } from '@/api/client';
-import type { ContentLanguage, Teaching } from '@/api/types';
-import { t } from '@/i18n';
-import { defaultContentLanguage } from '@/utils/languages';
-import { notifyError } from '@/utils/notify';
+import { useForm } from "@mantine/form";
+import { useWindowEvent } from "@mantine/hooks";
+import { modals } from "@mantine/modals";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useBlocker } from "react-router";
+import { api } from "@/api/client";
+import type { ContentLanguage, Teaching } from "@/api/types";
+import { t } from "@/i18n";
+import { defaultContentLanguage } from "@/utils/languages";
+import { youtubeIdOf, youtubeWatchUrl } from "@/utils/youtube";
+import { notifyError } from "@/utils/notify";
 
 export interface TeachingForm {
   title: string;
   description: string;
   bibleReferences: string[];
   seriesId: string | null;
-  episodeNumber: number | '';
+  episodeNumber: number | "";
   preacherId: string | null;
   mediaId: string | null;
+  /** Contenu du message : un fichier envoyé, ou une vidéo YouTube lue avec le lecteur intégré */
+  source: ContentSource;
+  /** Lien YouTube collé (source « YOUTUBE ») */
+  youtubeUrl: string;
   coverId: string | null;
   themeIds: string[];
   /** Jour où le message a été prêché, « AAAA-MM-JJ » ('' : non précisé) */
@@ -27,30 +32,48 @@ export interface TeachingForm {
   language: ContentLanguage;
 }
 
+export type ContentSource = "FILE" | "YOUTUBE";
+
+/** Le message a un contenu : un fichier, ou un lien YouTube reconnu. */
+export const hasContent = (
+  v: Pick<TeachingForm, "source" | "mediaId" | "youtubeUrl">,
+) =>
+  v.source === "YOUTUBE"
+    ? Boolean(youtubeIdOf(v.youtubeUrl))
+    : Boolean(v.mediaId);
+
+/** Fichier du message (null pour une vidéo YouTube : pas de sous-titres ni de doublage). */
+export const fileMediaId = (v: Pick<TeachingForm, "source" | "mediaId">) =>
+  v.source === "FILE" ? v.mediaId : null;
+
 export const MAX_THEMES = 3;
 /** Petite description d'un épisode de série ou de podcast (le message seul peut être plus long) */
 export const EPISODE_SUMMARY_MAX = 300;
 
 const EMPTY: TeachingForm = {
-  title: '',
-  description: '',
+  title: "",
+  description: "",
   bibleReferences: [],
   seriesId: null,
-  episodeNumber: '',
+  episodeNumber: "",
   preacherId: null,
   mediaId: null,
+  source: "FILE",
+  youtubeUrl: "",
   coverId: null,
   themeIds: [],
-  preachedOn: '',
+  preachedOn: "",
   commentsEnabled: true,
-  language: 'fr',
+  language: "fr",
 };
 
 /**
  * Formulaire vide, avec des valeurs de départ (ex : date du jour). La langue du contenu proposée
  * est celle de l'interface (toujours modifiable).
  */
-export const emptyTeachingForm = (patch: Partial<TeachingForm> = {}): TeachingForm => ({
+export const emptyTeachingForm = (
+  patch: Partial<TeachingForm> = {},
+): TeachingForm => ({
   ...EMPTY,
   language: defaultContentLanguage(),
   ...patch,
@@ -59,20 +82,22 @@ export const emptyTeachingForm = (patch: Partial<TeachingForm> = {}): TeachingFo
 // Un message enregistré sans langue date d'avant le choix de la langue : il est en français
 const fromTeaching = (item: Teaching): TeachingForm => ({
   title: item.title,
-  description: item.description ?? '',
+  description: item.description ?? "",
   bibleReferences: item.bibleReferences,
   seriesId: item.seriesId,
-  episodeNumber: item.episodeNumber ?? '',
+  episodeNumber: item.episodeNumber ?? "",
   preacherId: item.preacherId,
   mediaId: item.mediaId,
+  source: item.youtubeVideoId ? "YOUTUBE" : "FILE",
+  youtubeUrl: item.youtubeVideoId ? youtubeWatchUrl(item.youtubeVideoId) : "",
   coverId: item.coverId,
   themeIds: (item.themes ?? []).map((th) => th.id),
-  preachedOn: item.preachedOn ? item.preachedOn.slice(0, 10) : '',
+  preachedOn: item.preachedOn ? item.preachedOn.slice(0, 10) : "",
   commentsEnabled: item.commentsEnabled,
-  language: item.language ?? 'fr',
+  language: item.language ?? "fr",
 });
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveState = "idle" | "saving" | "saved" | "error";
 
 /** Délai sans frappe avant l'enregistrement automatique d'un brouillon. */
 const AUTOSAVE_MS = 1500;
@@ -100,12 +125,23 @@ export function useTeachingEditor({
   const form = useForm<TeachingForm>({
     initialValues: initialValues ?? emptyTeachingForm(),
     validate: {
-      title: (v) => (v.trim().length >= 2 ? null : t('teachingEdit.validation.title')),
-      episodeNumber: (v, values) => (values.seriesId && v !== '' && v < 1 ? t('teachingEdit.validation.episode') : null),
-      preachedOn: (v) => (v && !/^\d{4}-\d{2}-\d{2}$/.test(v) ? t('teachingEdit.validation.preachedOn') : null),
+      title: (v) =>
+        v.trim().length >= 2 ? null : t("teachingEdit.validation.title"),
+      episodeNumber: (v, values) =>
+        values.seriesId && v !== "" && v < 1
+          ? t("teachingEdit.validation.episode")
+          : null,
+      preachedOn: (v) =>
+        v && !/^\d{4}-\d{2}-\d{2}$/.test(v)
+          ? t("teachingEdit.validation.preachedOn")
+          : null,
+      youtubeUrl: (v, values) =>
+        values.source === "YOUTUBE" && v.trim() && !youtubeIdOf(v)
+          ? t("teachingForm.youtube.invalid")
+          : null,
     },
   });
-  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const loadedFor = useRef<string | null>(null);
 
@@ -124,13 +160,22 @@ export function useTeachingEditor({
     const empty = isNew ? undefined : null;
     return {
       title: v.title.trim(),
-      description: v.description.trim() || (isNew ? undefined : ''),
+      description: v.description.trim() || (isNew ? undefined : ""),
       bibleReferences: v.bibleReferences,
       // null détache l'enseignement de sa série (il redevient un message seul)
       seriesId: v.seriesId ?? empty,
-      episodeNumber: v.seriesId && v.episodeNumber !== '' ? v.episodeNumber : empty,
+      episodeNumber:
+        v.seriesId && v.episodeNumber !== "" ? v.episodeNumber : empty,
       preacherId: v.preacherId ?? undefined,
-      mediaId: v.mediaId ?? undefined,
+      // Un lien YouTube reconnu remplace le fichier, un fichier remplace la vidéo YouTube (côté serveur) ;
+      // basculer sans rien fournir ne retire rien
+      ...(v.source === "YOUTUBE"
+        ? {
+            youtubeUrl: youtubeIdOf(v.youtubeUrl)
+              ? v.youtubeUrl.trim()
+              : undefined,
+          }
+        : { mediaId: v.mediaId ?? undefined }),
       // null retire l'image (l'app reprend alors l'image de secours)
       coverId: v.coverId ?? empty,
       themeIds: v.themeIds,
@@ -146,24 +191,36 @@ export function useTeachingEditor({
   const saveMutation = useMutation({
     mutationFn: (v: TeachingForm) => {
       const id = teaching?.id ?? createdId.current;
-      return id ? api.patch<Teaching>(`/teachings/${id}`, body(v, false)) : api.post<Teaching>(`/branches/${branchId}/teachings`, body(v, true));
+      return id
+        ? api.patch<Teaching>(`/teachings/${id}`, body(v, false))
+        : api.post<Teaching>(`/branches/${branchId}/teachings`, body(v, true));
     },
-    onMutate: () => setSaveState('saving'),
+    onMutate: () => setSaveState("saving"),
     onSuccess: async (saved, v) => {
       // L'enseignement tout juste créé ne doit pas recharger le formulaire (saisie en cours)
       loadedFor.current = saved.id;
       createdId.current = saved.id;
       // Valeurs modifiées pendant l'enregistrement : elles restent « à enregistrer »
       form.resetDirty(v);
-      setSaveState('saved');
+      setSaveState("saved");
       setSavedAt(new Date());
-      queryClient.setQueryData(['teachings', saved.id], (old: Teaching | undefined) => (old ? { ...old, ...saved } : saved));
-      await queryClient.invalidateQueries({ queryKey: ['organizations'], predicate: (q) => q.queryKey.includes('teachings') || q.queryKey.includes('teaching-drafts') });
+      queryClient.setQueryData(
+        ["teachings", saved.id],
+        (old: Teaching | undefined) => (old ? { ...old, ...saved } : saved),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ["organizations"],
+        predicate: (q) =>
+          q.queryKey.includes("teachings") ||
+          q.queryKey.includes("teaching-drafts"),
+      });
       // Nombre d'épisodes et numéro suivant des séries (rattachement, détachement)
-      await queryClient.invalidateQueries({ queryKey: ['branches', saved.branchId, 'series'] });
+      await queryClient.invalidateQueries({
+        queryKey: ["branches", saved.branchId, "series"],
+      });
     },
     onError: (e) => {
-      setSaveState('error');
+      setSaveState("error");
       notifyError(e);
     },
   });
@@ -174,7 +231,11 @@ export function useTeachingEditor({
     if (inflight.current) await inflight.current.catch(() => null);
     const check = form.validate();
     if (check.hasErrors) return null;
-    const current = queryClient.getQueryData<Teaching>(['teachings', teaching?.id ?? createdId.current]) ?? teaching;
+    const current =
+      queryClient.getQueryData<Teaching>([
+        "teachings",
+        teaching?.id ?? createdId.current,
+      ]) ?? teaching;
     if (current && !form.isDirty()) return current;
     const run = saveMutation.mutateAsync(form.getValues());
     inflight.current = run;
@@ -189,7 +250,7 @@ export function useTeachingEditor({
   };
 
   const dirty = form.isDirty();
-  const isDraft = Boolean(teaching && teaching.status === 'DRAFT');
+  const isDraft = Boolean(teaching && teaching.status === "DRAFT");
   const canAutosave = autosave && isDraft;
   const valuesKey = JSON.stringify(form.values);
 
@@ -204,29 +265,36 @@ export function useTeachingEditor({
   }, [valuesKey, canAutosave]);
 
   // Fermeture de l'onglet avec des changements non enregistrés
-  useWindowEvent('beforeunload', (e) => {
+  useWindowEvent("beforeunload", (e) => {
     if (form.isDirty() || uploading) e.preventDefault();
   });
 
   // Navigation dans l'application : on enregistre le brouillon, sinon on demande confirmation
   const skipGuard = useRef(false);
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => !skipGuard.current && (form.isDirty() || uploading) && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      !skipGuard.current &&
+      (form.isDirty() || uploading) &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
-    if (blocker.state !== 'blocked') return;
+    if (blocker.state !== "blocked") return;
     if (uploading) {
       modals.openConfirmModal({
-        title: t('teachingEdit.leave.uploadingTitle'),
-        children: t('teachingEdit.leave.uploadingText'),
-        labels: { confirm: t('teachingEdit.leave.uploadingConfirm'), cancel: t('teachingEdit.leave.uploadingCancel') },
-        confirmProps: { color: 'orange' },
+        title: t("teachingEdit.leave.uploadingTitle"),
+        children: t("teachingEdit.leave.uploadingText"),
+        labels: {
+          confirm: t("teachingEdit.leave.uploadingConfirm"),
+          cancel: t("teachingEdit.leave.uploadingCancel"),
+        },
+        confirmProps: { color: "orange" },
         onConfirm: () => {
-          if (isDraft && form.isDirty() && form.values.title.trim().length >= 2) saveMutation.mutate(form.getValues());
+          if (isDraft && form.isDirty() && form.values.title.trim().length >= 2)
+            saveMutation.mutate(form.getValues());
           blocker.proceed();
         },
         onCancel: () => blocker.reset(),
-        onClose: () => blocker.state === 'blocked' && blocker.reset(),
+        onClose: () => blocker.state === "blocked" && blocker.reset(),
       });
       return;
     }
@@ -238,13 +306,16 @@ export function useTeachingEditor({
       return;
     }
     modals.openConfirmModal({
-      title: t('teachingEdit.leave.unsavedTitle'),
-      children: t('teachingEdit.leave.unsavedText'),
-      labels: { confirm: t('teachingEdit.leave.unsavedConfirm'), cancel: t('teachingEdit.leave.unsavedCancel') },
-      confirmProps: { color: 'orange' },
+      title: t("teachingEdit.leave.unsavedTitle"),
+      children: t("teachingEdit.leave.unsavedText"),
+      labels: {
+        confirm: t("teachingEdit.leave.unsavedConfirm"),
+        cancel: t("teachingEdit.leave.unsavedCancel"),
+      },
+      confirmProps: { color: "orange" },
       onConfirm: () => blocker.proceed(),
       onCancel: () => blocker.reset(),
-      onClose: () => blocker.state === 'blocked' && blocker.reset(),
+      onClose: () => blocker.state === "blocked" && blocker.reset(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocker.state]);
@@ -254,5 +325,15 @@ export function useTeachingEditor({
     skipGuard.current = true;
   };
 
-  return { form, save, allowLeave, saving: saveMutation.isPending, saveState, savedAt, dirty, canAutosave, isDraft };
+  return {
+    form,
+    save,
+    allowLeave,
+    saving: saveMutation.isPending,
+    saveState,
+    savedAt,
+    dirty,
+    canAutosave,
+    isDraft,
+  };
 }

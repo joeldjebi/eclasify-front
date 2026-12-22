@@ -1515,6 +1515,19 @@
       "checkHint": "A few seconds are enough to check it’s the right file and the sound is clear.",
       "theMessage": "the message"
     },
+    "youtube": {
+      "sourceLabel": "Message content",
+      "sourceFile": "File",
+      "sourceYoutube": "YouTube link",
+      "label": "YouTube video link",
+      "description": "Paste the link of a specific video (youtube.com/watch?v=… or youtu.be/…). The video stays on YouTube and plays in Eclesify with the YouTube player.",
+      "invalid": "This link is not recognized. Paste the link of a YouTube video (youtube.com/watch?v=… or youtu.be/…), not a channel or playlist.",
+      "limitsTitle": "What changes with a YouTube video",
+      "limits": "No offline listening, no Eclesify subtitles or dubbing, and YouTube may show ads. If the video is deleted or made private on YouTube, it no longer plays in the app.",
+      "blocker": "Paste the YouTube video link",
+      "summary": "YouTube video",
+      "none": "YouTube link to paste"
+    },
     "review": {
       "blockersTitle": "Just a little more before sending",
       "complete": "Complete",
@@ -2617,7 +2630,8 @@
     "alreadyAdded": "This podcast is already imported: find it below.",
     "addAnother": "Add another podcast",
     "linksLabel": "Paste your list from Excel",
-    "linksHelp": "One line per message: the link to the audio or video file, its title and, optionally, its date and a description. Google Drive and Dropbox links work when shared with “Anyone with the link”.",
+    "linksHelp": "One line per message: the link to the audio or video file, its title and, optionally, its date and a description. Google Drive and Dropbox links work when shared with “Anyone with the link”. A YouTube video link plays with the YouTube player, without downloading, and its title is used if none is given.",
+    "youtubeTitle": "Title taken from YouTube",
     "loadCsv": "Or load a CSV file",
     "columns": "Columns in any order: link, title, date, description.",
     "ready_one": "{count} message ready",

@@ -1,9 +1,10 @@
-import type { LinkRow } from '@/api/imports';
+import type { LinkRow } from "@/api/imports";
+import { youtubeIdOf } from "../../../utils/youtube.ts";
 
 /** Ligne refusée de la liste collée : numéro (à partir de 1) et motif (clé de traduction). */
 export interface RowIssue {
   line: number;
-  reason: 'noTitle' | 'badLink';
+  reason: "noTitle" | "badLink";
 }
 
 const URL_RE = /^https?:\/\/\S+$/i;
@@ -11,7 +12,7 @@ const URL_RE = /^https?:\/\/\S+$/i;
 /** Découpe une ligne CSV (guillemets « "" » gérés) selon le séparateur donné. */
 function splitCsv(line: string, sep: string): string[] {
   const out: string[] = [];
-  let cur = '';
+  let cur = "";
   let quoted = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
@@ -24,12 +25,12 @@ function splitCsv(line: string, sep: string): string[] {
       } else {
         cur += ch;
       }
-    } else if (ch === '"' && cur.trim() === '') {
+    } else if (ch === '"' && cur.trim() === "") {
       quoted = true;
-      cur = '';
+      cur = "";
     } else if (ch === sep) {
       out.push(cur);
-      cur = '';
+      cur = "";
     } else {
       cur += ch;
     }
@@ -48,17 +49,27 @@ export function toIsoDate(raw: string): string | null {
   else if (fr) [y, m, d] = [Number(fr[3]), Number(fr[2]), Number(fr[1])];
   else return null;
   const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
-  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  )
+    return null;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 /** Titre de secours : nom du fichier sans extension (« culte-noel.mp3 » → « culte noel »). */
 function titleFromUrl(url: string): string {
   try {
-    const last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '');
-    return last.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[-_]+/g, ' ').trim();
+    const last = decodeURIComponent(
+      new URL(url).pathname.split("/").filter(Boolean).pop() ?? "",
+    );
+    return last
+      .replace(/\.[a-z0-9]{2,4}$/i, "")
+      .replace(/[-_]+/g, " ")
+      .trim();
   } catch {
-    return '';
+    return "";
   }
 }
 
@@ -68,18 +79,21 @@ function titleFromUrl(url: string): string {
  * celle qui en a la forme, puis le titre et la description dans cet ordre. Les lignes sans lien
  * (en-têtes, lignes vides) sont ignorées ; un lien en double ne compte qu'une fois.
  */
-export function parseLinkRows(text: string): { rows: LinkRow[]; issues: RowIssue[] } {
+export function parseLinkRows(text: string): {
+  rows: LinkRow[];
+  issues: RowIssue[];
+} {
   const rows: LinkRow[] = [];
   const issues: RowIssue[] = [];
   const seen = new Set<string>();
   text.split(/\r?\n/).forEach((line, index) => {
     if (!line.trim()) return;
-    const sep = line.includes('\t') ? '\t' : line.includes(';') ? ';' : ',';
-    const cells = splitCsv(line, sep).filter((c) => c !== '');
+    const sep = line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
+    const cells = splitCsv(line, sep).filter((c) => c !== "");
     const urlCell = cells.find((c) => /^https?:\/\//i.test(c));
     if (!urlCell) return; // en-tête ou ligne sans lien
     if (!URL_RE.test(urlCell)) {
-      issues.push({ line: index + 1, reason: 'badLink' });
+      issues.push({ line: index + 1, reason: "badLink" });
       return;
     }
     let date: string | undefined;
@@ -90,18 +104,25 @@ export function parseLinkRows(text: string): { rows: LinkRow[]; issues: RowIssue
       if (iso) date = iso;
       else texts.push(c);
     }
-    const title = (texts[0] ?? titleFromUrl(urlCell)).slice(0, 200);
-    if (title.length < 2) {
-      issues.push({ line: index + 1, reason: 'noTitle' });
+    // Vidéo YouTube sans titre : le serveur reprend celui de la vidéo
+    const youtube = Boolean(youtubeIdOf(urlCell));
+    const title = (texts[0] ?? (youtube ? "" : titleFromUrl(urlCell))).slice(
+      0,
+      200,
+    );
+    if (title.length < 2 && !youtube) {
+      issues.push({ line: index + 1, reason: "noTitle" });
       return;
     }
     if (seen.has(urlCell)) return;
     seen.add(urlCell);
     rows.push({
       url: urlCell,
-      title,
+      ...(title.length >= 2 ? { title } : {}),
       ...(date ? { preachedOn: date } : {}),
-      ...(texts[1] ? { description: texts.slice(1).join('\n').slice(0, 5000) } : {}),
+      ...(texts[1]
+        ? { description: texts.slice(1).join("\n").slice(0, 5000) }
+        : {}),
     });
   });
   return { rows, issues };

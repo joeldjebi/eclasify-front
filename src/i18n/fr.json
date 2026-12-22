@@ -1515,6 +1515,19 @@
       "checkHint": "Quelques secondes suffisent pour vérifier que c’est le bon fichier et que le son est clair.",
       "theMessage": "le message"
     },
+    "youtube": {
+      "sourceLabel": "Contenu du message",
+      "sourceFile": "Fichier",
+      "sourceYoutube": "Lien YouTube",
+      "label": "Lien de la vidéo YouTube",
+      "description": "Collez le lien d’une vidéo précise (youtube.com/watch?v=… ou youtu.be/…). La vidéo reste sur YouTube et se lit dans Eclesify avec le lecteur YouTube.",
+      "invalid": "Ce lien n’est pas reconnu. Collez le lien d’une vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…), pas celui d’une chaîne ou d’une playlist.",
+      "limitsTitle": "Ce qui change avec une vidéo YouTube",
+      "limits": "Pas d’écoute hors connexion, pas de sous-titres ni de doublage Eclesify, et YouTube peut afficher de la publicité. Si la vidéo est supprimée ou passée en privé sur YouTube, elle ne se lit plus dans l’application.",
+      "blocker": "Collez le lien de la vidéo YouTube",
+      "summary": "Vidéo YouTube",
+      "none": "Lien YouTube à coller"
+    },
     "review": {
       "blockersTitle": "Encore un petit effort avant d’envoyer",
       "complete": "Compléter",
@@ -2617,7 +2630,8 @@
     "alreadyAdded": "Ce podcast est déjà importé : retrouvez-le ci-dessous.",
     "addAnother": "Ajouter un autre podcast",
     "linksLabel": "Collez votre liste depuis Excel",
-    "linksHelp": "Une ligne par message : le lien du fichier audio ou vidéo, son titre et, si vous voulez, sa date et une description. Les liens Google Drive et Dropbox sont acceptés s’ils sont partagés à « Tous les utilisateurs disposant du lien ».",
+    "linksHelp": "Une ligne par message : le lien du fichier audio ou vidéo, son titre et, si vous voulez, sa date et une description. Les liens Google Drive et Dropbox sont acceptés s’ils sont partagés à « Tous les utilisateurs disposant du lien ». Un lien de vidéo YouTube est lu avec le lecteur YouTube, sans téléchargement, et son titre est repris s’il manque.",
+    "youtubeTitle": "Titre repris de YouTube",
     "loadCsv": "Ou charger un fichier CSV",
     "columns": "Colonnes dans l’ordre de votre choix : lien, titre, date, description.",
     "ready_one": "{count} message prêt",
