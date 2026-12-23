@@ -148,6 +148,9 @@
   "nav": {
     "sectionSteering": "Pilotage",
     "sectionOrganization": "Organisation",
+    "groupContent": "Contenus",
+    "groupCommunity": "Communauté",
+    "groupFinance": "Finances",
     "dashboard": "Tableau de bord",
     "teachings": "Enseignements",
     "series": "Séries et podcasts",

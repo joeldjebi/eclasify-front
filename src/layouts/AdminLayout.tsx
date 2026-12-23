@@ -40,40 +40,64 @@ export function AdminLayout() {
 
   const sections: NavSection[] = [
     {
-      label: 'Pilotage',
+      links: [{ to: '/admin/dashboard', label: 'Tableau de bord', icon: IconLayoutDashboard }],
+    },
+    {
+      label: 'Communauté',
+      icon: IconUsers,
+      collapsible: true,
       links: [
-        { to: '/admin/dashboard', label: 'Tableau de bord', icon: IconLayoutDashboard },
         { to: '/admin/users', label: 'Utilisateurs', icon: IconUsers },
         { to: '/admin/organizations', label: 'Ministères', icon: IconBuildingChurch, count: p ? p.organizations : undefined },
+        { to: '/admin/servants', label: 'Serviteurs', icon: IconFlame },
+        { to: '/admin/intercessors', label: 'Intercesseurs', icon: IconHeartHandshake },
+      ],
+    },
+    {
+      label: 'Finances',
+      icon: IconCash,
+      collapsible: true,
+      links: [
+        { to: '/admin/finance', label: 'Bilan financier', icon: IconChartBar },
+        { to: '/admin/transactions', label: 'Transactions', icon: IconArrowsExchange },
+        { to: '/admin/withdrawals', label: 'Retraits', icon: IconCash, count: withdrawals.data?.count || undefined },
         { to: '/admin/shop', label: 'Boutique', icon: IconShoppingBag },
+      ],
+    },
+    {
+      label: 'Contenus',
+      icon: IconMicrophone,
+      collapsible: true,
+      links: [
+        { to: '/admin/teachings', label: 'Prédications', icon: IconMicrophone, count: p ? p.reportedTeachings || undefined : undefined },
+        { to: '/admin/featured', label: 'Mise en avant', icon: IconStar },
+        { to: '/admin/lives', label: 'Lives à valider', icon: IconBroadcast, count: p ? p.pendingLives : undefined },
+        { to: '/admin/comments', label: 'Commentaires', icon: IconMessageReport, count: p ? p.reportedComments : undefined },
+        { to: '/admin/testimonies', label: 'Témoignages', icon: IconHeartHandshake },
+      ],
+    },
+    {
+      label: 'Prière',
+      icon: IconPray,
+      collapsible: true,
+      links: [
+        { to: '/admin/prayer-wall', label: 'Mur de prière', icon: IconPray },
+        { to: '/admin/prayer-testimonies', label: 'Témoignages d’exaucement', icon: IconHeartHandshake },
+      ],
+    },
+    {
+      label: 'Communication',
+      icon: IconMail,
+      collapsible: true,
+      links: [
         { to: '/admin/communications', label: 'Communications', icon: IconMail },
         { to: '/admin/push', label: 'Notifications push', icon: IconBell },
       ],
     },
     {
-      label: 'Finances',
-      links: [
-        { to: '/admin/finance', label: 'Bilan financier', icon: IconChartBar },
-        { to: '/admin/transactions', label: 'Transactions', icon: IconArrowsExchange },
-        { to: '/admin/withdrawals', label: 'Retraits', icon: IconCash, count: withdrawals.data?.count || undefined },
-      ],
-    },
-    {
-      label: 'Contenus',
-      links: [
-        { to: '/admin/teachings', label: 'Prédications', icon: IconMicrophone, count: p ? p.reportedTeachings || undefined : undefined },
-        { to: '/admin/featured', label: 'Mise en avant', icon: IconStar },
-        { to: '/admin/comments', label: 'Commentaires', icon: IconMessageReport, count: p ? p.reportedComments : undefined },
-        { to: '/admin/testimonies', label: 'Témoignages', icon: IconHeartHandshake },
-        { to: '/admin/prayer-wall', label: 'Mur de prière', icon: IconPray },
-        { to: '/admin/prayer-testimonies', label: 'Témoignages d’exaucement', icon: IconHeartHandshake },
-        { to: '/admin/intercessors', label: 'Intercesseurs', icon: IconHeartHandshake },
-        { to: '/admin/servants', label: 'Serviteurs', icon: IconFlame },
-        { to: '/admin/lives', label: 'Lives à valider', icon: IconBroadcast, count: p ? p.pendingLives : undefined },
-      ],
-    },
-    {
       label: 'Plateforme',
+      icon: IconWorld,
+      collapsible: true,
       links: [
         { to: '/admin/themes', label: 'Thèmes', icon: IconTags },
         { to: '/admin/needs', label: 'Besoins', icon: IconLifebuoy },

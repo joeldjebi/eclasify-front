@@ -148,6 +148,9 @@
   "nav": {
     "sectionSteering": "Overview",
     "sectionOrganization": "Organization",
+    "groupContent": "Content",
+    "groupCommunity": "Community",
+    "groupFinance": "Finance",
     "dashboard": "Dashboard",
     "teachings": "Messages",
     "series": "Series and podcasts",

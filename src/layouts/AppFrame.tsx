@@ -1,7 +1,7 @@
-import { ActionIcon, AppShell, Box, Breadcrumbs, Burger, Group, ScrollArea, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, AppShell, Box, Breadcrumbs, Burger, Collapse, Group, ScrollArea, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconChevronRight, IconLogout, type Icon } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
+import { IconChevronDown, IconChevronRight, IconLogout, type Icon } from '@tabler/icons-react';
+import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -20,7 +20,11 @@ export interface NavLinkItem {
 }
 
 export interface NavSection {
-  label: string;
+  /** Sans libellé : liens de premier niveau, sans titre */
+  label?: string;
+  /** Section repliable (icône + libellé cliquables) ; elle s'ouvre seule quand une de ses entrées est active */
+  collapsible?: boolean;
+  icon?: Icon;
   links: NavLinkItem[];
 }
 
@@ -57,6 +61,15 @@ export function AppFrame({
 
   const isActive = (l: NavLinkItem) => (l.exact ? pathname === l.to : pathname === l.to || pathname.startsWith(`${l.to}/`));
   const current = sections.flatMap((s) => s.links).find(isActive);
+  const visibleSections = sections.filter((s) => s.links.length > 0);
+  const [manual, setManual] = useState<Record<string, boolean>>({});
+  const activeGroup = visibleSections.find((s) => s.collapsible && s.links.some(isActive))?.label;
+  // Ouvre la section de la page courante (navigation, rechargement), sans empêcher de la replier ensuite
+  const [seenGroup, setSeenGroup] = useState<string>();
+  if (activeGroup !== seenGroup) {
+    setSeenGroup(activeGroup);
+    if (activeGroup) setManual((m) => ({ ...m, [activeGroup]: true }));
+  }
   const pageLabel = pathname === profilePath ? t('frame.myProfile') : current?.label;
 
   return (
@@ -96,18 +109,50 @@ export function AppFrame({
           {workspace && <Box mt={6}>{workspace}</Box>}
         </Box>
         <AppShell.Section grow component={ScrollArea} px="sm" pb="md">
-          {sections.map((section) => (
-            <div key={section.label}>
-              <div className={classes.sectionLabel}>{section.label}</div>
-              {section.links.map((l) => (
-                <Link key={l.to} to={l.to} className={classes.navItem} data-active={isActive(l) || undefined} onClick={close}>
-                  <l.icon size={22} stroke={1.7} className={classes.navIcon} />
-                  {l.label}
-                  {l.count ? <span className={classes.navCount}>{l.count}</span> : null}
-                </Link>
-              ))}
-            </div>
-          ))}
+          {visibleSections.map((section, i) => {
+            const renderLink = (l: NavLinkItem, nested = false) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`${classes.navItem}${nested ? ` ${classes.navNested}` : ''}`}
+                data-active={isActive(l) || undefined}
+                onClick={close}
+              >
+                <l.icon size={nested ? 20 : 22} stroke={1.7} className={classes.navIcon} />
+                {l.label}
+                {l.count ? <span className={classes.navCount}>{l.count}</span> : null}
+              </Link>
+            );
+            if (!section.label) return <div key={i}>{section.links.map((l) => renderLink(l))}</div>;
+            if (!section.collapsible) {
+              return (
+                <div key={section.label}>
+                  <div className={classes.sectionLabel}>{section.label}</div>
+                  {section.links.map((l) => renderLink(l))}
+                </div>
+              );
+            }
+            const open = manual[section.label] ?? false;
+            const total = section.links.reduce((n, l) => n + (l.count ?? 0), 0);
+            const GroupIcon = section.icon;
+            return (
+              <div key={section.label}>
+                <button
+                  type="button"
+                  className={classes.navGroup}
+                  data-active={(!open && section.links.some(isActive)) || undefined}
+                  aria-expanded={open}
+                  onClick={() => setManual((m) => ({ ...m, [section.label!]: !open }))}
+                >
+                  {GroupIcon && <GroupIcon size={22} stroke={1.7} className={classes.navIcon} />}
+                  {section.label}
+                  {!open && total > 0 ? <span className={classes.navCount}>{total}</span> : null}
+                  <IconChevronDown size={16} className={classes.navChevron} data-open={open || undefined} />
+                </button>
+                <Collapse expanded={open}>{section.links.map((l) => renderLink(l, true))}</Collapse>
+              </div>
+            );
+          })}
         </AppShell.Section>
         <AppShell.Section className={classes.footer}>
           <Group justify="space-between" wrap="nowrap">

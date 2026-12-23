@@ -95,45 +95,67 @@ export function BackofficeLayout() {
     count: (prayerSummary.data?.new ?? 0) + (pendingWall.data?.pending ?? 0) || undefined,
   };
   const sections: NavSection[] = prayerOnly
-    ? [{ label: t('nav.sectionSteering'), links: [prayerLink] }]
+    ? [{ links: [prayerLink] }]
     : [
-    {
-      label: t('nav.sectionSteering'),
-      links: [
-        { to: base, label: t('nav.dashboard'), icon: IconLayoutDashboard, exact: true },
-        { to: `${base}/teachings`, label: t('nav.teachings'), icon: IconMicrophone },
-        { to: `${base}/series`, label: t('nav.series'), icon: IconPlaylist },
-        ...(canModerate ? [{ to: `${base}/import`, label: t('nav.imports'), icon: IconCloudDownload }] : []),
-        ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: t('nav.lives'), icon: IconBroadcast }] : []),
-        { to: `${base}/audience`, label: t('nav.audience'), icon: IconChartBar },
-        ...(canModerate
-          ? [{ to: `${base}/comments`, label: t('nav.comments'), icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
-          : []),
-        ...(canModerate
-          ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
-          : []),
-        ...(canFinance ? [{ to: `${base}/seeds`, label: t('nav.seeds'), icon: IconHandHeart }] : []),
-        ...(canFinance ? [{ to: `${base}/shop`, label: t('nav.shop'), icon: IconShoppingBag }] : []),
-        ...(canPray ? [prayerLink] : []),
-        ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),
-      ],
-    },
-    {
-      label: t('nav.sectionOrganization'),
-      links: [
-        ...(canModerate ? [{ to: `${base}/media`, label: t('nav.media'), icon: IconFolder }] : []),
-        { to: `${base}/branches`, label: t('nav.branches'), icon: IconSitemap },
-        ...(o.isOrgAdmin
-          ? [
-              { to: `${base}/team`, label: t('nav.team'), icon: IconUsers },
-              { to: `${base}/activity`, label: t('nav.activity'), icon: IconHistory },
-              { to: `${base}/settings`, label: t('nav.settings'), icon: IconSettings },
-              { to: `${base}/verification`, label: t('nav.verification'), icon: IconShieldCheck },
-            ]
-          : []),
-      ],
-    },
-  ];
+        {
+          links: [
+            { to: base, label: t('nav.dashboard'), icon: IconLayoutDashboard, exact: true },
+            { to: `${base}/audience`, label: t('nav.audience'), icon: IconChartBar },
+          ],
+        },
+        {
+          label: t('nav.groupContent'),
+          icon: IconMicrophone,
+          collapsible: true,
+          links: [
+            { to: `${base}/teachings`, label: t('nav.teachings'), icon: IconMicrophone },
+            { to: `${base}/series`, label: t('nav.series'), icon: IconPlaylist },
+            ...(o.isOrgAdmin || canManageLives ? [{ to: `${base}/lives`, label: t('nav.lives'), icon: IconBroadcast }] : []),
+            ...(canModerate ? [{ to: `${base}/import`, label: t('nav.imports'), icon: IconCloudDownload }] : []),
+            ...(canModerate ? [{ to: `${base}/media`, label: t('nav.media'), icon: IconFolder }] : []),
+            ...(o.isOrgAdmin ? [{ to: `${base}/pending`, label: t('nav.pending'), icon: IconChecklist, count: pending.data?.length }] : []),
+          ],
+        },
+        {
+          label: t('nav.groupCommunity'),
+          icon: IconMessageCircle,
+          collapsible: true,
+          links: [
+            ...(canModerate
+              ? [{ to: `${base}/comments`, label: t('nav.comments'), icon: IconMessageCircle, count: reported.data?.counts.REPORTED }]
+              : []),
+            ...(canModerate
+              ? [{ to: `${base}/testimonies`, label: t('nav.testimonies'), icon: IconHeartHandshake, count: pendingTestimonies.data?.pending }]
+              : []),
+            ...(canPray ? [prayerLink] : []),
+          ],
+        },
+        {
+          label: t('nav.groupFinance'),
+          icon: IconHandHeart,
+          collapsible: true,
+          links: [
+            ...(canFinance ? [{ to: `${base}/seeds`, label: t('nav.seeds'), icon: IconHandHeart }] : []),
+            ...(canFinance ? [{ to: `${base}/shop`, label: t('nav.shop'), icon: IconShoppingBag }] : []),
+          ],
+        },
+        {
+          label: t('nav.sectionOrganization'),
+          icon: IconSettings,
+          collapsible: true,
+          links: [
+            { to: `${base}/branches`, label: t('nav.branches'), icon: IconSitemap },
+            ...(o.isOrgAdmin
+              ? [
+                  { to: `${base}/team`, label: t('nav.team'), icon: IconUsers },
+                  { to: `${base}/activity`, label: t('nav.activity'), icon: IconHistory },
+                  { to: `${base}/settings`, label: t('nav.settings'), icon: IconSettings },
+                  { to: `${base}/verification`, label: t('nav.verification'), icon: IconShieldCheck },
+                ]
+              : []),
+          ],
+        },
+      ];
 
   const workspace = (
     <Menu position="bottom-start" width={260} shadow="md" radius="md">
