@@ -1,119 +1,66 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { GuestOnly, RequireAuth, RequireSuperAdmin } from '@/auth/guards';
-import { AdminLayout } from '@/layouts/AdminLayout';
-import { AuthLayout } from '@/layouts/AuthLayout';
-import { BackofficeLayout } from '@/layouts/BackofficeLayout';
-import { AdminPushPage } from '@/pages/admin/AdminPushPage';
-import { AdminCommunicationsPage } from '@/pages/admin/AdminCommunicationsPage';
-import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
-import { AdminCommentsPage } from '@/pages/admin/AdminCommentsPage';
-import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
-import { AdminFeaturedPage } from '@/pages/admin/AdminFeaturedPage';
-import { AdminTeachingsPage } from '@/pages/admin/AdminTeachingsPage';
-import { AdminTestimoniesPage } from '@/pages/admin/AdminTestimoniesPage';
-import { AdminIntercessorsPage } from '@/pages/admin/AdminIntercessorsPage';
-import { AdminPrayerTestimoniesPage } from '@/pages/admin/AdminPrayerTestimoniesPage';
-import { AdminPrayerWallPage } from '@/pages/admin/AdminPrayerWallPage';
-import { AdminLivesReviewPage } from '@/pages/admin/AdminLivesReviewPage';
-import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
-import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
-import { AdminCountriesPage } from '@/pages/admin/AdminCountriesPage';
-import { AdminCountryEditPage } from '@/pages/admin/AdminCountryEditPage';
-import { AdminOrganizationDetailPage } from '@/pages/admin/AdminOrganizationDetailPage';
-import { AdminOrganizationsPage } from '@/pages/admin/AdminOrganizationsPage';
-import { AdminThemesPage } from '@/pages/admin/AdminThemesPage';
-import { AdminWithdrawalsPage } from '@/pages/admin/AdminWithdrawalsPage';
-import { AdminShopPage } from '@/pages/admin/AdminShopPage';
-import { AdminTransactionsPage } from '@/pages/admin/AdminTransactionsPage';
-import { AdminFinanceReportPage } from '@/pages/admin/AdminFinanceReportPage';
-import { AdminNeedsPage } from '@/pages/admin/AdminNeedsPage';
-import { AdminServantsPage } from '@/pages/admin/AdminServantsPage';
-import { AdminServantTypesPage } from '@/pages/admin/AdminServantTypesPage';
-import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
-import { LoginPage } from '@/pages/auth/LoginPage';
-import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
-import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
-import { RegisterPage } from '@/pages/auth/RegisterPage';
-import { ActivityPage } from '@/pages/backoffice/ActivityPage';
-import { AudiencePage } from '@/pages/backoffice/AudiencePage';
-import { BranchesPage } from '@/pages/backoffice/BranchesPage';
-import { CommentsPage } from '@/pages/backoffice/CommentsPage';
-import { DashboardPage } from '@/pages/backoffice/DashboardPage';
-import { HomeRedirect } from '@/pages/backoffice/HomeRedirect';
-import { LivesPage } from '@/pages/backoffice/LivesPage';
-import { MediaLibraryPage } from '@/pages/backoffice/MediaLibraryPage';
-import { OnboardingPage } from '@/pages/backoffice/OnboardingPage';
-import { PrayersPage } from '@/pages/backoffice/PrayersPage';
-import { PendingPage } from '@/pages/backoffice/PendingPage';
-import { SeedsPage } from '@/pages/backoffice/SeedsPage';
-import { SeriesPage } from '@/pages/backoffice/SeriesPage';
-import { ImportPage } from '@/pages/backoffice/ImportPage';
-import { ShopPage } from '@/pages/backoffice/ShopPage';
-import { ShopProductPage } from '@/pages/backoffice/ShopProductPage';
-import { SettingsPage } from '@/pages/backoffice/SettingsPage';
-import { TeachingEditPage } from '@/pages/backoffice/TeachingEditPage';
-import { NewTeachingPage } from '@/pages/backoffice/NewTeachingPage';
-import { TeachingsPage } from '@/pages/backoffice/TeachingsPage';
-import { TeamPage } from '@/pages/backoffice/TeamPage';
-import { TestimoniesPage } from '@/pages/backoffice/TestimoniesPage';
-import { VerificationPage } from '@/pages/backoffice/VerificationPage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ProfilePage } from '@/pages/ProfilePage';
+import { RouteFallback } from '@/components/RouteFallback';
+import { lazyRoute } from '@/utils/lazyRoute';
 
 export const router = createBrowserRouter([
+  {
+    // Racine sans chemin : repli affiché pendant le chargement initial des pages paresseuses
+    HydrateFallback: RouteFallback,
+    children: [
   {
     element: <GuestOnly />,
     children: [
       {
-        element: <AuthLayout />,
+        lazy: lazyRoute(() => import('@/layouts/AuthLayout'), 'AuthLayout'),
         children: [
-          { path: '/login', element: <LoginPage /> },
-          { path: '/register', element: <RegisterPage /> },
+          { path: '/login', lazy: lazyRoute(() => import('@/pages/auth/LoginPage'), 'LoginPage') },
+          { path: '/register', lazy: lazyRoute(() => import('@/pages/auth/RegisterPage'), 'RegisterPage') },
         ],
       },
     ],
   },
   {
     // Pages ouvertes depuis un lien d'e-mail : accessibles connecté ou non
-    element: <AuthLayout />,
+    lazy: lazyRoute(() => import('@/layouts/AuthLayout'), 'AuthLayout'),
     children: [
-      { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
-      { path: '/reinitialiser', element: <ResetPasswordPage /> },
-      { path: '/verifier-email', element: <VerifyEmailPage /> },
+      { path: '/mot-de-passe-oublie', lazy: lazyRoute(() => import('@/pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage') },
+      { path: '/reinitialiser', lazy: lazyRoute(() => import('@/pages/auth/ResetPasswordPage'), 'ResetPasswordPage') },
+      { path: '/verifier-email', lazy: lazyRoute(() => import('@/pages/auth/VerifyEmailPage'), 'VerifyEmailPage') },
     ],
   },
   {
     element: <RequireAuth />,
     children: [
-      { path: '/', element: <HomeRedirect /> },
-      { path: '/onboarding', element: <OnboardingPage /> },
+      { path: '/', lazy: lazyRoute(() => import('@/pages/backoffice/HomeRedirect'), 'HomeRedirect') },
+      { path: '/onboarding', lazy: lazyRoute(() => import('@/pages/backoffice/OnboardingPage'), 'OnboardingPage') },
       {
         path: '/o/:orgId',
-        element: <BackofficeLayout />,
+        lazy: lazyRoute(() => import('@/layouts/BackofficeLayout'), 'BackofficeLayout'),
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'teachings', element: <TeachingsPage /> },
-          { path: 'teachings/new', element: <NewTeachingPage /> },
-          { path: 'teachings/:teachingId', element: <TeachingEditPage /> },
-          { path: 'series', element: <SeriesPage /> },
-          { path: 'import', element: <ImportPage /> },
-          { path: 'lives', element: <LivesPage /> },
-          { path: 'audience', element: <AudiencePage /> },
-          { path: 'seeds', element: <SeedsPage /> },
-          { path: 'shop', element: <ShopPage /> },
-          { path: 'shop/products/new', element: <ShopProductPage /> },
-          { path: 'shop/products/:productId', element: <ShopProductPage /> },
-          { path: 'media', element: <MediaLibraryPage /> },
-          { path: 'team', element: <TeamPage /> },
-          { path: 'activity', element: <ActivityPage /> },
-          { path: 'comments', element: <CommentsPage /> },
-          { path: 'testimonies', element: <TestimoniesPage /> },
-          { path: 'prayers', element: <PrayersPage /> },
-          { path: 'pending', element: <PendingPage /> },
-          { path: 'branches', element: <BranchesPage /> },
-          { path: 'settings', element: <SettingsPage /> },
-          { path: 'verification', element: <VerificationPage /> },
-          { path: 'profile', element: <ProfilePage /> },
+          { index: true, lazy: lazyRoute(() => import('@/pages/backoffice/DashboardPage'), 'DashboardPage') },
+          { path: 'teachings', lazy: lazyRoute(() => import('@/pages/backoffice/TeachingsPage'), 'TeachingsPage') },
+          { path: 'teachings/new', lazy: lazyRoute(() => import('@/pages/backoffice/NewTeachingPage'), 'NewTeachingPage') },
+          { path: 'teachings/:teachingId', lazy: lazyRoute(() => import('@/pages/backoffice/TeachingEditPage'), 'TeachingEditPage') },
+          { path: 'series', lazy: lazyRoute(() => import('@/pages/backoffice/SeriesPage'), 'SeriesPage') },
+          { path: 'import', lazy: lazyRoute(() => import('@/pages/backoffice/ImportPage'), 'ImportPage') },
+          { path: 'lives', lazy: lazyRoute(() => import('@/pages/backoffice/LivesPage'), 'LivesPage') },
+          { path: 'audience', lazy: lazyRoute(() => import('@/pages/backoffice/AudiencePage'), 'AudiencePage') },
+          { path: 'seeds', lazy: lazyRoute(() => import('@/pages/backoffice/SeedsPage'), 'SeedsPage') },
+          { path: 'shop', lazy: lazyRoute(() => import('@/pages/backoffice/ShopPage'), 'ShopPage') },
+          { path: 'shop/products/new', lazy: lazyRoute(() => import('@/pages/backoffice/ShopProductPage'), 'ShopProductPage') },
+          { path: 'shop/products/:productId', lazy: lazyRoute(() => import('@/pages/backoffice/ShopProductPage'), 'ShopProductPage') },
+          { path: 'media', lazy: lazyRoute(() => import('@/pages/backoffice/MediaLibraryPage'), 'MediaLibraryPage') },
+          { path: 'team', lazy: lazyRoute(() => import('@/pages/backoffice/TeamPage'), 'TeamPage') },
+          { path: 'activity', lazy: lazyRoute(() => import('@/pages/backoffice/ActivityPage'), 'ActivityPage') },
+          { path: 'comments', lazy: lazyRoute(() => import('@/pages/backoffice/CommentsPage'), 'CommentsPage') },
+          { path: 'testimonies', lazy: lazyRoute(() => import('@/pages/backoffice/TestimoniesPage'), 'TestimoniesPage') },
+          { path: 'prayers', lazy: lazyRoute(() => import('@/pages/backoffice/PrayersPage'), 'PrayersPage') },
+          { path: 'pending', lazy: lazyRoute(() => import('@/pages/backoffice/PendingPage'), 'PendingPage') },
+          { path: 'branches', lazy: lazyRoute(() => import('@/pages/backoffice/BranchesPage'), 'BranchesPage') },
+          { path: 'settings', lazy: lazyRoute(() => import('@/pages/backoffice/SettingsPage'), 'SettingsPage') },
+          { path: 'verification', lazy: lazyRoute(() => import('@/pages/backoffice/VerificationPage'), 'VerificationPage') },
+          { path: 'profile', lazy: lazyRoute(() => import('@/pages/ProfilePage'), 'ProfilePage') },
         ],
       },
       {
@@ -121,42 +68,44 @@ export const router = createBrowserRouter([
         children: [
           {
             path: '/admin',
-            element: <AdminLayout />,
+            lazy: lazyRoute(() => import('@/layouts/AdminLayout'), 'AdminLayout'),
             children: [
               { index: true, element: <Navigate to="/admin/dashboard" replace /> },
-              { path: 'dashboard', element: <AdminDashboardPage /> },
-              { path: 'users', element: <AdminUsersPage /> },
-              { path: 'users/:id', element: <AdminUserDetailPage /> },
-              { path: 'teachings', element: <AdminTeachingsPage /> },
-              { path: 'featured', element: <AdminFeaturedPage /> },
-              { path: 'audit-logs', element: <AdminAuditLogsPage /> },
-              { path: 'communications', element: <AdminCommunicationsPage /> },
-              { path: 'push', element: <AdminPushPage /> },
-              { path: 'organizations', element: <AdminOrganizationsPage /> },
-              { path: 'organizations/:id', element: <AdminOrganizationDetailPage /> },
-              { path: 'withdrawals', element: <AdminWithdrawalsPage /> },
-              { path: 'transactions', element: <AdminTransactionsPage /> },
-              { path: 'finance', element: <AdminFinanceReportPage /> },
-              { path: 'shop', element: <AdminShopPage /> },
-              { path: 'countries', element: <AdminCountriesPage /> },
-              { path: 'countries/new', element: <AdminCountryEditPage /> },
-              { path: 'countries/:id', element: <AdminCountryEditPage /> },
-              { path: 'themes', element: <AdminThemesPage /> },
-              { path: 'needs', element: <AdminNeedsPage /> },
-              { path: 'comments', element: <AdminCommentsPage /> },
-              { path: 'testimonies', element: <AdminTestimoniesPage /> },
-              { path: 'prayer-wall', element: <AdminPrayerWallPage /> },
-              { path: 'prayer-testimonies', element: <AdminPrayerTestimoniesPage /> },
-              { path: 'intercessors', element: <AdminIntercessorsPage /> },
-              { path: 'servants', element: <AdminServantsPage /> },
-              { path: 'servant-types', element: <AdminServantTypesPage /> },
-              { path: 'lives', element: <AdminLivesReviewPage /> },
-              { path: 'profile', element: <ProfilePage /> },
+              { path: 'dashboard', lazy: lazyRoute(() => import('@/pages/admin/AdminDashboardPage'), 'AdminDashboardPage') },
+              { path: 'users', lazy: lazyRoute(() => import('@/pages/admin/AdminUsersPage'), 'AdminUsersPage') },
+              { path: 'users/:id', lazy: lazyRoute(() => import('@/pages/admin/AdminUserDetailPage'), 'AdminUserDetailPage') },
+              { path: 'teachings', lazy: lazyRoute(() => import('@/pages/admin/AdminTeachingsPage'), 'AdminTeachingsPage') },
+              { path: 'featured', lazy: lazyRoute(() => import('@/pages/admin/AdminFeaturedPage'), 'AdminFeaturedPage') },
+              { path: 'audit-logs', lazy: lazyRoute(() => import('@/pages/admin/AdminAuditLogsPage'), 'AdminAuditLogsPage') },
+              { path: 'communications', lazy: lazyRoute(() => import('@/pages/admin/AdminCommunicationsPage'), 'AdminCommunicationsPage') },
+              { path: 'push', lazy: lazyRoute(() => import('@/pages/admin/AdminPushPage'), 'AdminPushPage') },
+              { path: 'organizations', lazy: lazyRoute(() => import('@/pages/admin/AdminOrganizationsPage'), 'AdminOrganizationsPage') },
+              { path: 'organizations/:id', lazy: lazyRoute(() => import('@/pages/admin/AdminOrganizationDetailPage'), 'AdminOrganizationDetailPage') },
+              { path: 'withdrawals', lazy: lazyRoute(() => import('@/pages/admin/AdminWithdrawalsPage'), 'AdminWithdrawalsPage') },
+              { path: 'transactions', lazy: lazyRoute(() => import('@/pages/admin/AdminTransactionsPage'), 'AdminTransactionsPage') },
+              { path: 'finance', lazy: lazyRoute(() => import('@/pages/admin/AdminFinanceReportPage'), 'AdminFinanceReportPage') },
+              { path: 'shop', lazy: lazyRoute(() => import('@/pages/admin/AdminShopPage'), 'AdminShopPage') },
+              { path: 'countries', lazy: lazyRoute(() => import('@/pages/admin/AdminCountriesPage'), 'AdminCountriesPage') },
+              { path: 'countries/new', lazy: lazyRoute(() => import('@/pages/admin/AdminCountryEditPage'), 'AdminCountryEditPage') },
+              { path: 'countries/:id', lazy: lazyRoute(() => import('@/pages/admin/AdminCountryEditPage'), 'AdminCountryEditPage') },
+              { path: 'themes', lazy: lazyRoute(() => import('@/pages/admin/AdminThemesPage'), 'AdminThemesPage') },
+              { path: 'needs', lazy: lazyRoute(() => import('@/pages/admin/AdminNeedsPage'), 'AdminNeedsPage') },
+              { path: 'comments', lazy: lazyRoute(() => import('@/pages/admin/AdminCommentsPage'), 'AdminCommentsPage') },
+              { path: 'testimonies', lazy: lazyRoute(() => import('@/pages/admin/AdminTestimoniesPage'), 'AdminTestimoniesPage') },
+              { path: 'prayer-wall', lazy: lazyRoute(() => import('@/pages/admin/AdminPrayerWallPage'), 'AdminPrayerWallPage') },
+              { path: 'prayer-testimonies', lazy: lazyRoute(() => import('@/pages/admin/AdminPrayerTestimoniesPage'), 'AdminPrayerTestimoniesPage') },
+              { path: 'intercessors', lazy: lazyRoute(() => import('@/pages/admin/AdminIntercessorsPage'), 'AdminIntercessorsPage') },
+              { path: 'servants', lazy: lazyRoute(() => import('@/pages/admin/AdminServantsPage'), 'AdminServantsPage') },
+              { path: 'servant-types', lazy: lazyRoute(() => import('@/pages/admin/AdminServantTypesPage'), 'AdminServantTypesPage') },
+              { path: 'lives', lazy: lazyRoute(() => import('@/pages/admin/AdminLivesReviewPage'), 'AdminLivesReviewPage') },
+              { path: 'profile', lazy: lazyRoute(() => import('@/pages/ProfilePage'), 'ProfilePage') },
             ],
           },
         ],
       },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
+  { path: '*', lazy: lazyRoute(() => import('@/pages/NotFoundPage'), 'NotFoundPage') },
+    ],
+  },
 ]);

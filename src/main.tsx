@@ -15,6 +15,12 @@ import { I18nSync } from '@/i18n/I18nSync';
 import { TranslatedModalsProvider } from '@/i18n/TranslatedModalsProvider';
 import { router } from '@/router';
 import { cssVariablesResolver, theme } from '@/theme';
+import { reloadOnceOnChunkError } from '@/utils/lazyRoute';
+
+// Préchargement de fichier raté (ancien onglet après un déploiement) : un seul rechargement
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceOnChunkError()) event.preventDefault();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
